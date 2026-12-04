@@ -1,0 +1,1957 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>De Grote Kerst Breinbreker Quiz</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PeerJS voor directe P2P multiplayer zonder eigen server -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- QRCode.js voor scherpe QR-codes op het TV-scherm -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-green: #0b241d;
+      --bg-navy: #0a1628;
+      --xmas-gold: #f5c542;
+      --xmas-red: #d62828;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #133a2f 0%, #0b241d 45%, #0a1628 100%);
+      color: #ffffff;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-festive {
+      font-family: 'Mountains of Christmas', cursive;
+    }
+    #snow-canvas, #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #snow-canvas { z-index: 0; }
+    #confetti-canvas { z-index: 30; }
+    .app-layer {
+      position: relative;
+      z-index: 10;
+    }
+    .glass-card {
+      background: rgba(13, 36, 32, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(245, 197, 66, 0.25);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+    .gold-glow {
+      box-shadow: 0 0 30px rgba(245, 197, 66, 0.3);
+    }
+    .btn-press {
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .btn-press:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+    /* QR code container styling */
+    #qrcode-container img, #qrcode-container canvas {
+      margin: 0 auto;
+      display: block;
+      border-radius: 0.5rem;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0a1628; }
+    ::-webkit-scrollbar-thumb { background: #1e4b3f; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #f5c542; }
+  </style>
+</head>
+<body class="selection:bg-[#f5c542] selection:text-slate-950">
+  <!-- Sneeuw & Confetti Canvassen -->
+  <canvas id="snow-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Notificaties (vervangt alert/confirm) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Hoofdapplicatie -->
+  <div id="app" class="app-layer min-h-screen flex flex-col">
+    <!-- Bovenbalk -->
+    <header class="w-full px-4 sm:px-8 py-3.5 flex items-center justify-between border-b border-[#f5c542]/20 bg-[#0a1628]/75 backdrop-blur-md">
+      <button onclick="goHome()" class="flex items-center gap-3 text-left group">
+        <span class="text-3xl sm:text-4xl group-hover:scale-110 transition-transform">🎄</span>
+        <div>
+          <h1 class="font-festive text-2xl sm:text-3xl font-bold text-[#f5c542] tracking-wide leading-none">De Grote Kerst Breinbreker</h1>
+          <p class="text-xs text-emerald-200/75 hidden sm:block">Live Familie Pubquiz • PeerJS Multiplayer &amp; QR-code</p>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Geluid aan/uit -->
+        <button id="sound-toggle-btn" onclick="toggleSound()" class="btn-press flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-950/90 hover:bg-emerald-900 border border-[#f5c542]/30 text-sm font-semibold text-[#f5c542]" title="Geluid aan/uit">
+          <span id="sound-icon">🔊</span>
+          <span class="hidden sm:inline" id="sound-label">Geluid Aan</span>
+        </button>
+        <!-- Verbindingsstatus -->
+        <div id="conn-badge" class="px-3 py-2 rounded-xl bg-[#0a1628]/90 border border-emerald-700/60 text-xs font-semibold text-emerald-200 flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-400" id="conn-dot"></span>
+          <span id="conn-text">Klaar</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Dynamische inhoud -->
+    <main id="main-content" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 md:p-8 w-full max-w-6xl mx-auto">
+      <!-- Gevuld via JS -->
+    </main>
+  </div>
+
+  <!-- Modal: Vragen Beheer & Editor -->
+  <div id="editor-modal" class="fixed inset-0 z-40 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="glass-card w-full max-w-4xl max-h-[90vh] rounded-3xl flex flex-col overflow-hidden border-2 border-[#f5c542]/50">
+      <div class="p-5 border-b border-[#f5c542]/20 flex items-center justify-between bg-[#0a1628]/90">
+        <div>
+          <h2 class="text-2xl font-bold text-[#f5c542] flex items-center gap-2">📝 Vragen Beheer &amp; Editor</h2>
+          <p class="text-sm text-emerald-200/75">Bewerk vragen, voeg nieuwe toe (alle 4 speltypen) of exporteer/importeer JSON</p>
+        </div>
+        <button onclick="closeEditor()" class="btn-press w-10 h-10 rounded-full bg-[#d62828] hover:bg-red-600 text-white font-bold text-xl flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex-1 space-y-5" id="editor-body"></div>
+
+      <div class="p-4 border-t border-[#f5c542]/20 bg-[#0a1628]/90 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openNewQuestionForm()" class="btn-press px-4 py-2.5 rounded-xl bg-[#f5c542] hover:bg-yellow-300 text-slate-950 font-bold text-sm">+ Nieuwe Vraag</button>
+          <button onclick="exportQuestionsJSON()" class="btn-press px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-semibold text-sm border border-emerald-600">📋 Kopieer JSON</button>
+          <button onclick="toggleImportArea()" class="btn-press px-4 py-2.5 rounded-xl bg-emerald-950 hover:bg-emerald-900 text-emerald-100 font-semibold text-sm border border-emerald-700">📥 Importeer JSON</button>
+          <button onclick="resetDefaultQuestions()" class="btn-press px-4 py-2.5 rounded-xl bg-red-950/90 hover:bg-red-900 text-red-100 font-semibold text-sm border border-red-700/60">↺ Standaardvragen</button>
+        </div>
+        <button onclick="closeEditor()" class="btn-press px-6 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm">Sluiten</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTEN & 10 INGEBOUWDE KERST-BREINBREKERS
+    // =========================================================================
+    const PEER_PREFIX = 'kerstbreinbreker-2026-';
+    const STORAGE_QUESTIONS_KEY = 'kerst_breinbreker_questions_v2';
+    const SESSION_PLAYER_KEY = 'kerst_breinbreker_player_session';
+    const AVATARS = ['🎅', '🤶', '🦌', '⛄', '🧝', '🎄', '🍪', '🐧', '🎁', '🦊'];
+    const BOT_NAMES = ['Kerstman Bot', 'Rudolf AI', 'Oma Bot', 'Elfie', 'Sneeuwpop', 'Kerstengel'];
+
+    const DEFAULT_QUESTIONS = [
+      {
+        id: 'q1',
+        type: 'mc',
+        category: 'Instinker',
+        timeLimit: 35,
+        question: 'In een donkere slaapkamer liggen 10 rode en 10 blauwe sokken los door elkaar in een la. Hoeveel sokken moet je blind pakken om 100% zeker één matchend paar (2 dezelfde kleur) te hebben?',
+        options: ['2 sokken', '3 sokken', '11 sokken', '12 sokken'],
+        correctIndex: 1,
+        explanation: 'In het ergste geval pak je eerst 1 rode en 1 blauwe sok. De 3e sok is sowieso rood of blauw, dus met 3 sokken heb je altijd gegarandeerd een matchend paar!'
+      },
+      {
+        id: 'q2',
+        type: 'game24',
+        category: '24-Game',
+        timeLimit: 60,
+        question: 'Maak precies het getal 24 door elk van deze vier getallen exact één keer te gebruiken (+, -, ×, ÷):',
+        numbers: [2, 3, 4, 6],
+        correctAnswer: '24',
+        explanation: 'Er zijn meerdere oplossingen! Bijvoorbeeld: 4 × 6 × (3 - 2) = 24, of (6 × 3) + 4 + 2 = 24.'
+      },
+      {
+        id: 'q3',
+        type: 'moordoku',
+        category: 'Moordoku',
+        timeLimit: 60,
+        question: 'Dossier Kerststol: Precies ÉÉN persoon spreekt de waarheid. Wie heeft de laatste kerststol opgegeten?',
+        clues: [
+          "Oom Henk: 'Tante Truus heeft de stol opgegeten.'",
+          "Tante Truus: 'Neef Bram heeft het gedaan.'",
+          "Neef Bram: 'Tante Truus liegt!'",
+          "Oma: 'Ik was het niet.'"
+        ],
+        options: ['Oom Henk', 'Tante Truus', 'Neef Bram', 'Oma'],
+        correctIndex: 3,
+        explanation: 'Alleen als Oma de dader is, spreekt precies één iemand de waarheid (Neef Bram, want Tante Truus liegt inderdaad dat Bram het deed). Bij elke andere dader spreken er minstens twee mensen de waarheid!'
+      },
+      {
+        id: 'q4',
+        type: 'open',
+        category: 'Doordenker',
+        timeLimit: 40,
+        question: 'Een kerstboom kost samen met de standaard € 110,-. De kerstboom kost precies € 100,- meer dan de standaard. Hoeveel euro kost de standaard? (Vul alleen het getal in)',
+        correctAnswer: '5',
+        explanation: 'Niet € 10,-! Als de standaard € 5,- kost, kost de boom € 105,- (€ 100,- meer). Samen is dat precies € 110,-.'
+      },
+      {
+        id: 'q5',
+        type: 'mc',
+        category: 'Instinker',
+        timeLimit: 25,
+        question: 'Je doet mee aan de Kerst-hardloopwedstrijd en vlak voor de finish haal je de persoon op de 2e plaats in. Op welke plaats eindig je?',
+        options: ['1e plaats', '2e plaats', '3e plaats', 'Gediskwalificeerd'],
+        correctIndex: 1,
+        explanation: 'Als je nummer 2 inhaalt, neem je zijn 2e plek over. Nummer 1 loopt nog steeds voor je!'
+      },
+      {
+        id: 'q6',
+        type: 'mc',
+        category: 'Instinker',
+        timeLimit: 45,
+        question: 'Beneden zitten 3 identieke lichtschakelaars, waarvan er één de gloeilamp op de donkere kerstzolder bedient. Hoe vaak moet je minimaal naar zolder lopen om 100% zeker te weten welke schakelaar bij de lamp hoort?',
+        options: ['1 keer', '2 keer', '3 keer', 'Dat is onmogelijk'],
+        correctIndex: 0,
+        explanation: '1 keer is genoeg! Zet schakelaar 1 vijf minuten aan en daarna weer uit. Zet schakelaar 2 aan en loop naar boven. Brandt de lamp? Dan is het 2. Is hij uit maar warm? Dan is het 1. Uit en koud? Dan is het 3!'
+      },
+      {
+        id: 'q7',
+        type: 'moordoku',
+        category: 'Moordoku',
+        timeLimit: 60,
+        question: 'De Verdwenen Kluiscode van de Kerstman: Precies één iemand is de dader, en ALLEEN de dader liegt. Wie heeft de kluis geopend?',
+        clues: [
+          "Rudolf: 'Elfie is onschuldig.'",
+          "Elfie: 'Sneeuwpop heeft de kluis geopend.'",
+          "Sneeuwpop: 'Elfie liegt!'",
+          "Vrouw Kerstman: 'Rudolf was het niet.'"
+        ],
+        options: ['Rudolf', 'Elfie', 'Sneeuwpop', 'Vrouw Kerstman'],
+        correctIndex: 2,
+        explanation: 'Alleen als Sneeuwpop de dader is, kloppen de verklaringen van Rudolf, Elfie en Vrouw Kerstman alle drie, en liegt uitsluitend Sneeuwpop!'
+      },
+      {
+        id: 'q8',
+        type: 'open',
+        category: 'Doordenker',
+        timeLimit: 40,
+        question: 'Aan het kerstdiner zitten 8 familieleden. Iedereen geeft aan ieder ander familielid precies één persoonlijke kerstkaart. Hoeveel kerstkaarten worden er in totaal uitgedeeld?',
+        correctAnswer: '56',
+        explanation: 'Elk van de 8 familieleden geeft een kaart aan de 7 andere personen: 8 × 7 = 56 kerstkaarten!'
+      },
+      {
+        id: 'q9',
+        type: 'mc',
+        category: 'Instinker',
+        timeLimit: 35,
+        question: 'Een kerstslak klimt in een 10 meter hoge kerstboom. Overdag klimt hij 3 meter omhoog, maar ’s nachts glijdt hij 2 meter naar beneden. Op welke dag bereikt hij de piek (10 meter)?',
+        options: ['Dag 7', 'Dag 8', 'Dag 9', 'Dag 10'],
+        correctIndex: 1,
+        explanation: 'Na 7 dagen en nachten zit hij op 7 meter. Op dag 8 klimt hij overdag 3 meter omhoog en tikt hij direct de 10 meter aan, voordat hij weer naar beneden glijdt!'
+      },
+      {
+        id: 'q10',
+        type: 'game24',
+        category: '24-Game (Pittig!)',
+        timeLimit: 75,
+        question: 'De Grote Finale 24-Game! Maak precies 24 door elk van deze vier getallen exact één keer te gebruiken:',
+        numbers: [3, 3, 8, 8],
+        correctAnswer: '24',
+        explanation: 'Een legendarische breinbreker! De oplossing werkt met breuken: 8 ÷ (3 - 8 ÷ 3) = 8 ÷ (1/3) = 24!'
+      }
+    ];
+
+    function loadQuestions() {
+      try {
+        const saved = localStorage.getItem(STORAGE_QUESTIONS_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+    }
+
+    function saveQuestionsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_QUESTIONS_KEY, JSON.stringify(questions));
+      } catch (e) {}
+    }
+
+    let questions = loadQuestions();
+
+    // =========================================================================
+    // 2. WEB AUDIO API GELUIDSEFFECTEN
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('sound-label').textContent = soundEnabled ? 'Geluid Aan' : 'Geluid Uit';
+      if (soundEnabled) playSound('join');
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const tone = (freq, start, dur, wave = 'sine', vol = 0.14) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(vol, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + dur);
+      };
+
+      if (type === 'join') {
+        tone(880, now, 0.2, 'sine', 0.12);
+        tone(1174.66, now + 0.08, 0.3, 'triangle', 0.12);
+      } else if (type === 'tick') {
+        tone(900, now, 0.05, 'square', 0.04);
+      } else if (type === 'correct') {
+        tone(523.25, now, 0.14, 'triangle', 0.15);
+        tone(659.25, now + 0.1, 0.14, 'triangle', 0.15);
+        tone(783.99, now + 0.2, 0.32, 'triangle', 0.16);
+      } else if (type === 'wrong') {
+        tone(220, now, 0.18, 'sawtooth', 0.1);
+        tone(175, now + 0.15, 0.28, 'sawtooth', 0.1);
+      } else if (type === 'fanfare') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => tone(n, now + i * 0.13, 0.42, 'triangle', 0.17));
+      }
+    }
+
+    // =========================================================================
+    // 3. APPLICATIE STATE
+    // =========================================================================
+    let mode = 'home'; // 'home' | 'host' | 'player'
+    let peer = null;
+    let roomCode = '';
+    let customQrBaseUrl = '';
+
+    // Host state
+    let hostConnStatus = 'idle'; // 'connecting' | 'ready' | 'error'
+    let hostErrorMsg = '';
+    let hostPhase = 'lobby'; // 'lobby' | 'question' | 'reveal' | 'leaderboard' | 'podium'
+    let currentQuestionIndex = 0;
+    let questionStartTime = 0;
+    let hostTimeLeft = 0;
+    let hostTimeTotal = 40;
+    let hostTimerInterval = null;
+    let botTimeouts = [];
+    // players: { id, name, avatar, score, lastGain, isBot, connected, conn }
+    let players = [];
+    // answers: { [playerId]: { answer, isCorrect, submittedAt } }
+    let currentAnswers = {};
+
+    // Speler state
+    let playerConn = null;
+    let playerConnStatus = 'idle'; // 'idle' | 'connecting' | 'connected' | 'disconnected' | 'error'
+    let playerErrorMsg = '';
+    let myPlayerId = '';
+    let myPlayerName = '';
+    let myAvatar = AVATARS[0];
+    let playerServerState = null; // laatste state ontvangen van host
+    let hasSubmittedCurrent = false;
+    let lastSubmittedQIdx = -1;
+    let g24Tokens = [];
+
+    function updateConnBadge(state, text) {
+      const dot = document.getElementById('conn-dot');
+      const txt = document.getElementById('conn-text');
+      const colors = {
+        ok: 'bg-emerald-400',
+        warn: 'bg-[#f5c542] animate-pulse',
+        err: 'bg-[#d62828]',
+        idle: 'bg-slate-400'
+      };
+      if (dot) dot.className = `w-2.5 h-2.5 rounded-full ${colors[state] || colors.idle}`;
+      if (txt) txt.textContent = text;
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const styles = {
+        info: 'bg-emerald-950/95 border-[#f5c542]/60 text-yellow-100',
+        success: 'bg-emerald-800/95 border-emerald-400 text-white',
+        error: 'bg-[#d62828]/95 border-red-300 text-white'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-sm font-semibold transition-all duration-300 ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-10px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    function cleanupNetworking() {
+      if (hostTimerInterval) { clearInterval(hostTimerInterval); hostTimerInterval = null; }
+      botTimeouts.forEach(t => clearTimeout(t));
+      botTimeouts = [];
+      stopConfetti();
+      if (playerConn) { try { playerConn.close(); } catch (e) {} playerConn = null; }
+      players.forEach(p => { if (p.conn) { try { p.conn.close(); } catch (e) {} } });
+      players = [];
+      currentAnswers = {};
+      if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+    }
+
+    // =========================================================================
+    // 4. STARTSCHERM & URL-DETECTIE (?room=XXXX)
+    // =========================================================================
+    function goHome() {
+      cleanupNetworking();
+      mode = 'home';
+      updateConnBadge('idle', 'Klaar');
+      renderHome();
+    }
+
+    function isPreviewOrLocalEnv() {
+      const href = window.location.href || '';
+      return href.startsWith('blob:') || href.startsWith('about:') || href.startsWith('file:') ||
+             href.includes('googleusercontent.com') || href.includes('srcdoc');
+    }
+
+    function getQrJoinUrl(code) {
+      let base = customQrBaseUrl.trim();
+      if (!base) {
+        base = window.location.href.split('?')[0].split('#')[0];
+      } else {
+        base = base.split('?')[0].split('#')[0];
+        if (!/^https?:\/\//i.test(base)) base = 'https://' + base;
+      }
+      return `${base}?room=${encodeURIComponent(code)}`;
+    }
+
+    function renderHome(prefillRoom = '') {
+      const main = document.getElementById('main-content');
+      // Check sessionStorage voor eerdere speler-gegevens
+      let savedName = myPlayerName;
+      let savedRoom = prefillRoom;
+      try {
+        const s = JSON.parse(sessionStorage.getItem(SESSION_PLAYER_KEY) || 'null');
+        if (s) {
+          if (!savedName && s.name) savedName = s.name;
+          if (!savedRoom && s.roomCode) savedRoom = s.roomCode;
+          if (s.avatar && AVATARS.includes(s.avatar)) myAvatar = s.avatar;
+        }
+      } catch (e) {}
+
+      main.innerHTML = `
+        <div class="w-full max-w-4xl mx-auto text-center space-y-7 py-2">
+          <div class="space-y-3">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#d62828]/80 border border-[#f5c542]/50 text-[#f5c542] text-xs sm:text-sm font-extrabold tracking-wider uppercase">
+              ✨ Familie Kerstspecial 2026 • Echte Live Multiplayer ✨
+            </div>
+            <h2 class="font-festive text-5xl sm:text-7xl font-bold text-white drop-shadow-lg">
+              De Grote Kerst <span class="text-[#f5c542]">Breinbreker</span>
+            </h2>
+            <p class="text-emerald-100/85 text-sm sm:text-lg max-w-2xl mx-auto">
+              Instinkers, 24-Games, Moordoku-dossiers en cijferdoordenkers. Cast het TV-scherm, scan de QR-code met je telefoon en speel direct live met de hele familie!
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-1">
+            <!-- Host Kaart -->
+            <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between text-left hover:border-[#f5c542]/60 transition-colors">
+              <div>
+                <div class="w-14 h-14 rounded-2xl bg-[#d62828]/90 border border-[#f5c542]/50 flex items-center justify-center text-3xl mb-4">📺</div>
+                <h3 class="text-2xl font-extrabold text-white mb-2">Start als Host (TV-scherm)</h3>
+                <p class="text-emerald-100/80 text-sm mb-6">
+                  Opent een live PeerJS-spelkamer met een grote <strong>QR-code</strong> en 4-letterige kamercode. Bevat <strong>${questions.length}</strong> kant-en-klare kerst-breinbrekers én Test-Bots.
+                </p>
+              </div>
+              <button onclick="startAsHost()" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-[#d62828] to-red-600 hover:from-red-600 hover:to-red-500 text-white font-extrabold text-lg shadow-lg border border-[#f5c542]/40">
+                🎄 Nieuwe Quiz Starten
+              </button>
+            </div>
+
+            <!-- Speler Kaart -->
+            <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between text-left hover:border-[#f5c542]/60 transition-colors">
+              <div>
+                <div class="w-14 h-14 rounded-2xl bg-emerald-800/90 border border-[#f5c542]/50 flex items-center justify-center text-3xl mb-4">📱</div>
+                <h3 class="text-2xl font-extrabold text-white mb-2">Deelnemen als Speler</h3>
+                <p class="text-emerald-100/80 text-sm mb-4">
+                  Vul de 4-letterige kamercode van de TV in, kies je kerst-avatar en speel direct mee!
+                </p>
+                <div class="space-y-3 mb-5">
+                  <input id="join-code" type="text" maxlength="4" value="${escapeHtml(savedRoom)}" placeholder="KAMERCODE (bijv. KERS)" class="w-full px-4 py-3 rounded-xl bg-[#0a1628] border border-[#f5c542]/50 text-[#f5c542] font-black text-center text-xl tracking-[0.25em] uppercase focus:outline-none focus:border-[#f5c542]" />
+                  <input id="join-name" type="text" maxlength="16" value="${escapeHtml(savedName)}" placeholder="Jouw naam (bijv. Oom Henk)" class="w-full px-4 py-3 rounded-xl bg-[#0a1628] border border-emerald-600/70 text-white font-semibold text-base focus:outline-none focus:border-[#f5c542]" />
+                  <div>
+                    <p class="text-xs text-emerald-200/80 mb-1.5 font-medium">Kies je kerst-avatar:</p>
+                    <div class="grid grid-cols-5 gap-1.5" id="avatar-picker">
+                      ${AVATARS.map(av => `
+                        <button type="button" onclick="selectAvatar('${av}', this)" class="avatar-btn p-2 rounded-xl text-2xl flex items-center justify-center border ${av === myAvatar ? 'bg-[#f5c542]/30 border-[#f5c542] scale-105' : 'bg-[#0a1628]/80 border-emerald-800 hover:border-[#f5c542]/50'} transition-all">${av}</button>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <button onclick="joinAsPlayer()" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-[#f5c542] to-amber-400 hover:from-yellow-300 hover:to-amber-300 text-slate-950 font-extrabold text-lg shadow-lg">
+                🚀 Doe mee!
+              </button>
+            </div>
+          </div>
+
+          <!-- Vragen Beheer -->
+          <div>
+            <button onclick="openEditor()" class="btn-press inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#0a1628]/90 hover:bg-emerald-950 border border-[#f5c542]/35 text-[#f5c542] font-bold text-sm">
+              📝 Vragen Beheer &amp; Editor (${questions.length} vragen)
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectAvatar(av, btn) {
+      myAvatar = av;
+      document.querySelectorAll('.avatar-btn').forEach(b => {
+        b.className = 'avatar-btn p-2 rounded-xl text-2xl flex items-center justify-center border bg-[#0a1628]/80 border-emerald-800 hover:border-[#f5c542]/50 transition-all';
+      });
+      btn.className = 'avatar-btn p-2 rounded-xl text-2xl flex items-center justify-center border bg-[#f5c542]/30 border-[#f5c542] scale-105 transition-all';
+    }
+
+    // =========================================================================
+    // 5. HOST MODUS (TV-SCHERM + PEERJS SERVER + QR-CODE)
+    // =========================================================================
+    function generateRoomCode() {
+      // Alleen duidelijke hoofdletters, geen O/I
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+      let code = '';
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function startAsHost(existingCode = null) {
+      if (questions.length === 0) {
+        showToast('Voeg eerst minimaal één vraag toe in Vragen Beheer.', 'error');
+        return;
+      }
+      if (!existingCode) cleanupNetworking();
+      else {
+        if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+      }
+
+      mode = 'host';
+      roomCode = existingCode || generateRoomCode();
+      hostPhase = existingCode ? hostPhase : 'lobby';
+      hostConnStatus = 'connecting';
+      hostErrorMsg = '';
+      updateConnBadge('warn', 'Verbinden...');
+      renderHostView();
+
+      try {
+        peer = new Peer(PEER_PREFIX + roomCode, { debug: 1 });
+
+        peer.on('open', () => {
+          hostConnStatus = 'ready';
+          hostErrorMsg = '';
+          updateConnBadge('ok', `Live • ${roomCode}`);
+          playSound('join');
+          renderHostView();
+        });
+
+        peer.on('connection', (conn) => {
+          conn.on('open', () => {
+            // Wacht op join-bericht van speler
+          });
+          conn.on('data', (msg) => handleHostIncomingData(conn, msg));
+          conn.on('close', () => {
+            const p = players.find(pl => pl.conn === conn);
+            if (p) {
+              p.connected = false;
+              p.conn = null;
+              if (hostPhase === 'lobby') renderHostView();
+            }
+          });
+          conn.on('error', () => {
+            const p = players.find(pl => pl.conn === conn);
+            if (p) { p.connected = false; p.conn = null; }
+          });
+        });
+
+        peer.on('error', (err) => {
+          console.error('Host PeerJS fout:', err);
+          if (err.type === 'unavailable-id') {
+            // Code bezet, genereer automatisch nieuwe code
+            startAsHost(generateRoomCode());
+            return;
+          }
+          hostConnStatus = 'error';
+          hostErrorMsg = 'Verbinding met PeerJS-server verbroken of geblokkeerd.';
+          updateConnBadge('err', 'Verbindingsfout');
+          renderHostView();
+        });
+
+        peer.on('disconnected', () => {
+          updateConnBadge('warn', 'Herverbinden...');
+          try { peer.reconnect(); } catch (e) {}
+        });
+      } catch (e) {
+        hostConnStatus = 'error';
+        hostErrorMsg = 'Kon PeerJS niet initialiseren.';
+        updateConnBadge('err', 'Fout');
+        renderHostView();
+      }
+    }
+
+    function handleHostIncomingData(conn, msg) {
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'join') {
+        const cleanName = String(msg.name || 'Speler').trim().slice(0, 16);
+        const avatar = AVATARS.includes(msg.avatar) ? msg.avatar : AVATARS[0];
+
+        // Herken herverbindende speler op naam (case-insensitive) zodat score behouden blijft!
+        let existing = players.find(p => !p.isBot && p.name.toLowerCase() === cleanName.toLowerCase());
+        if (existing) {
+          existing.conn = conn;
+          existing.connected = true;
+          existing.avatar = avatar;
+          showToast(`${existing.avatar} ${existing.name} is opnieuw verbonden!`, 'info');
+        } else {
+          existing = {
+            id: 'p_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+            name: cleanName,
+            avatar,
+            score: 0,
+            lastGain: 0,
+            isBot: false,
+            connected: true,
+            conn
+          };
+          players.push(existing);
+          playSound('join');
+          showToast(`${avatar} ${cleanName} doet mee!`, 'success');
+        }
+
+        // Stuur welkomstbericht + huidige state naar deze speler
+        conn.send({
+          type: 'welcome',
+          playerId: existing.id,
+          state: buildStateForPlayer(existing)
+        });
+        broadcastState();
+        renderHostView();
+      } else if (msg.type === 'answer') {
+        if (hostPhase !== 'question') return;
+        const p = players.find(pl => pl.id === msg.playerId);
+        if (!p || currentAnswers[p.id]) return;
+
+        const q = questions[currentQuestionIndex];
+        let isCorrect = false;
+        let displayAns = String(msg.answer || '');
+
+        if (q.type === 'mc' || q.type === 'moordoku') {
+          isCorrect = Number(msg.answer) === q.correctIndex;
+        } else if (q.type === 'open') {
+          const u = displayAns.trim().toLowerCase().replace(/\s+/g, '');
+          const c = String(q.correctAnswer).trim().toLowerCase().replace(/\s+/g, '');
+          isCorrect = (u === c);
+        } else if (q.type === 'game24') {
+          // Host-side validatie van 24-game formule
+          const evalRes = validate24Expression(displayAns, q.numbers || []);
+          isCorrect = evalRes.valid;
+        }
+
+        currentAnswers[p.id] = {
+          answer: displayAns,
+          isCorrect,
+          submittedAt: Date.now()
+        };
+
+        renderHostView();
+
+        // Als alle verbonden/bot spelers hebben geantwoord, sluit eventueel snel af? We laten host zelf klikken of timer aflopen, of tonen direct status!
+      }
+    }
+
+    function buildStateForPlayer(p) {
+      const sorted = [...players].sort((a, b) => b.score - a.score);
+      const rank = sorted.findIndex(pl => pl.id === p.id) + 1;
+      const q = questions[currentQuestionIndex] || null;
+      return {
+        roomCode,
+        phase: hostPhase,
+        questionIndex: currentQuestionIndex,
+        totalQuestions: questions.length,
+        question: q ? {
+          type: q.type,
+          category: q.category,
+          question: q.question,
+          options: q.options || [],
+          clues: q.clues || [],
+          numbers: q.numbers || [],
+          timeLimit: q.timeLimit || 40
+        } : null,
+        hasAnswered: Boolean(currentAnswers[p.id]),
+        score: p.score,
+        lastGain: p.lastGain,
+        rank,
+        totalPlayers: players.length
+      };
+    }
+
+    function broadcastState() {
+      players.forEach(p => {
+        if (!p.isBot && p.conn && p.connected) {
+          try {
+            p.conn.send({ type: 'state', state: buildStateForPlayer(p) });
+          } catch (e) {}
+        }
+      });
+    }
+
+    function kickPlayer(playerId) {
+      const idx = players.findIndex(p => p.id === playerId);
+      if (idx === -1) return;
+      const p = players[idx];
+      if (p.conn) {
+        try {
+          p.conn.send({ type: 'kicked' });
+          p.conn.close();
+        } catch (e) {}
+      }
+      players.splice(idx, 1);
+      showToast(`${p.name} is uit de lobby verwijderd.`, 'info');
+      renderHostView();
+    }
+
+    function addTestBot() {
+      const existingNames = players.map(p => p.name);
+      const avail = BOT_NAMES.filter(n => !existingNames.includes(n));
+      const name = avail.length > 0 ? avail[0] : `KerstBot ${players.length + 1}`;
+      const avatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+      players.push({
+        id: 'bot_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        name,
+        avatar,
+        score: 0,
+        lastGain: 0,
+        isBot: true,
+        connected: true,
+        conn: null
+      });
+      playSound('join');
+      renderHostView();
+    }
+
+    function scheduleBotAnswers(qIdx) {
+      botTimeouts.forEach(t => clearTimeout(t));
+      botTimeouts = [];
+      const q = questions[qIdx];
+      if (!q) return;
+
+      players.filter(p => p.isBot).forEach(bot => {
+        const delay = 2000 + Math.floor(Math.random() * Math.min(7000, (q.timeLimit || 30) * 500));
+        const t = setTimeout(() => {
+          if (hostPhase !== 'question' || currentQuestionIndex !== qIdx) return;
+          const isCorrect = Math.random() < 0.62;
+          let ans = '';
+          if (q.type === 'mc' || q.type === 'moordoku') {
+            ans = isCorrect ? String(q.correctIndex) : String((q.correctIndex + 1) % q.options.length);
+          } else if (q.type === 'open') {
+            ans = isCorrect ? String(q.correctAnswer) : '42';
+          } else if (q.type === 'game24') {
+            ans = isCorrect ? '24 (Bot formule)' : 'Geen oplossing';
+          }
+          currentAnswers[bot.id] = { answer: ans, isCorrect, submittedAt: Date.now() };
+          renderHostView();
+        }, delay);
+        botTimeouts.push(t);
+      });
+    }
+
+    function hostStartQuestion(qIdx) {
+      if (qIdx >= questions.length) {
+        hostPhase = 'podium';
+        playSound('fanfare');
+        startConfetti();
+        broadcastState();
+        renderHostView();
+        return;
+      }
+      stopConfetti();
+      currentQuestionIndex = qIdx;
+      hostPhase = 'question';
+      currentAnswers = {};
+      const q = questions[qIdx];
+      hostTimeTotal = q.timeLimit || 40;
+      hostTimeLeft = hostTimeTotal;
+      questionStartTime = Date.now();
+
+      playSound('join');
+      broadcastState();
+      renderHostView();
+      scheduleBotAnswers(qIdx);
+
+      if (hostTimerInterval) clearInterval(hostTimerInterval);
+      hostTimerInterval = setInterval(() => {
+        hostTimeLeft--;
+        const numEl = document.getElementById('host-timer-num');
+        const barEl = document.getElementById('host-timer-bar');
+        if (numEl) numEl.textContent = Math.max(0, hostTimeLeft);
+        if (barEl) barEl.style.width = `${Math.max(0, (hostTimeLeft / hostTimeTotal) * 100)}%`;
+        if (hostTimeLeft <= 5 && hostTimeLeft > 0) playSound('tick');
+        if (hostTimeLeft <= 0) {
+          clearInterval(hostTimerInterval);
+          hostTimerInterval = null;
+          hostRevealAnswer();
+        }
+      }, 1000);
+    }
+
+    function hostRevealAnswer() {
+      if (hostTimerInterval) { clearInterval(hostTimerInterval); hostTimerInterval = null; }
+      botTimeouts.forEach(t => clearTimeout(t));
+      botTimeouts = [];
+
+      const q = questions[currentQuestionIndex];
+      const limit = q.timeLimit || 40;
+
+      players.forEach(p => {
+        const ans = currentAnswers[p.id];
+        let gain = 0;
+        if (ans && ans.isCorrect) {
+          const elapsedSec = Math.max(0, (ans.submittedAt - questionStartTime) / 1000);
+          const speedBonus = Math.round(Math.max(0, 1 - elapsedSec / limit) * 500);
+          gain = 500 + speedBonus;
+        }
+        p.score += gain;
+        p.lastGain = gain;
+      });
+
+      hostPhase = 'reveal';
+      playSound('correct');
+      broadcastState();
+      renderHostView();
+    }
+
+    function hostShowLeaderboard() {
+      hostPhase = 'leaderboard';
+      broadcastState();
+      renderHostView();
+    }
+
+    function hostRestartQuiz() {
+      stopConfetti();
+      players.forEach(p => { p.score = 0; p.lastGain = 0; });
+      currentQuestionIndex = 0;
+      currentAnswers = {};
+      hostPhase = 'lobby';
+      playSound('join');
+      broadcastState();
+      renderHostView();
+    }
+
+    function updateCustomQrUrl(val) {
+      customQrBaseUrl = val;
+      renderQrCode();
+    }
+
+    function renderQrCode() {
+      const container = document.getElementById('qrcode-container');
+      if (!container || !roomCode) return;
+      container.innerHTML = '';
+      const url = getQrJoinUrl(roomCode);
+      const urlLabel = document.getElementById('qr-url-preview');
+      if (urlLabel) urlLabel.textContent = url;
+      try {
+        new QRCode(container, {
+          text: url,
+          width: 210,
+          height: 210,
+          colorDark: '#0a1628',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch (e) {
+        container.innerHTML = '<p class="text-xs text-slate-600">QR-code kon niet geladen worden</p>';
+      }
+    }
+
+    function renderHostView() {
+      const main = document.getElementById('main-content');
+      const q = questions[currentQuestionIndex];
+
+      if (hostPhase === 'lobby') {
+        const previewWarning = isPreviewOrLocalEnv();
+        main.innerHTML = `
+          <div class="w-full max-w-5xl mx-auto space-y-6">
+            <!-- Status & QR + Kamercode -->
+            <div class="glass-card rounded-3xl p-6 sm:p-8 gold-glow grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <!-- Links: QR Code -->
+              <div class="lg:col-span-5 flex flex-col items-center text-center space-y-3">
+                <div class="bg-white p-5 rounded-3xl shadow-2xl border-4 border-[#f5c542]">
+                  <div id="qrcode-container" class="w-[210px] h-[210px] flex items-center justify-center"></div>
+                </div>
+                <p class="text-xs text-emerald-200/80 font-medium">📱 Scan met je telefooncamera om direct mee te doen</p>
+                <p id="qr-url-preview" class="text-[11px] text-emerald-300/60 break-all max-w-xs"></p>
+
+                ${previewWarning ? `
+                  <div class="w-full max-w-xs p-3 rounded-2xl bg-[#0a1628]/90 border border-[#f5c542]/40 text-left space-y-2">
+                    <p class="text-[11px] text-[#f5c542] font-semibold leading-snug">
+                      💡 Tip: Zet dit HTML-bestand online via <strong>GitHub Pages</strong> of <strong>Netlify Drop</strong> zodat telefoons de link kunnen openen.
+                    </p>
+                    <input type="text" value="${escapeHtml(customQrBaseUrl)}" oninput="updateCustomQrUrl(this.value)" placeholder="Eigen URL (optioneel, bijv. jouwnaam.github.io/quiz)" class="w-full px-2.5 py-1.5 rounded-lg bg-emerald-950 border border-emerald-700 text-xs text-white focus:outline-none focus:border-[#f5c542]" />
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Rechts: Kamercode & Controls -->
+              <div class="lg:col-span-7 text-center lg:text-left space-y-5">
+                <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2">
+                  ${hostConnStatus === 'ready' ? `
+                    <span class="px-3.5 py-1 rounded-full bg-emerald-800/90 border border-emerald-400 text-emerald-100 text-xs font-bold">🟢 Live &amp; klaar voor spelers</span>
+                  ` : hostConnStatus === 'connecting' ? `
+                    <span class="px-3.5 py-1 rounded-full bg-amber-800/90 border border-[#f5c542] text-yellow-100 text-xs font-bold animate-pulse">🟡 Verbinden met PeerJS...</span>
+                  ` : `
+                    <span class="px-3.5 py-1 rounded-full bg-[#d62828] text-white text-xs font-bold">🔴 ${escapeHtml(hostErrorMsg || 'Verbindingsfout')}</span>
+                    <button onclick="startAsHost('${roomCode}')" class="btn-press px-3 py-1 rounded-full bg-[#f5c542] text-slate-950 text-xs font-extrabold">↻ Opnieuw verbinden</button>
+                  `}
+                </div>
+
+                <div>
+                  <p class="text-emerald-200 uppercase tracking-widest text-xs font-bold mb-1">Of voer handmatig de kamercode in:</p>
+                  <div class="text-6xl sm:text-8xl font-black tracking-[0.22em] text-[#f5c542] drop-shadow-md select-all">
+                    ${roomCode}
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
+                  <button onclick="addTestBot()" class="btn-press px-5 py-3 rounded-2xl bg-emerald-900/90 hover:bg-emerald-800 border border-emerald-600 text-emerald-100 font-bold text-sm">
+                    🤖 + Voeg Test-Bot toe
+                  </button>
+                  <button onclick="openEditor()" class="btn-press px-5 py-3 rounded-2xl bg-[#0a1628]/90 hover:bg-emerald-950 border border-[#f5c542]/40 text-[#f5c542] font-bold text-sm">
+                    📝 Vragen (${questions.length})
+                  </button>
+                  <button onclick="hostStartQuestion(0)" class="btn-press px-8 py-3.5 rounded-2xl bg-gradient-to-r from-[#d62828] to-red-600 hover:from-red-600 hover:to-red-500 text-white font-extrabold text-lg shadow-lg border border-[#f5c542]/50">
+                    ▶ Start Quiz (${players.length})
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Spelers in Lobby -->
+            <div class="glass-card rounded-3xl p-6">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold text-[#f5c542]">🎅 Deelnemers in de Lobby (${players.length})</h3>
+                <span class="text-xs text-emerald-200/70">Klik op ✕ om een speler te verwijderen</span>
+              </div>
+              ${players.length === 0 ? `
+                <p class="text-emerald-200/60 py-6 text-center text-base">Wachten op familieleden... Scan de QR-code of voeg een Test-Bot toe!</p>
+              ` : `
+                <div class="flex flex-wrap gap-3">
+                  ${players.map(p => `
+                    <div class="flex items-center gap-2.5 pl-4 pr-2 py-2 rounded-2xl bg-[#0a1628]/90 border ${p.connected ? 'border-[#f5c542]/40' : 'border-red-500/50 opacity-60'} text-base font-bold">
+                      <span class="text-2xl">${p.avatar}</span>
+                      <span>${escapeHtml(p.name)}</span>
+                      ${p.isBot ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-800 text-emerald-200 uppercase">BOT</span>' : ''}
+                      <button onclick="kickPlayer('${p.id}')" class="ml-1 w-7 h-7 rounded-full bg-red-950/80 hover:bg-[#d62828] text-red-200 hover:text-white text-xs flex items-center justify-center transition-colors" title="Verwijder speler">✕</button>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+        renderQrCode();
+      } else if (hostPhase === 'question' && q) {
+        const answeredCount = Object.keys(currentAnswers).length;
+        const pct = Math.max(0, (hostTimeLeft / hostTimeTotal) * 100);
+
+        main.innerHTML = `
+          <div class="w-full max-w-5xl mx-auto space-y-5">
+            <!-- Top balk -->
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <span class="px-4 py-1.5 rounded-full bg-[#d62828] border border-[#f5c542]/60 text-[#f5c542] font-extrabold text-sm uppercase tracking-wider">
+                  ${escapeHtml(q.category)}
+                </span>
+                <span class="text-emerald-100 font-bold text-lg">Vraag ${currentQuestionIndex + 1} van ${questions.length}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <div class="px-4 py-2 rounded-2xl bg-[#0a1628]/90 border border-emerald-700 text-emerald-200 font-bold text-base">
+                  ✅ ${answeredCount} / ${players.length} geantwoord
+                </div>
+                <div class="w-16 h-16 rounded-2xl bg-[#f5c542] text-slate-950 font-black text-3xl flex items-center justify-center shadow-lg">
+                  <span id="host-timer-num">${hostTimeLeft}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Timer balk -->
+            <div class="w-full h-3 rounded-full bg-[#0a1628] overflow-hidden border border-emerald-800">
+              <div id="host-timer-bar" class="h-full bg-gradient-to-r from-[#d62828] via-[#f5c542] to-emerald-400 transition-all duration-1000 ease-linear" style="width: ${pct}%"></div>
+            </div>
+
+            <!-- Vraag Kaart -->
+            <div class="glass-card rounded-3xl p-7 sm:p-10 space-y-6">
+              <h2 class="text-2xl sm:text-4xl font-extrabold text-white leading-snug">
+                ${escapeHtml(q.question)}
+              </h2>
+
+              ${q.type === 'game24' ? `
+                <div class="grid grid-cols-4 gap-4 max-w-xl mx-auto pt-3">
+                  ${(q.numbers || []).map(n => `
+                    <div class="aspect-square rounded-3xl bg-gradient-to-br from-[#f5c542] to-amber-500 text-slate-950 font-black text-5xl sm:text-6xl flex items-center justify-center shadow-xl border-4 border-white/50">
+                      ${n}
+                    </div>
+                  `).join('')}
+                </div>
+                <p class="text-center text-[#f5c542] font-bold text-lg">🧮 Gebruik de 24-calculator op je telefoon!</p>
+              ` : ''}
+
+              ${q.type === 'moordoku' ? `
+                <div class="bg-[#0a1628]/90 border border-[#f5c542]/40 rounded-2xl p-6 space-y-2.5">
+                  <p class="text-xs uppercase tracking-widest text-[#f5c542] font-extrabold">🕵️‍♂️ Kerst-Dossier &amp; Aanwijzingen</p>
+                  ${(q.clues || []).map(c => `
+                    <p class="text-lg sm:text-xl text-emerald-100 font-medium flex items-start gap-3">
+                      <span class="text-[#f5c542]">•</span> <span>${escapeHtml(c)}</span>
+                    </p>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              ${(q.type === 'mc' || q.type === 'moordoku') ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  ${(q.options || []).map((opt, idx) => {
+                    const labels = ['A', 'B', 'C', 'D'];
+                    const colors = [
+                      'from-red-700 to-red-800 border-red-400/60',
+                      'from-blue-700 to-blue-800 border-blue-400/60',
+                      'from-amber-600 to-amber-700 border-amber-400/60',
+                      'from-emerald-700 to-emerald-800 border-emerald-400/60'
+                    ];
+                    return `
+                      <div class="p-5 rounded-2xl bg-gradient-to-r ${colors[idx % 4]} border-2 flex items-center gap-4 shadow-md">
+                        <span class="w-11 h-11 rounded-xl bg-black/30 font-black text-xl flex items-center justify-center shrink-0">${labels[idx]}</span>
+                        <span class="text-xl sm:text-2xl font-bold text-white">${escapeHtml(opt)}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
+
+              ${q.type === 'open' ? `
+                <div class="p-6 rounded-2xl bg-[#0a1628]/80 border border-dashed border-[#f5c542]/50 text-center">
+                  <p class="text-xl text-[#f5c542] font-bold">🔢 Vul het juiste getal in op je telefoon!</p>
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="flex justify-end">
+              <button onclick="hostRevealAnswer()" class="btn-press px-8 py-4 rounded-2xl bg-[#f5c542] hover:bg-yellow-300 text-slate-950 font-extrabold text-lg shadow-lg">
+                Vroeg afsluiten / Toon antwoord →
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (hostPhase === 'reveal' && q) {
+        const correctPlayers = players.filter(p => p.lastGain > 0);
+        let correctText = q.correctAnswer;
+        if (q.type === 'mc' || q.type === 'moordoku') {
+          const labels = ['A', 'B', 'C', 'D'];
+          correctText = `${labels[q.correctIndex]}: ${q.options[q.correctIndex]}`;
+        } else if (q.type === 'game24') {
+          correctText = '24';
+        }
+
+        main.innerHTML = `
+          <div class="w-full max-w-5xl mx-auto space-y-6">
+            <div class="glass-card rounded-3xl p-8 text-center space-y-5 border-2 border-[#f5c542]/70">
+              <span class="px-4 py-1 rounded-full bg-emerald-800 text-emerald-100 font-bold text-sm uppercase">Het Juiste Antwoord</span>
+              <div class="text-4xl sm:text-6xl font-black text-[#f5c542]">${escapeHtml(String(correctText))}</div>
+              <div class="max-w-3xl mx-auto p-5 rounded-2xl bg-[#0a1628]/90 border border-[#f5c542]/35 text-left">
+                <p class="text-xs uppercase tracking-widest text-[#f5c542] font-bold mb-1">💡 Uitleg</p>
+                <p class="text-lg sm:text-xl text-emerald-100 leading-relaxed">${escapeHtml(q.explanation || '')}</p>
+              </div>
+            </div>
+
+            <div class="glass-card rounded-3xl p-6">
+              <h3 class="text-xl font-bold text-white mb-4">🎉 Punten verdiend (${correctPlayers.length} van ${players.length})</h3>
+              ${correctPlayers.length === 0 ? `
+                <p class="text-emerald-200/75">Niemand had deze vraag goed — wat een pittige breinbreker!</p>
+              ` : `
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  ${correctPlayers.map(p => {
+                    const ans = currentAnswers[p.id];
+                    return `
+                      <div class="flex items-center justify-between p-3.5 rounded-2xl bg-emerald-900/70 border border-emerald-400/50">
+                        <div class="flex items-center gap-2.5">
+                          <span class="text-2xl">${p.avatar}</span>
+                          <div>
+                            <p class="font-bold text-white">${escapeHtml(p.name)}</p>
+                            ${q.type === 'game24' && ans?.answer ? `<p class="text-xs text-[#f5c542] font-mono">${escapeHtml(ans.answer)}</p>` : ''}
+                          </div>
+                        </div>
+                        <span class="font-black text-[#f5c542]">+${p.lastGain}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+            </div>
+
+            <div class="flex justify-end">
+              <button onclick="hostShowLeaderboard()" class="btn-press px-8 py-4 rounded-2xl bg-gradient-to-r from-[#f5c542] to-amber-400 hover:from-yellow-300 hover:to-amber-300 text-slate-950 font-extrabold text-lg shadow-lg">
+                Bekijk Tussenstand 🏆
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (hostPhase === 'leaderboard') {
+        const sorted = [...players].sort((a, b) => b.score - a.score);
+        const isLast = currentQuestionIndex + 1 >= questions.length;
+
+        main.innerHTML = `
+          <div class="w-full max-w-4xl mx-auto space-y-6">
+            <div class="text-center">
+              <h2 class="font-festive text-5xl font-bold text-[#f5c542]">🏆 Tussenstand</h2>
+              <p class="text-emerald-200/80">Na vraag ${currentQuestionIndex + 1} van ${questions.length}</p>
+            </div>
+
+            <div class="glass-card rounded-3xl p-6 space-y-3">
+              ${sorted.map((p, idx) => `
+                <div class="flex items-center justify-between p-4 rounded-2xl ${idx === 0 ? 'bg-[#f5c542]/20 border-2 border-[#f5c542]' : 'bg-[#0a1628]/85 border border-emerald-800'}">
+                  <div class="flex items-center gap-4">
+                    <span class="w-10 h-10 rounded-xl ${idx === 0 ? 'bg-[#f5c542] text-slate-950' : idx === 1 ? 'bg-slate-300 text-slate-950' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-emerald-950 text-emerald-300'} font-black text-xl flex items-center justify-center">
+                      ${idx + 1}
+                    </span>
+                    <span class="text-3xl">${p.avatar}</span>
+                    <span class="text-xl font-bold text-white">${escapeHtml(p.name)}</span>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-2xl font-black text-[#f5c542]">${p.score}</span>
+                    <span class="text-xs text-emerald-300 block">${p.lastGain > 0 ? `+${p.lastGain} deze ronde` : ''}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="flex justify-end">
+              <button onclick="hostStartQuestion(${currentQuestionIndex + 1})" class="btn-press px-8 py-4 rounded-2xl bg-gradient-to-r from-[#d62828] to-red-600 hover:from-red-600 hover:to-red-500 text-white font-extrabold text-lg shadow-lg border border-[#f5c542]/50">
+                ${isLast ? '🎉 Naar het Kerstpodium!' : 'Volgende Vraag →'}
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (hostPhase === 'podium') {
+        const sorted = [...players].sort((a, b) => b.score - a.score);
+        const top3 = sorted.slice(0, 3);
+
+        main.innerHTML = `
+          <div class="w-full max-w-5xl mx-auto text-center space-y-8">
+            <div class="space-y-2">
+              <div class="text-5xl animate-bounce">🎉🎄🏆🎄🎉</div>
+              <h2 class="font-festive text-6xl sm:text-7xl font-bold text-[#f5c542]">Het Kerstpodium!</h2>
+              <p class="text-emerald-100 text-lg">Gefeliciteerd aan alle familie-breinbrekers!</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 items-end pt-6 max-w-4xl mx-auto">
+              ${top3[1] ? `
+                <div class="glass-card rounded-3xl p-6 border-2 border-slate-300/70 order-2 sm:order-1">
+                  <div class="text-5xl mb-2">${top3[1].avatar}</div>
+                  <div class="text-slate-300 font-black text-2xl">🥈 2e Plaats</div>
+                  <div class="text-xl font-bold text-white mt-1">${escapeHtml(top3[1].name)}</div>
+                  <div class="text-3xl font-black text-[#f5c542] mt-2">${top3[1].score} ptn</div>
+                </div>
+              ` : '<div></div>'}
+
+              ${top3[0] ? `
+                <div class="glass-card rounded-3xl p-8 border-4 border-[#f5c542] gold-glow animate-float order-1 sm:order-2 sm:-translate-y-4">
+                  <div class="text-6xl mb-2">${top3[0].avatar}</div>
+                  <div class="text-[#f5c542] font-black text-3xl">🥇 Winnaar!</div>
+                  <div class="text-2xl font-extrabold text-white mt-1">${escapeHtml(top3[0].name)}</div>
+                  <div class="text-4xl font-black text-yellow-300 mt-2">${top3[0].score} ptn</div>
+                </div>
+              ` : ''}
+
+              ${top3[2] ? `
+                <div class="glass-card rounded-3xl p-6 border-2 border-amber-600/80 order-3">
+                  <div class="text-5xl mb-2">${top3[2].avatar}</div>
+                  <div class="text-amber-500 font-black text-2xl">🥉 3e Plaats</div>
+                  <div class="text-xl font-bold text-white mt-1">${escapeHtml(top3[2].name)}</div>
+                  <div class="text-3xl font-black text-[#f5c542] mt-2">${top3[2].score} ptn</div>
+                </div>
+              ` : '<div></div>'}
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-4 pt-6">
+              <button onclick="hostRestartQuiz()" class="btn-press px-8 py-4 rounded-2xl bg-[#f5c542] hover:bg-yellow-300 text-slate-950 font-extrabold text-lg shadow-lg">
+                🔄 Nog een keer spelen
+              </button>
+              <button onclick="goHome()" class="btn-press px-8 py-4 rounded-2xl bg-emerald-900 hover:bg-emerald-800 text-white font-bold text-lg border border-emerald-700">
+                🏠 Terug naar Start
+              </button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 6. SPELER MODUS (TELEFOON + PEERJS CLIENT + RECONNECT)
+    // =========================================================================
+    function joinAsPlayer(reconnectParams = null) {
+      const codeInput = reconnectParams ? reconnectParams.roomCode : (document.getElementById('join-code')?.value || '').trim().toUpperCase();
+      const nameInput = reconnectParams ? reconnectParams.name : (document.getElementById('join-name')?.value || '').trim();
+      const avatarInput = reconnectParams ? reconnectParams.avatar : myAvatar;
+
+      if (codeInput.length !== 4) {
+        showToast('Vul een 4-letterige kamercode in.', 'error');
+        return;
+      }
+      if (!nameInput) {
+        showToast('Vul eerst je naam in.', 'error');
+        return;
+      }
+
+      cleanupNetworking();
+      mode = 'player';
+      roomCode = codeInput;
+      myPlayerName = nameInput;
+      myAvatar = avatarInput;
+      playerConnStatus = 'connecting';
+      playerErrorMsg = '';
+
+      // Bewaar in sessionStorage voor herverbinden na slaapstand
+      try {
+        sessionStorage.setItem(SESSION_PLAYER_KEY, JSON.stringify({ roomCode, name: myPlayerName, avatar: myAvatar }));
+      } catch (e) {}
+
+      updateConnBadge('warn', 'Verbinden met TV...');
+      renderPlayerView();
+
+      try {
+        peer = new Peer({ debug: 1 });
+
+        peer.on('open', () => {
+          playerConn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
+
+          const timeoutId = setTimeout(() => {
+            if (playerConnStatus === 'connecting') {
+              playerConnStatus = 'error';
+              playerErrorMsg = `Kamer '${roomCode}' niet gevonden. Controleer de code op het TV-scherm.`;
+              updateConnBadge('err', 'Niet gevonden');
+              renderPlayerView();
+            }
+          }, 8000);
+
+          playerConn.on('open', () => {
+            clearTimeout(timeoutId);
+            playerConnStatus = 'connected';
+            updateConnBadge('ok', `Verbonden • ${roomCode}`);
+            playerConn.send({ type: 'join', name: myPlayerName, avatar: myAvatar });
+          });
+
+          playerConn.on('data', (msg) => {
+            if (!msg || typeof msg !== 'object') return;
+            if (msg.type === 'welcome') {
+              myPlayerId = msg.playerId;
+              applyPlayerState(msg.state);
+              playSound('join');
+            } else if (msg.type === 'state') {
+              applyPlayerState(msg.state);
+            } else if (msg.type === 'kicked') {
+              showToast('Je bent door de Host uit de lobby verwijderd.', 'error');
+              goHome();
+            }
+          });
+
+          playerConn.on('close', () => {
+            if (mode === 'player') {
+              playerConnStatus = 'disconnected';
+              updateConnBadge('err', 'Verbinding verbroken');
+              renderPlayerView();
+            }
+          });
+
+          playerConn.on('error', () => {
+            clearTimeout(timeoutId);
+            playerConnStatus = 'error';
+            playerErrorMsg = `Kon geen verbinding maken met kamer '${roomCode}'.`;
+            updateConnBadge('err', 'Fout');
+            renderPlayerView();
+          });
+        });
+
+        peer.on('error', (err) => {
+          console.error('Player PeerJS fout:', err);
+          playerConnStatus = 'error';
+          playerErrorMsg = err.type === 'peer-unavailable'
+            ? `Kamer '${roomCode}' bestaat niet of is gesloten.`
+            : 'Verbindingsfout. Controleer je internet en probeer opnieuw.';
+          updateConnBadge('err', 'Fout');
+          renderPlayerView();
+        });
+      } catch (e) {
+        playerConnStatus = 'error';
+        playerErrorMsg = 'Kon PeerJS niet opstarten.';
+        renderPlayerView();
+      }
+    }
+
+    function applyPlayerState(newState) {
+      const prevPhase = playerServerState?.phase;
+      const prevIdx = playerServerState?.questionIndex;
+      playerServerState = newState;
+
+      if (newState.phase === 'question' && (prevPhase !== 'question' || prevIdx !== newState.questionIndex)) {
+        hasSubmittedCurrent = Boolean(newState.hasAnswered);
+        g24Tokens = [];
+        playSound('join');
+      } else if (newState.hasAnswered) {
+        hasSubmittedCurrent = true;
+      }
+
+      if (newState.phase === 'reveal' && prevPhase !== 'reveal') {
+        playSound(newState.lastGain > 0 ? 'correct' : 'wrong');
+      }
+      if (newState.phase === 'podium' && prevPhase !== 'podium') {
+        playSound('fanfare');
+        startConfetti();
+      }
+      renderPlayerView();
+    }
+
+    function playerSendAnswer(answerVal) {
+      if (!playerConn || !playerServerState || hasSubmittedCurrent) return;
+      hasSubmittedCurrent = true;
+      lastSubmittedQIdx = playerServerState.questionIndex;
+      playerConn.send({
+        type: 'answer',
+        playerId: myPlayerId,
+        answer: answerVal
+      });
+      playSound('join');
+      renderPlayerView();
+    }
+
+    function playerSubmitMC(idx) {
+      playerSendAnswer(String(idx));
+    }
+
+    function playerSubmitOpen() {
+      const val = (document.getElementById('player-open-input')?.value || '').trim();
+      if (!val) {
+        showToast('Vul eerst een getal in!', 'error');
+        return;
+      }
+      playerSendAnswer(val);
+    }
+
+    // =========================================================================
+    // 7. 24-GAME CALCULATOR & VALIDATIE (TELEFOON + HOST)
+    // =========================================================================
+    function g24AddNum(numIdx, numVal) {
+      if (g24Tokens.some(t => t.type === 'num' && t.numIdx === numIdx)) return;
+      g24Tokens.push({ type: 'num', value: String(numVal), numIdx });
+      renderPlayerView();
+    }
+    function g24AddOp(op) {
+      g24Tokens.push({ type: 'op', value: op });
+      renderPlayerView();
+    }
+    function g24Backspace() {
+      g24Tokens.pop();
+      renderPlayerView();
+    }
+    function g24Clear() {
+      g24Tokens = [];
+      renderPlayerView();
+    }
+
+    function evaluate24Tokens(tokens, totalNums) {
+      const usedNums = tokens.filter(t => t.type === 'num').length;
+      const displayStr = tokens.map(t => t.value).join(' ');
+      const jsExpr = tokens.map(t => (t.value === '×' ? '*' : t.value === '÷' ? '/' : t.value)).join('');
+      let result = null;
+      let valid = false;
+      if (jsExpr && /^[0-9+\-*/().]+$/.test(jsExpr)) {
+        try {
+          const val = Function('"use strict";return (' + jsExpr + ')')();
+          if (typeof val === 'number' && isFinite(val)) {
+            result = Math.round(val * 1000) / 1000;
+            if (usedNums === totalNums && Math.abs(val - 24) < 1e-6) valid = true;
+          }
+        } catch (e) {}
+      }
+      return { displayStr, result, usedNums, valid };
+    }
+
+    function validate24Expression(exprStr, requiredNumbers) {
+      const clean = String(exprStr).replace(/×/g, '*').replace(/÷/g, '/').replace(/\s+/g, '');
+      if (!/^[0-9+\-*/().]+$/.test(clean)) return { valid: false };
+      const foundNums = (clean.match(/\d+/g) || []).map(Number).sort((a, b) => a - b);
+      const reqSorted = [...requiredNumbers].map(Number).sort((a, b) => a - b);
+      if (foundNums.length !== reqSorted.length || !foundNums.every((v, i) => v === reqSorted[i])) {
+        return { valid: false };
+      }
+      try {
+        const val = Function('"use strict";return (' + clean + ')')();
+        return { valid: typeof val === 'number' && isFinite(val) && Math.abs(val - 24) < 1e-6 };
+      } catch (e) {
+        return { valid: false };
+      }
+    }
+
+    function playerSubmit24() {
+      if (!playerServerState?.question) return;
+      const evalRes = evaluate24Tokens(g24Tokens, (playerServerState.question.numbers || []).length);
+      if (!evalRes.valid) {
+        showToast('Gebruik alle 4 getallen exact één keer en zorg dat de uitkomst precies 24 is!', 'error');
+        return;
+      }
+      playerSendAnswer(evalRes.displayStr);
+    }
+
+    function renderPlayerView() {
+      const main = document.getElementById('main-content');
+
+      if (playerConnStatus === 'connecting') {
+        main.innerHTML = `
+          <div class="w-full max-w-md mx-auto glass-card rounded-3xl p-8 text-center space-y-4">
+            <div class="text-6xl animate-bounce">${myAvatar}</div>
+            <h2 class="text-2xl font-extrabold text-[#f5c542]">Verbinden met TV...</h2>
+            <p class="text-emerald-100/80">Kamer <strong>${escapeHtml(roomCode)}</strong> wordt gezocht.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (playerConnStatus === 'error' || playerConnStatus === 'disconnected') {
+        main.innerHTML = `
+          <div class="w-full max-w-md mx-auto glass-card rounded-3xl p-8 text-center space-y-5 border-2 border-[#d62828]">
+            <div class="text-5xl">📡</div>
+            <h2 class="text-2xl font-extrabold text-red-400">
+              ${playerConnStatus === 'disconnected' ? 'Verbinding verbroken' : 'Verbinding mislukt'}
+            </h2>
+            <p class="text-emerald-100/85 text-sm">
+              ${escapeHtml(playerErrorMsg || 'Je telefoon ging mogelijk even op slaapstand. Klik hieronder om direct met behoud van je score opnieuw te verbinden!')}
+            </p>
+            <div class="flex flex-col gap-3">
+              <button onclick="joinAsPlayer({roomCode:'${roomCode}', name:'${escapeHtml(myPlayerName)}', avatar:'${myAvatar}'})" class="btn-press w-full py-4 rounded-2xl bg-[#f5c542] text-slate-950 font-extrabold text-lg">
+                🔄 Opnieuw verbinden
+              </button>
+              <button onclick="goHome()" class="btn-press w-full py-3 rounded-2xl bg-emerald-950 border border-emerald-700 text-emerald-200 font-bold">
+                Terug naar Start
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (!playerServerState) return;
+      const st = playerServerState;
+      const q = st.question;
+
+      const header = `
+        <div class="w-full max-w-md mx-auto flex items-center justify-between px-4 py-3 rounded-2xl glass-card mb-4">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl">${myAvatar}</span>
+            <div>
+              <p class="font-bold text-white leading-tight">${escapeHtml(myPlayerName)}</p>
+              <p class="text-xs text-emerald-300">Kamer ${roomCode}</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <p class="font-black text-[#f5c542] text-lg leading-tight">${st.score} ptn</p>
+            <p class="text-xs text-emerald-200">Plek #${st.rank} / ${st.totalPlayers}</p>
+          </div>
+        </div>
+      `;
+
+      if (st.phase === 'lobby') {
+        main.innerHTML = `
+          ${header}
+          <div class="w-full max-w-md mx-auto glass-card rounded-3xl p-8 text-center space-y-4">
+            <div class="text-6xl animate-bounce">${myAvatar}</div>
+            <h2 class="text-2xl font-extrabold text-[#f5c542]">Je bent verbonden!</h2>
+            <p class="text-emerald-100/85">Kijk op het TV-scherm. De quiz begint zodra de Host op Start klikt.</p>
+          </div>
+        `;
+      } else if (st.phase === 'question' && q) {
+        if (hasSubmittedCurrent) {
+          main.innerHTML = `
+            ${header}
+            <div class="w-full max-w-md mx-auto glass-card rounded-3xl p-8 text-center space-y-4">
+              <div class="text-6xl">⏳</div>
+              <h2 class="text-2xl font-extrabold text-[#f5c542]">Antwoord verstuurd!</h2>
+              <p class="text-emerald-100/80">Even wachten op de rest van de familie...</p>
+            </div>
+          `;
+          return;
+        }
+
+        let inputHtml = '';
+        if (q.type === 'mc' || q.type === 'moordoku') {
+          const labels = ['A', 'B', 'C', 'D'];
+          const colors = [
+            'from-red-700 to-red-800 border-red-400/70',
+            'from-blue-700 to-blue-800 border-blue-400/70',
+            'from-amber-600 to-amber-700 border-amber-400/70',
+            'from-emerald-700 to-emerald-800 border-emerald-400/70'
+          ];
+          inputHtml = `
+            ${q.type === 'moordoku' ? `
+              <div class="bg-[#0a1628]/90 rounded-2xl p-3.5 text-left space-y-1.5 text-xs sm:text-sm text-emerald-100 border border-[#f5c542]/40 mb-3">
+                <p class="text-[11px] uppercase font-bold text-[#f5c542]">🕵️‍♂️ Aanwijzingen:</p>
+                ${(q.clues || []).map(c => `<p>• ${escapeHtml(c)}</p>`).join('')}
+              </div>
+            ` : ''}
+            <div class="grid grid-cols-1 gap-3">
+              ${(q.options || []).map((opt, idx) => `
+                <button onclick="playerSubmitMC(${idx})" class="btn-press w-full p-4 rounded-2xl bg-gradient-to-r ${colors[idx % 4]} border-2 text-left flex items-center gap-3 shadow-lg">
+                  <span class="w-10 h-10 rounded-xl bg-black/30 font-black text-lg flex items-center justify-center shrink-0">${labels[idx]}</span>
+                  <span class="font-bold text-white text-base sm:text-lg">${escapeHtml(opt)}</span>
+                </button>
+              `).join('')}
+            </div>
+          `;
+        } else if (q.type === 'open') {
+          inputHtml = `
+            <div class="space-y-4">
+              <input id="player-open-input" type="number" inputmode="decimal" placeholder="Vul getal in..." class="w-full px-4 py-4 rounded-2xl bg-[#0a1628] border-2 border-[#f5c542]/60 text-white font-black text-2xl text-center focus:outline-none focus:border-[#f5c542]" />
+              <button onclick="playerSubmitOpen()" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-[#f5c542] to-amber-400 text-slate-950 font-extrabold text-lg shadow-lg">
+                ✅ Verstuur Antwoord
+              </button>
+            </div>
+          `;
+        } else if (q.type === 'game24') {
+          const nums = q.numbers || [];
+          const evalRes = evaluate24Tokens(g24Tokens, nums.length);
+          inputHtml = `
+            <div class="space-y-3.5">
+              <div class="p-3.5 rounded-2xl bg-[#0a1628] border-2 ${evalRes.valid ? 'border-emerald-400' : 'border-[#f5c542]/40'} text-center">
+                <p class="text-xs text-emerald-300 uppercase font-bold mb-1">Formule (${evalRes.usedNums}/4 getallen)</p>
+                <div class="text-2xl font-mono font-bold text-white min-h-[2rem]">
+                  ${evalRes.displayStr || '<span class="text-emerald-700 text-base">Tik op getallen &amp; tekens</span>'}
+                </div>
+                <div class="text-sm font-bold mt-1 ${evalRes.valid ? 'text-emerald-400' : 'text-[#f5c542]'}">
+                  Uitkomst: ${evalRes.result !== null ? evalRes.result : '...'}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-4 gap-2.5">
+                ${nums.map((n, idx) => {
+                  const used = g24Tokens.some(t => t.type === 'num' && t.numIdx === idx);
+                  return `
+                    <button onclick="g24AddNum(${idx}, ${n})" ${used ? 'disabled' : ''} class="btn-press py-4 rounded-2xl font-black text-2xl shadow-md border-2 ${used ? 'bg-slate-800/70 border-slate-700 text-slate-500 opacity-50' : 'bg-[#f5c542] border-yellow-200 text-slate-950'}">
+                      ${n}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="grid grid-cols-4 gap-2">
+                ${['+', '-', '×', '÷', '(', ')'].map(op => `
+                  <button onclick="g24AddOp('${op}')" class="btn-press py-3 rounded-xl bg-emerald-900 hover:bg-emerald-800 border border-emerald-600 text-white font-black text-xl">${op}</button>
+                `).join('')}
+                <button onclick="g24Backspace()" class="btn-press py-3 rounded-xl bg-amber-800/90 border border-amber-500 text-white font-bold text-base">⌫</button>
+                <button onclick="g24Clear()" class="btn-press py-3 rounded-xl bg-[#d62828]/90 border border-red-400 text-white font-bold text-base">Wis</button>
+              </div>
+
+              <button onclick="playerSubmit24()" ${!evalRes.valid ? 'disabled' : ''} class="btn-press w-full py-4 rounded-2xl font-extrabold text-lg shadow-lg ${evalRes.valid ? 'bg-gradient-to-r from-emerald-500 to-green-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                ${evalRes.valid ? '🎉 Verstuur 24!' : 'Maak eerst precies 24'}
+              </button>
+            </div>
+          `;
+        }
+
+        main.innerHTML = `
+          ${header}
+          <div class="w-full max-w-md mx-auto glass-card rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="px-3 py-1 rounded-full bg-[#d62828] text-[#f5c542] font-bold text-xs uppercase">${escapeHtml(q.category)}</span>
+              <span class="text-xs text-emerald-200 font-semibold">Vraag ${st.questionIndex + 1}/${st.totalQuestions}</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-bold text-white leading-snug">${escapeHtml(q.question)}</h3>
+            ${inputHtml}
+          </div>
+        `;
+      } else if (st.phase === 'reveal') {
+        const won = st.lastGain > 0;
+        main.innerHTML = `
+          ${header}
+          <div class="w-full max-w-md mx-auto glass-card rounded-3xl p-8 text-center space-y-4 border-2 ${won ? 'border-emerald-400' : 'border-[#d62828]'}">
+            <div class="text-6xl">${won ? '🎉' : '😅'}</div>
+            <h2 class="text-3xl font-black ${won ? 'text-emerald-400' : 'text-red-400'}">
+              ${won ? 'Helemaal Goed!' : 'Helaas, fout!'}
+            </h2>
+            <p class="text-2xl font-extrabold text-[#f5c542]">${won ? `+${st.lastGain} punten` : '+0 punten'}</p>
+            <p class="text-sm text-emerald-200/80">Je staat nu op plek <strong>#${st.rank}</strong>. Kijk op de TV voor de uitleg!</p>
+          </div>
+        `;
+      } else if (st.phase === 'leaderboard') {
+        main.innerHTML = `
+          ${header}
+          <div class="w-full max-w-md mx-auto glass-card rounded-3xl p-8 text-center space-y-4">
+            <div class="text-6xl">🏆</div>
+            <h2 class="text-2xl font-extrabold text-[#f5c542]">Tussenstand op TV</h2>
+            <p class="text-lg text-white font-bold">Plek #${st.rank} met ${st.score} punten!</p>
+            <p class="text-sm text-emerald-200/75">Maak je klaar voor de volgende vraag...</p>
+          </div>
+        `;
+      } else if (st.phase === 'podium') {
+        main.innerHTML = `
+          ${header}
+          <div class="w-full max-w-md mx-auto glass-card rounded-3xl p-8 text-center space-y-5 border-2 border-[#f5c542]">
+            <div class="text-6xl">🎄🏆🎄</div>
+            <h2 class="font-festive text-4xl font-bold text-[#f5c542]">Einde van de Quiz!</h2>
+            <p class="text-xl font-bold text-white">Eindklassering: Plek #${st.rank}</p>
+            <p class="text-3xl font-black text-yellow-300">${st.score} punten</p>
+            <button onclick="goHome()" class="btn-press w-full py-3.5 rounded-2xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold">Terug naar Start</button>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 8. VRAGEN BEHEER & EDITOR (LOCALSTORAGE + JSON)
+    // =========================================================================
+    let editingIndex = -1;
+    let showImportBox = false;
+
+    function openEditor() {
+      editingIndex = -1;
+      showImportBox = false;
+      document.getElementById('editor-modal').classList.remove('hidden');
+      renderEditorBody(false);
+    }
+
+    function closeEditor() {
+      document.getElementById('editor-modal').classList.add('hidden');
+      if (mode === 'home') renderHome();
+      else if (mode === 'host' && hostPhase === 'lobby') renderHostView();
+    }
+
+    function toggleImportArea() {
+      showImportBox = !showImportBox;
+      renderEditorBody(false);
+    }
+
+    function exportQuestionsJSON() {
+      const ta = document.createElement('textarea');
+      ta.value = JSON.stringify(questions, null, 2);
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast('Vragen als JSON gekopieerd naar je klembord!', 'success');
+    }
+
+    function importQuestionsJSON() {
+      const val = document.getElementById('import-json-ta')?.value || '';
+      try {
+        const parsed = JSON.parse(val);
+        if (!Array.isArray(parsed) || parsed.length === 0) throw new Error();
+        questions = parsed;
+        saveQuestionsToStorage();
+        showImportBox = false;
+        showToast(`${questions.length} vragen succesvol geïmporteerd!`, 'success');
+        renderEditorBody(false);
+      } catch (e) {
+        showToast('Ongeldige JSON. Controleer het formaat.', 'error');
+      }
+    }
+
+    function resetDefaultQuestions() {
+      questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+      saveQuestionsToStorage();
+      showToast('Standaard 10 Kerst-breinbrekers hersteld!', 'info');
+      renderEditorBody(false);
+    }
+
+    function deleteQuestion(idx) {
+      questions.splice(idx, 1);
+      saveQuestionsToStorage();
+      renderEditorBody(false);
+    }
+
+    function openNewQuestionForm(idx = -1) {
+      editingIndex = idx;
+      renderEditorBody(true);
+    }
+
+    function onFormTypeChange() {
+      const t = document.getElementById('qf-type').value;
+      document.getElementById('qf-mc-fields').classList.toggle('hidden', t !== 'mc' && t !== 'moordoku');
+      document.getElementById('qf-clues-field').classList.toggle('hidden', t !== 'moordoku');
+      document.getElementById('qf-open-field').classList.toggle('hidden', t !== 'open');
+      document.getElementById('qf-24-field').classList.toggle('hidden', t !== 'game24');
+    }
+
+    function saveQuestionForm() {
+      const type = document.getElementById('qf-type').value;
+      const category = document.getElementById('qf-cat').value.trim() || 'Pubquiz';
+      const timeLimit = parseInt(document.getElementById('qf-time').value, 10) || 40;
+      const question = document.getElementById('qf-question').value.trim();
+      const explanation = document.getElementById('qf-exp').value.trim();
+
+      if (!question) {
+        showToast('Vul een vraagtekst in.', 'error');
+        return;
+      }
+
+      const newQ = { id: 'q_' + Date.now(), type, category, timeLimit, question, explanation };
+      if (type === 'mc' || type === 'moordoku') {
+        newQ.options = [
+          document.getElementById('qf-opt0').value.trim() || 'Optie A',
+          document.getElementById('qf-opt1').value.trim() || 'Optie B',
+          document.getElementById('qf-opt2').value.trim() || 'Optie C',
+          document.getElementById('qf-opt3').value.trim() || 'Optie D'
+        ];
+        newQ.correctIndex = parseInt(document.getElementById('qf-correct-idx').value, 10) || 0;
+        if (type === 'moordoku') {
+          newQ.clues = document.getElementById('qf-clues').value.split('\n').map(s => s.trim()).filter(Boolean);
+        }
+      } else if (type === 'open') {
+        newQ.correctAnswer = document.getElementById('qf-open-ans').value.trim() || '0';
+      } else if (type === 'game24') {
+        const nums = document.getElementById('qf-nums').value.split(',').map(n => parseInt(n.trim(), 10)).filter(n => !isNaN(n));
+        newQ.numbers = nums.length === 4 ? nums : [2, 3, 4, 6];
+        newQ.correctAnswer = '24';
+      }
+
+      if (editingIndex >= 0) questions[editingIndex] = newQ;
+      else questions.push(newQ);
+
+      saveQuestionsToStorage();
+      editingIndex = -1;
+      showToast('Vraag opgeslagen!', 'success');
+      renderEditorBody(false);
+    }
+
+    function renderEditorBody(showForm = false) {
+      const body = document.getElementById('editor-body');
+      if (showForm) {
+        const q = editingIndex >= 0 ? questions[editingIndex] : {
+          type: 'mc', category: 'Instinker', timeLimit: 35, question: '', explanation: '',
+          options: ['', '', '', ''], correctIndex: 0, clues: [], correctAnswer: '', numbers: [2, 3, 4, 6]
+        };
+        body.innerHTML = `
+          <div class="space-y-4 bg-[#0a1628]/90 p-5 rounded-2xl border border-[#f5c542]/40">
+            <h3 class="text-lg font-bold text-[#f5c542]">${editingIndex >= 0 ? 'Vraag Bewerken' : 'Nieuwe Vraag Toevoegen'}</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="text-xs text-emerald-300 font-bold">Speltype</label>
+                <select id="qf-type" onchange="onFormTypeChange()" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white">
+                  <option value="mc" ${q.type === 'mc' ? 'selected' : ''}>Multiple Choice</option>
+                  <option value="game24" ${q.type === 'game24' ? 'selected' : ''}>24-Game</option>
+                  <option value="moordoku" ${q.type === 'moordoku' ? 'selected' : ''}>Moordoku</option>
+                  <option value="open" ${q.type === 'open' ? 'selected' : ''}>Cijfer-doordenker</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs text-emerald-300 font-bold">Categorie</label>
+                <input id="qf-cat" value="${escapeHtml(q.category || '')}" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
+              </div>
+              <div>
+                <label class="text-xs text-emerald-300 font-bold">Tijd (sec)</label>
+                <input id="qf-time" type="number" value="${q.timeLimit || 40}" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
+              </div>
+            </div>
+
+            <div>
+              <label class="text-xs text-emerald-300 font-bold">Vraag</label>
+              <textarea id="qf-question" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white">${escapeHtml(q.question || '')}</textarea>
+            </div>
+
+            <div id="qf-clues-field" class="${q.type === 'moordoku' ? '' : 'hidden'}">
+              <label class="text-xs text-emerald-300 font-bold">Aanwijzingen (1 per regel)</label>
+              <textarea id="qf-clues" rows="4" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white">${escapeHtml((q.clues || []).join('\n'))}</textarea>
+            </div>
+
+            <div id="qf-mc-fields" class="${q.type === 'mc' || q.type === 'moordoku' ? '' : 'hidden'} space-y-2">
+              <label class="text-xs text-emerald-300 font-bold">Antwoordopties (A, B, C, D)</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="qf-opt0" placeholder="Optie A" value="${escapeHtml((q.options || [])[0] || '')}" class="px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
+                <input id="qf-opt1" placeholder="Optie B" value="${escapeHtml((q.options || [])[1] || '')}" class="px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
+                <input id="qf-opt2" placeholder="Optie C" value="${escapeHtml((q.options || [])[2] || '')}" class="px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
+                <input id="qf-opt3" placeholder="Optie D" value="${escapeHtml((q.options || [])[3] || '')}" class="px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
+              </div>
+              <div>
+                <label class="text-xs text-emerald-300 font-bold">Juiste optie</label>
+                <select id="qf-correct-idx" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white">
+                  <option value="0" ${q.correctIndex === 0 ? 'selected' : ''}>A</option>
+                  <option value="1" ${q.correctIndex === 1 ? 'selected' : ''}>B</option>
+                  <option value="2" ${q.correctIndex === 2 ? 'selected' : ''}>C</option>
+                  <option value="3" ${q.correctIndex === 3 ? 'selected' : ''}>D</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="qf-open-field" class="${q.type === 'open' ? '' : 'hidden'}">
+              <label class="text-xs text-emerald-300 font-bold">Juiste Getal / Antwoord</label>
+              <input id="qf-open-ans" value="${escapeHtml(q.correctAnswer || '')}" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
+            </div>
+
+            <div id="qf-24-field" class="${q.type === 'game24' ? '' : 'hidden'}">
+              <label class="text-xs text-emerald-300 font-bold">4 Getallen (bijv. 2, 3, 4, 6)</label>
+              <input id="qf-nums" value="${(q.numbers || [2,3,4,6]).join(', ')}" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
+            </div>
+
+            <div>
+              <label class="text-xs text-emerald-300 font-bold">Uitleg (na het antwoord)</label>
+              <textarea id="qf-exp" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white">${escapeHtml(q.explanation || '')}</textarea>
+            </div>
+
+            <div class="flex gap-2 pt-2">
+              <button onclick="saveQuestionForm()" class="btn-press px-5 py-2.5 rounded-xl bg-[#f5c542] text-slate-950 font-bold">Opslaan</button>
+              <button onclick="renderEditorBody(false)" class="btn-press px-5 py-2.5 rounded-xl bg-slate-700 text-white font-semibold">Annuleren</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      body.innerHTML = `
+        ${showImportBox ? `
+          <div class="bg-[#0a1628] p-4 rounded-2xl border border-[#f5c542]/40 space-y-3">
+            <p class="text-sm font-bold text-[#f5c542]">Plak hier je vragen-JSON:</p>
+            <textarea id="import-json-ta" rows="4" class="w-full p-3 rounded-xl bg-emerald-950 border border-emerald-700 text-xs font-mono text-emerald-100" placeholder='[{"type":"mc", ...}]'></textarea>
+            <button onclick="importQuestionsJSON()" class="btn-press px-4 py-2 rounded-xl bg-[#f5c542] text-slate-950 font-bold text-sm">Importeren</button>
+          </div>
+        ` : ''}
+
+        <div class="space-y-3">
+          ${questions.map((q, idx) => `
+            <div class="p-4 rounded-2xl bg-[#0a1628]/90 border border-emerald-800 flex items-start justify-between gap-4">
+              <div class="space-y-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-[#d62828] text-[#f5c542]">#${idx + 1} • ${escapeHtml(q.category)}</span>
+                  <span class="text-xs text-emerald-400 uppercase font-semibold">${q.type} • ${q.timeLimit}s</span>
+                </div>
+                <p class="font-bold text-white text-sm sm:text-base">${escapeHtml(q.question)}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button onclick="openNewQuestionForm(${idx})" class="btn-press px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-xs font-bold text-white">Bewerk</button>
+                <button onclick="deleteQuestion(${idx})" class="btn-press px-3 py-1.5 rounded-xl bg-red-950 hover:bg-[#d62828] text-xs font-bold text-red-100">✕</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. SNEEUW & CONFETTI ANIMATIES (CANVAS)
+    // =========================================================================
+    function initSnow() {
+      const canvas = document.getElementById('snow-canvas');
+      const ctx = canvas.getContext('2d');
+      let w = canvas.width = window.innerWidth;
+      let h = canvas.height = window.innerHeight;
+      const flakes = Array.from({ length: 50 }, () => ({
+        x: Math.random() * w, y: Math.random() * h,
+        r: Math.random() * 2.4 + 1, d: Math.random() * 0.7 + 0.3,
+        drift: Math.random() * 0.5 - 0.25
+      }));
+      window.addEventListener('resize', () => {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+      (function draw() {
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.beginPath();
+        for (const f of flakes) {
+          ctx.moveTo(f.x, f.y);
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          f.y += f.d; f.x += f.drift;
+          if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
+          if (f.x > w) f.x = 0; if (f.x < 0) f.x = w;
+        }
+        ctx.fill();
+        requestAnimationFrame(draw);
+      })();
+    }
+
+    let confettiAnimId = null;
+    function startConfetti() {
+      stopConfetti();
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      let w = canvas.width = window.innerWidth;
+      let h = canvas.height = window.innerHeight;
+      const colors = ['#f5c542', '#d62828', '#22c55e', '#ffffff', '#38bdf8'];
+      const pieces = Array.from({ length: 110 }, () => ({
+        x: Math.random() * w, y: Math.random() * -h,
+        w: Math.random() * 10 + 6, h: Math.random() * 6 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: Math.random() * 3 + 2, vx: Math.random() * 2 - 1,
+        rot: Math.random() * Math.PI * 2, vrot: Math.random() * 0.15 - 0.075
+      }));
+      function loop() {
+        ctx.clearRect(0, 0, w, h);
+        for (const p of pieces) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+          p.y += p.vy; p.x += p.vx; p.rot += p.vrot;
+          if (p.y > h + 20) { p.y = -20; p.x = Math.random() * w; }
+        }
+        confettiAnimId = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    function stopConfetti() {
+      if (confettiAnimId) {
+        cancelAnimationFrame(confettiAnimId);
+        confettiAnimId = null;
+      }
+      const canvas = document.getElementById('confetti-canvas');
+      if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // =========================================================================
+    // 10. OPSTARTEN
+    // =========================================================================
+    window.addEventListener('load', () => {
+      initSnow();
+      const params = new URLSearchParams(window.location.search);
+      const roomParam = (params.get('room') || '').trim().toUpperCase();
+      renderHome(roomParam);
+      if (roomParam) {
+        showToast(`Kamercode ${roomParam} automatisch ingevuld! Vul je naam in om mee te doen.`, 'info');
+      }
+    });
+  </script>
+</body>
+</html>
