@@ -86,6 +86,13 @@
     .gluhwein-wobble {
       animation: gluhweinWobble 0.52s ease-in-out infinite;
     }
+    @keyframes snowOverlayFade {
+      0% { opacity: 0.96; }
+      100% { opacity: 0.88; }
+    }
+    .snow-overlay {
+      animation: snowOverlayFade 1.2s ease-in-out infinite alternate;
+    }
     @keyframes floatSlow {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-7px); }
@@ -149,22 +156,43 @@
       <div class="p-4 border-t border-[#f5c542]/20 bg-[#071914]/90 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap gap-2">
           <button onclick="openNewQuestionForm(-1)" class="btn-press px-4 py-2.5 rounded-xl bg-[#f5c542] hover:bg-yellow-300 text-slate-950 font-bold text-sm">+ Nieuwe Vraag</button>
+          <button onclick="addTemplateQuestion('ad_week')" class="btn-press px-3 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-[#fdf8ee] font-semibold text-xs border border-emerald-600">+ AD Weekquiz-kop</button>
+          <button onclick="addTemplateQuestion('ad_month')" class="btn-press px-3 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-[#fdf8ee] font-semibold text-xs border border-emerald-600">+ AD Maandquiz-schatter</button>
+          <button onclick="addTemplateQuestion('ad_year')" class="btn-press px-3 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-[#fdf8ee] font-semibold text-xs border border-emerald-600">+ AD Jaarquiz-volgorde</button>
+          <button onclick="addTemplateQuestion('slimste_open')" class="btn-press px-3 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-[#fdf8ee] font-semibold text-xs border border-emerald-600">+ Slimste Mens Open Deur</button>
           <button onclick="exportQuestionsJSON()" class="btn-press px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-semibold text-sm border border-emerald-600">📋 Kopieer JSON</button>
           <button onclick="toggleImportArea()" class="btn-press px-4 py-2.5 rounded-xl bg-emerald-950 hover:bg-emerald-900 text-[#fdf8ee] font-semibold text-sm border border-emerald-700">📥 Importeer JSON</button>
-          <button onclick="resetDefaultQuestions()" class="btn-press px-4 py-2.5 rounded-xl bg-red-950/90 hover:bg-red-900 text-red-100 font-semibold text-sm border border-red-700/60">↺ Standaard 12</button>
+          <button onclick="resetDefaultQuestions()" class="btn-press px-4 py-2.5 rounded-xl bg-red-950/90 hover:bg-red-900 text-red-100 font-semibold text-sm border border-red-700/60">↺ Standaard 16</button>
         </div>
         <button onclick="closeEditor()" class="btn-press px-6 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm">Sluiten</button>
       </div>
     </div>
   </div>
 
+  <!-- Modal: Uitleg Power-ups & Power-downs (TV-scherm) -->
+  <div id="powerup-modal" class="fixed inset-0 z-40 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="glass-card w-full max-w-5xl max-h-[90vh] rounded-3xl flex flex-col overflow-hidden border-2 border-[#f5c542]/60">
+      <div class="p-5 sm:p-6 border-b border-[#f5c542]/25 flex items-center justify-between bg-[#071914]/95">
+        <div>
+          <h2 class="font-festive text-4xl sm:text-5xl font-bold text-[#f5c542]">Uitleg Power-ups &amp; Power-downs</h2>
+          <p class="text-sm sm:text-base text-[#fdf8ee]/80">Leesbaar vanaf de bank • Maximaal 3 items op zak</p>
+        </div>
+        <button onclick="closePowerupGuide()" class="btn-press w-11 h-11 rounded-full bg-[#c92a2a] hover:bg-red-600 text-white font-bold text-xl flex items-center justify-center">✕</button>
+      </div>
+      <div id="powerup-modal-body" class="p-5 sm:p-6 overflow-y-auto space-y-5"></div>
+      <div class="p-4 border-t border-[#f5c542]/20 bg-[#071914]/95 flex justify-end">
+        <button onclick="closePowerupGuide()" class="btn-press px-7 py-3 rounded-2xl bg-[#f5c542] hover:bg-yellow-300 text-slate-950 font-extrabold text-base">Terug naar Lobby</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
-    // 1. CONSTANTEN, ITEMS & STANDAARD 12 VRAGEN
+    // 1. CONSTANTEN, ITEMS & STANDAARD 16 VRAGEN
     // =========================================================================
     const PEER_PREFIX = 'kerstquiz-';
-    const STORAGE_QUESTIONS_KEY = 'kerst_breinbreker_questions_v3';
-    const SESSION_PLAYER_KEY = 'kerst_breinbreker_player_v3';
+    const STORAGE_QUESTIONS_KEY = 'kerst_breinbreker_questions_v4';
+    const SESSION_PLAYER_KEY = 'kerst_breinbreker_player_v4';
     const AVATARS = ['🎅', '🤶', '🦌', '⛄', '🧝', '🎄', '🍪', '🐧', '🎁', '🦊'];
     const BOT_NAMES = ['Tante Truus Bot', 'Oom Henk AI', 'Rudolf', 'Elfie', 'Sneeuwpop', 'Kerstengel'];
 
@@ -172,30 +200,38 @@
       double: {
         id: 'double',
         kind: 'up',
-        name: '2× Kerstster',
+        name: 'Kerstster (2× Punten)',
         icon: '⭐',
-        desc: 'Verdubbelt je punten op deze vraag'
+        shortDesc: 'Verdubbelt punten & kamelenstappen; bij fout blijft het 0.',
+        desc: 'Verdubbelt verdiende punten en kamelenstappen op deze vraag; bij fout blijft het 0.',
+        bestMoment: 'Zet in bij een 3-6-9 Bonusvraag of een 24-Game die je zeker ziet.'
       },
       clear: {
         id: 'clear',
         kind: 'up',
-        name: 'Sneeuwruimer',
+        name: 'Sneeuwschuiver',
         icon: '🧹',
-        desc: 'MC: -2 foute • Open: hint • 24: deelstap'
+        shortDesc: 'MC: -2 foute antwoorden • Andere vragen: concrete hint.',
+        desc: 'Streept bij meerkeuze 2 foute antwoorden weg; geeft bij Open Vuur, Slimste Mens, schatvragen, volgorde of 24-Game een concrete hint op je telefoon.',
+        bestMoment: 'Ideaal als je twijfelt tussen 2 opties of net een opstapje nodig hebt.'
       },
       blizzard: {
         id: 'blizzard',
         kind: 'down',
         name: 'Sneeuwstorm',
         icon: '❄️',
-        desc: 'Bevriest scherm (4× krabben)'
+        shortDesc: '6 sec sneeuwlaag over scherm tegenstander (wegvegen/tikken).',
+        desc: 'Legt 6 seconden lang een sneeuwlaag over het telefoonscherm van de gekozen tegenstander; wegvegen/tikken maakt de knoppen vrij.',
+        bestMoment: 'Gooi direct bij start van een snelle vraag op de koploper.'
       },
       gluhwein: {
         id: 'gluhwein',
         kind: 'down',
-        name: 'Glühwein-wiebel',
+        name: 'Glühwein-roes',
         icon: '🍷',
-        desc: 'Husselt/wiebelt of 1,5s vertraging'
+        shortDesc: '8 sec wiebelen + husselt meerkeuze-antwoorden.',
+        desc: 'Laat tekst en knoppen bij de gekozen tegenstander 8 seconden wiebelen en husselt meerkeuze-antwoorden door elkaar.',
+        bestMoment: 'Sterk bij drukke meerkeuze-, volgorde- of Slimste Mens-rondes.'
       }
     };
 
@@ -208,144 +244,248 @@
         question: 'In een donkere slaapkamer liggen 10 blauwe en 10 rode sokken los door elkaar. Hoeveel sokken moet je blind pakken om 100% zeker 2 dezelfde te hebben?',
         options: ['2 sokken', '3 sokken', '11 sokken', '12 sokken'],
         correctIndex: 1,
-        explanation: 'In het ergste geval pak je eerst 1 blauwe en 1 rode sok. De 3e sok maakt gegarandeerd een paar!'
+        hint: 'Denk aan het ergste geval na 2 sokken: één van elke kleur.',
+        explanation: 'Na 1 blauwe en 1 rode sok heb je er 2. De 3e sok maakt gegarandeerd een paar!'
       },
       {
         id: 'q2',
-        type: '24game',
-        category: '24-Game',
-        timeLimit: 65,
-        question: 'Maak precies 24 door elk van deze vier getallen exact één keer te gebruiken (+, -, ×, ÷ en haakjes):',
-        numbers: [2, 3, 4, 6],
-        hint24: 'Probeer eerst 3 - 2 = 1, of begin met 4 × 6.',
-        explanation: 'Bijvoorbeeld: 4 × 6 × (3 - 2) = 24, of (6 - 3) × 2 × 4 = 24.'
+        type: 'mc',
+        category: 'AD Weekquiz · Koppen-check',
+        timeLimit: 35,
+        question: 'Koppen-check: een rondgestuurd bericht meldt dat een nieuwe parkeerregel ingaat op "31 februari". Waarom klopt dit meteen niet?',
+        options: [
+          'Gemeenten voeren regels alleen op maandag in',
+          '31 februari bestaat niet',
+          'Parkeerregels gelden niet in de winter',
+          'Dat mag alleen per 1 juli'
+        ],
+        correctIndex: 1,
+        hint: 'Kijk niet naar de wet, maar puur naar de kalender.',
+        explanation: 'Februari heeft 28 dagen (en 29 in een schrikkeljaar). 31 februari bestaat niet.'
       },
       {
         id: 'q3',
         type: 'mc',
         category: 'Moordoku',
         timeLimit: 60,
-        question: 'Dossier Kerststol: Precies ÉÉN persoon spreekt de waarheid. Wie at de laatste kerststol op?',
+        question: 'Kerstdiner-mysterie: één gast verwisselde de kaneel voor chilipoeder. Wie deed het?',
         clues: [
-          "Oom Henk: 'Tante Truus heeft de stol opgegeten.'",
-          "Tante Truus: 'Neef Bram heeft het gedaan.'",
-          "Neef Bram: 'Tante Truus liegt!'",
-          "Oma: 'Ik was het niet.'"
+          '1. De dader zat niet naast het raam; alleen Bram en Lotte zaten bij het raam.',
+          '2. Daan stond tijdens het voorgerecht aantoonbaar buiten bij de barbecue.',
+          '3. Alleen iemand die in de keuken was kon bij het kruidenrek: Lotte en Noor.'
         ],
-        options: ['Oom Henk', 'Tante Truus', 'Neef Bram', 'Oma'],
+        options: ['Bram', 'Lotte', 'Daan', 'Noor'],
         correctIndex: 3,
-        explanation: 'Alleen als Oma de dader is, spreekt precies één iemand de waarheid (Neef Bram). Bij elk ander kloppen er minstens twee.'
+        hint: 'Streep eerst iedereen bij het raam weg, kijk daarna naar aanwijzing 3.',
+        explanation: 'In de keuken waren alleen Lotte en Noor. Lotte zat bij het raam, dus alleen Noor blijft over.'
       },
       {
         id: 'q4',
-        type: 'mc',
-        category: 'Instinker',
-        timeLimit: 25,
-        question: 'Tijdens de kerstloop haal je vlak voor de finish de loper op de 2e plaats in. Op welke plek eindig je?',
-        options: ['1e plaats', '2e plaats', '3e plaats', 'Gedeeld 1e'],
-        correctIndex: 1,
-        explanation: 'Je neemt de 2e plek over. De koploper loopt nog steeds voor je!'
+        type: '24game',
+        category: '24-Game',
+        timeLimit: 65,
+        question: 'Maak precies 24 door elk van deze vier getallen exact één keer te gebruiken (+, -, ×, ÷ en haakjes):',
+        numbers: [2, 3, 4, 6],
+        hint24: 'Maak eerst (3 - 2) = 1 en vermenigvuldig met 4 × 6.',
+        explanation: 'Bijvoorbeeld: 4 × 6 × (3 - 2) = 24, of (6 - 3) × 2 × 4 = 24.'
       },
       {
         id: 'q5',
-        type: 'open',
-        roundTag: 'Tussenronde: Open Vuur',
-        category: 'Open Vuur',
-        timeLimit: 40,
-        question: 'Een kerstboom en standaard kosten samen € 110. De boom kost € 100 meer dan de standaard. Hoeveel euro kost de standaard?',
-        correctAnswer: '5',
-        acceptedAnswers: ['5', 'vijf', '5 euro', '€5', '€ 5'],
-        explanation: 'De standaard kost € 5 en de boom € 105 (€ 100 meer). Samen precies € 110!'
+        type: 'estimate',
+        category: 'AD Maandquiz · Schatter',
+        timeLimit: 35,
+        question: 'Hoeveel seconden zitten er precies in 24 uur?',
+        correctNumber: 86400,
+        unit: 'seconden',
+        hint: 'Reken 24 × 3.600 (want 1 uur = 60 × 60 seconden).',
+        explanation: '24 × 60 × 60 = 86.400 seconden.'
       },
       {
         id: 'q6',
+        type: 'slimste',
+        slimsteMode: 'Open Deur',
+        category: 'Slimste Mens · Open Deur',
+        timeLimit: 45,
+        question: 'Wat weet je over: Oud & Nieuw in Nederland?',
+        keywords: [
+          { label: 'Oliebollen', aliases: ['oliebol', 'oliebollen', 'appelflap', 'appelflappen'] },
+          { label: 'Vuurwerk', aliases: ['vuurwerk', 'knalvuurwerk', 'siervuurwerk'] },
+          { label: 'Champagne', aliases: ['champagne', 'prosecco', 'bubbels'] },
+          { label: 'Aftellen', aliases: ['aftellen', 'twaalf uur', '00:00', 'middernacht'] },
+          { label: 'Top 2000', aliases: ['top 2000', 'top2000'] },
+          { label: 'Nieuwjaarsduik', aliases: ['nieuwjaarsduik', 'scheveningen', 'unox'] },
+          { label: 'Sterretjes', aliases: ['sterretje', 'sterretjes'] },
+          { label: 'Goede voornemens', aliases: ['goede voornemens', 'voornemens'] }
+        ],
+        hint: 'Denk aan eten/drinken, radio, middernacht en 1 januari op het strand.',
+        explanation: 'Klassieke Oud & Nieuw-begrippen leveren per trefwoord direct punten en kamelenstappen op.'
+      },
+      {
+        id: 'q7',
+        type: 'order',
+        category: 'AD Jaarquiz · Volgorde',
+        timeLimit: 45,
+        question: 'Zet deze vier Nederlandse dagen op kalendervolgorde van vroeg naar laat in het jaar:',
+        orderItems: ['Driekoningen', 'Koningsdag', 'Prinsjesdag', 'Sint-Maarten'],
+        hint: 'Begin in januari (6 jan) en eindig in november (11 nov).',
+        explanation: 'Driekoningen (6 jan) → Koningsdag (27 apr) → Prinsjesdag (3e dinsdag sep) → Sint-Maarten (11 nov).'
+      },
+      {
+        id: 'q8',
+        type: 'open',
+        roundTag: 'Tussenronde: Open Vuur',
+        category: 'Open Vuur',
+        timeLimit: 35,
+        question: 'De vader van Roos heeft vijf dochters: Lala, Lele, Lili, Lolo en ... Wie is de vijfde?',
+        correctAnswer: 'Roos',
+        acceptedAnswers: ['roos'],
+        hint: 'Lees de eerste vijf woorden nog eens heel rustig.',
+        explanation: 'Het staat in de vraag zelf: de vader van Roos!'
+      },
+      {
+        id: 'q9',
         type: 'open',
         roundTag: 'Tussenronde: Open Vuur',
         category: 'Open Vuur',
         timeLimit: 40,
-        question: 'Welke maand van het jaar heeft 28 dagen?',
-        correctAnswer: 'allemaal',
-        acceptedAnswers: ['allemaal', 'alle', 'alle maanden', 'alle 12', 'elke maand', 'iedere maand'],
-        explanation: 'Instinker! Niet alleen februari — élke maand heeft minstens 28 dagen.'
-      },
-      {
-        id: 'q7',
-        type: 'open',
-        roundTag: 'Tussenronde: Open Vuur',
-        category: 'Open Vuur',
-        timeLimit: 45,
-        question: 'Welk Nederlands woord van 8 letters wordt korter als je er twee letters bij zet?',
-        correctAnswer: 'korter',
-        acceptedAnswers: ['korter'],
-        explanation: 'Het woord "kort" (4 letters) wordt letterlijk "korter" als je er "er" achter plakt — en het raadselwoord zelf is gewoon korter!'
-      },
-      {
-        id: 'q8',
-        type: 'mc',
-        category: 'Instinker',
-        timeLimit: 45,
-        question: 'Beneden zitten 3 schakelaars voor 1 gloeilamp op de donkere zolder. Hoe vaak moet je minimaal naar boven lopen om zeker te weten welke het is?',
-        options: ['1 keer', '2 keer', '3 keer', 'Onmogelijk'],
-        correctIndex: 0,
-        explanation: '1 keer! Zet schakelaar 1 even aan en weer uit, zet 2 aan en loop naar boven: aan = 2, uit maar warm = 1, uit en koud = 3.'
-      },
-      {
-        id: 'q9',
-        type: 'mc',
-        category: 'Moordoku',
-        timeLimit: 60,
-        question: 'Dossier Kluiscode: Eén iemand opende de kluis, en ALLEEN die dader liegt. Wie was het?',
-        clues: [
-          "Rudolf: 'Elfie is onschuldig.'",
-          "Elfie: 'Sneeuwpop opende de kluis.'",
-          "Sneeuwpop: 'Elfie liegt!'",
-          "Vrouw Kerstman: 'Rudolf was het niet.'"
-        ],
-        options: ['Rudolf', 'Elfie', 'Sneeuwpop', 'Vrouw Kerstman'],
-        correctIndex: 2,
-        explanation: 'Alleen met Sneeuwpop als dader spreken de andere drie de waarheid en liegt uitsluitend Sneeuwpop.'
+        question: 'Een slak zit onderin een put van 10 meter. Overdag klimt hij 3 meter omhoog, ’s nachts glijdt hij 2 meter terug. Op welke dag bereikt hij de rand?',
+        correctAnswer: 'dag 8',
+        acceptedAnswers: ['8', 'dag 8', 'acht', 'achtste dag'],
+        hint: 'Na 7 etmalen zit hij op 7 meter. Wat gebeurt er overdag op dag 8?',
+        explanation: 'Na 7 dagen en 7 nachten zit hij op 7 meter. Overdag op dag 8 klimt hij +3 meter en is hij eruit!'
       },
       {
         id: 'q10',
-        type: 'mc',
-        category: 'Doordenker',
-        timeLimit: 35,
-        question: 'Aan tafel zitten 8 familieleden. Ieder geeft aan ieder ander familielid precies 1 kerstkaart. Hoeveel kaarten gaan er rond?',
-        options: ['28 kaarten', '56 kaarten', '64 kaarten', '16 kaarten'],
-        correctIndex: 1,
-        explanation: 'Elk van de 8 mensen geeft aan de 7 anderen een kaart: 8 × 7 = 56 kaarten.'
+        type: 'open',
+        roundTag: 'Tussenronde: Open Vuur',
+        category: 'Open Vuur',
+        timeLimit: 40,
+        question: 'Welk woord wordt korter als je er twee letters aan toevoegt?',
+        correctAnswer: 'kort',
+        acceptedAnswers: ['kort', 'het woord kort'],
+        hint: 'Plak "-er" achter een woord van 4 letters.',
+        explanation: 'Als je "er" toevoegt aan "kort", staat er letterlijk "korter".'
       },
       {
         id: 'q11',
-        type: 'mc',
-        category: 'Instinker',
-        timeLimit: 35,
-        question: 'Een kerstslak klimt in een boom van 10 meter. Overdag +3 meter, ’s nachts -2 meter. Op welke dag bereikt hij de top?',
-        options: ['Dag 7', 'Dag 8', 'Dag 9', 'Dag 10'],
-        correctIndex: 1,
-        explanation: 'Na 7 etmalen zit hij op 7 meter. Op dag 8 klimt hij overdag 3 meter en tikt direct de 10 meter aan!'
+        type: 'slimste',
+        slimsteMode: 'Puzzel',
+        category: 'Slimste Mens · Puzzel',
+        timeLimit: 45,
+        clues: [
+          'Oranje neus uit de groentela',
+          'Gebreide band om een koude nek',
+          'Zwarte oogjes uit de kachel',
+          'Verdwijnt zodra de dooi invalt'
+        ],
+        question: 'Zoek het onderwerp en alle bijpassende puzzelwoorden:',
+        keywords: [
+          { label: 'Sneeuwpop', aliases: ['sneeuwpop', 'sneeuwman'] },
+          { label: 'Wortel', aliases: ['wortel', 'peen', 'winterpeen'] },
+          { label: 'Sjaal', aliases: ['sjaal', 'das'] },
+          { label: 'Kolen', aliases: ['kolen', 'steenkool', 'kooltjes'] },
+          { label: 'Winter', aliases: ['winter', 'vorst', 'sneeuw'] },
+          { label: 'Smelten', aliases: ['smelten', 'dooi', 'dooien'] }
+        ],
+        hint: 'Het hoofdwoord staat in de tuin; de rest zijn de onderdelen en het seizoen.',
+        explanation: 'Alle vier de cryptische hints wijzen naar een sneeuwpop en wat erbij hoort.'
       },
       {
         id: 'q12',
+        type: 'estimate',
+        category: 'AD Maandquiz · Schatter',
+        timeLimit: 30,
+        question: 'Hoeveel kaarten zitten er in een standaard kaartspel inclusief 2 jokers?',
+        correctNumber: 54,
+        unit: 'kaarten',
+        hint: '4 kleuren × 13 kaarten, en dan de jokers erbij.',
+        explanation: '4 × 13 = 52 speelkaarten plus 2 jokers = 54 kaarten.'
+      },
+      {
+        id: 'q13',
+        type: 'mc',
+        category: 'Moordoku II',
+        timeLimit: 60,
+        question: 'De kerstbonus-envelop is verdwenen uit de directiekamer. Wie nam hem mee?',
+        clues: [
+          '1. Tussen 16:00 en 16:15 was de kamer alleen open voor iemand met een pasje: Eva, Gijs of Mila.',
+          '2. Eva gaf om 16:05 live een presentatie in de kantine voor twintig collega’s.',
+          '3. Gijs zat van 15:55 tot 16:20 vast in een videogesprek met IT (met schermdeling).'
+        ],
+        options: ['Eva', 'Gijs', 'Mila', 'De postbode'],
+        correctIndex: 2,
+        hint: 'Alleen de drie pasjeshouders komen in aanmerking; twee hebben een sluitend alibi.',
+        explanation: 'De postbode had geen pasje; Eva en Gijs hebben een sluitend alibi. Alleen Mila blijft over.'
+      },
+      {
+        id: 'q14',
+        type: 'order',
+        category: 'AD Jaarquiz · Volgorde',
+        timeLimit: 45,
+        question: 'Zet deze vier terugkerende evenementen op volgorde door het kalenderjaar (januari → december):',
+        orderItems: ['Australian Open', 'Tour de France', 'Formule 1 Zandvoort', 'Top 2000'],
+        hint: 'Tennis in januari, wielrennen in juli, daarna nazomer en kerstweek.',
+        explanation: 'Australian Open (jan) → Tour de France (jul) → Formule 1 Zandvoort (aug/sep) → Top 2000 (dec).'
+      },
+      {
+        id: 'q15',
+        type: 'slimste',
+        slimsteMode: 'Open Deur',
+        category: 'Slimste Mens · Open Deur',
+        timeLimit: 45,
+        question: 'Wat weet je over: Kerstfilm-klassiekers?',
+        keywords: [
+          { label: 'Home Alone', aliases: ['home alone'] },
+          { label: 'Kevin', aliases: ['kevin', 'kevin mccallister'] },
+          { label: 'Die Hard', aliases: ['die hard'] },
+          { label: 'Love Actually', aliases: ['love actually'] },
+          { label: 'Elf', aliases: ['elf', 'buddy'] },
+          { label: 'Grinch', aliases: ['grinch', 'the grinch'] },
+          { label: 'Polar Express', aliases: ['polar express', 'the polar express'] },
+          { label: 'Scrooge', aliases: ['scrooge', 'christmas carol', 'a christmas carol'] }
+        ],
+        hint: 'Noem titels (Engels mag) en beroemde hoofdpersonen zoals de jongen die alleen thuis blijft.',
+        explanation: 'Elke herkende kerstklassieker of hoofdpersoon telt direct mee.'
+      },
+      {
+        id: 'q16',
         type: '24game',
         category: '24-Game Finale',
         timeLimit: 80,
         question: 'De Grote Finale 24-Game! Maak precies 24 met deze vier getallen (elk exact 1×):',
         numbers: [3, 3, 8, 8],
-        hint24: 'Denk aan een breuk: maak eerst 1/3 met 3 - (8 ÷ 3).',
-        explanation: 'De klassieker met breuken: 8 ÷ (3 - 8 ÷ 3) = 8 ÷ (1/3) = 24!'
+        hint24: 'Gebruik een breuk: maak eerst 1/3 met 3 - (8 ÷ 3), en deel 8 daardoor.',
+        explanation: '8 ÷ (3 - 8 ÷ 3) = 8 ÷ (1/3) = 24.'
       }
     ];
+
+    function is369Question(qIdx) {
+      return (qIdx + 1) % 3 === 0;
+    }
+
+    function normalizeKeywordEntry(entry) {
+      if (typeof entry === 'string') {
+        const label = entry.trim();
+        return { label, aliases: [label.toLowerCase()] };
+      }
+      const label = String(entry?.label || '').trim();
+      const aliases = Array.isArray(entry?.aliases) ? entry.aliases.map(a => String(a).trim()).filter(Boolean) : [];
+      if (label && !aliases.some(a => cleanOpenText(a) === cleanOpenText(label))) {
+        aliases.unshift(label);
+      }
+      return { label, aliases };
+    }
 
     function normalizeQuestion(q, idx) {
       const rawType = q.type === 'game24' ? '24game' : (q.type === 'moordoku' ? 'mc' : q.type);
       const out = {
         id: q.id || `q_${idx + 1}`,
-        type: ['mc', '24game', 'open'].includes(rawType) ? rawType : 'mc',
+        type: ['mc', '24game', 'open', 'estimate', 'order', 'slimste'].includes(rawType) ? rawType : 'mc',
         category: q.category || (rawType === 'open' ? 'Open Vuur' : 'Pubquiz'),
         roundTag: q.roundTag || (rawType === 'open' ? 'Tussenronde: Open Vuur' : ''),
         timeLimit: Math.max(10, parseInt(q.timeLimit, 10) || 40),
         question: String(q.question || ''),
+        hint: String(q.hint || ''),
         explanation: String(q.explanation || '')
       };
       if (out.type === 'mc') {
@@ -354,7 +494,7 @@
         if (Array.isArray(q.clues) && q.clues.length) out.clues = q.clues;
       } else if (out.type === '24game') {
         out.numbers = Array.isArray(q.numbers) && q.numbers.length === 4 ? q.numbers.map(Number) : [2, 3, 4, 6];
-        out.hint24 = String(q.hint24 || 'Combineer eerst twee getallen tot een handige factor van 24 (zoals 3, 4, 6 of 8).');
+        out.hint24 = String(q.hint24 || out.hint || 'Combineer eerst twee getallen tot een handige factor van 24 (zoals 3, 4, 6 of 8).');
       } else if (out.type === 'open') {
         out.correctAnswer = String(q.correctAnswer || '').trim();
         const extra = Array.isArray(q.acceptedAnswers) ? q.acceptedAnswers.map(s => String(s).trim()).filter(Boolean) : [];
@@ -362,6 +502,17 @@
           extra.unshift(out.correctAnswer);
         }
         out.acceptedAnswers = extra;
+      } else if (out.type === 'estimate') {
+        out.correctNumber = isFinite(Number(q.correctNumber)) ? Number(q.correctNumber) : 100;
+        out.unit = String(q.unit || '').trim();
+      } else if (out.type === 'order') {
+        const items = Array.isArray(q.orderItems) ? q.orderItems.map(s => String(s).trim()).filter(Boolean) : [];
+        out.orderItems = items.length === 4 ? items : ['Stap 1', 'Stap 2', 'Stap 3', 'Stap 4'];
+      } else if (out.type === 'slimste') {
+        out.slimsteMode = String(q.slimsteMode || 'Open Deur');
+        if (Array.isArray(q.clues) && q.clues.length) out.clues = q.clues;
+        const kws = Array.isArray(q.keywords) ? q.keywords.map(normalizeKeywordEntry).filter(k => k.label) : [];
+        out.keywords = kws.length ? kws : [{ label: 'Kerst', aliases: ['kerst'] }];
       }
       return out;
     }
@@ -419,18 +570,18 @@
         const gain = ctx.createGain();
         osc.type = wave;
         osc.frequency.setValueAtTime(freq, start);
-        gain.gain.setValueAtTime(vol, start);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(start);
-        osc.stop(start + dur);
-      };
-      if (type === 'join') {
+      } else if (type === 'join') {
         tone(880, now, 0.18, 'sine', 0.11);
         tone(1174.66, now + 0.08, 0.28, 'triangle', 0.11);
       } else if (type === 'tick') {
         tone(920, now, 0.05, 'square', 0.04);
+      } else if (type === 'keyword') {
+        tone(698.46, now, 0.09, 'triangle', 0.13);
+        tone(1046.5, now + 0.06, 0.16, 'sine', 0.13);
+      } else if (type === 'bonus369') {
+        tone(587.33, now, 0.1, 'triangle', 0.14);
+        tone(783.99, now + 0.09, 0.1, 'triangle', 0.14);
+        tone(1174.66, now + 0.18, 0.26, 'triangle', 0.15);
       } else if (type === 'power') {
         tone(587.33, now, 0.12, 'triangle', 0.14);
         tone(880, now + 0.09, 0.14, 'triangle', 0.14);
@@ -605,6 +756,42 @@
       return `Begint met "${firstChar}" • ${target.length} tekens`;
     }
 
+    function buildQuestionHint(q) {
+      if (!q) return '';
+      if (q.type === '24game') return q.hint24 || q.hint || 'Zoek eerst een factor van 24.';
+      if (q.hint) return q.hint;
+      if (q.type === 'open') return buildOpenHint(q);
+      if (q.type === 'estimate') return `Richtwaarde ligt tussen ${Math.round(q.correctNumber * 0.7)} en ${Math.round(q.correctNumber * 1.3)}.`;
+      if (q.type === 'order') return `Begin met "${q.orderItems[0]}" op plek 1.`;
+      if (q.type === 'slimste') return `Een van de trefwoorden begint met "${q.keywords[0]?.label?.[0] || 'K'}".`;
+      return '';
+    }
+
+    function matchSlimsteKeyword(rawInput, q) {
+      const cleaned = cleanOpenText(rawInput);
+      if (!cleaned || !q || !Array.isArray(q.keywords)) return -1;
+      for (let i = 0; i < q.keywords.length; i++) {
+        const kw = q.keywords[i];
+        const variants = [kw.label, ...(kw.aliases || [])].map(cleanOpenText).filter(Boolean);
+        for (const v of variants) {
+          if (cleaned === v) return i;
+          if (v.length >= 5 && levenshtein(cleaned, v) <= 1) return i;
+        }
+      }
+      return -1;
+    }
+
+    function shuffleArrayDeterministic(arr, seed) {
+      const copy = [...arr];
+      let s = Math.abs(Number(seed) || 1) + 17;
+      for (let i = copy.length - 1; i > 0; i--) {
+        s = (s * 9301 + 49297) % 233280;
+        const j = Math.floor((s / 233280) * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
     // =========================================================================
     // 5. APPLICATIE STATE
     // =========================================================================
@@ -626,9 +813,9 @@
     let hostTimeTotal = 40;
     let hostTimerInterval = null;
     let botTimeouts = [];
-    let players = []; // { id, name, avatar, score, lastGain, streak, inventory, isBot, connected, conn }
-    let currentAnswers = {}; // { [playerId]: { answer, isCorrect, submittedAt, basePoints, gain, usedDouble } }
-    let questionEffects = {}; // { [playerId]: { double, clear, powerDown, sourceName, eliminatedOptions } }
+    let players = []; // { id, name, avatar, score, steps, lastGain, lastStepGain, streak, inventory, isBot, connected, conn }
+    let currentAnswers = {};
+    let questionEffects = {}; // { [playerId]: { double, clear, powerDown, powerDownUntil, sourceName, eliminatedOptions } }
     let liveActionFeed = []; // { id, text }
 
     // Speler state
@@ -642,11 +829,17 @@
     let playerServerState = null;
     let hasSubmittedCurrent = false;
     let g24Tokens = [];
+    let orderSelection = [];
+    let orderQuestionKey = '';
+    let blizzardActiveUntil = 0;
     let blizzardScratchesLeft = 0;
     let blizzardQuestionKey = '';
+    let blizzardTickTimer = null;
+    let gluhweinActiveUntil = 0;
+    let gluhweinQuestionKey = '';
+    let gluhweinTickTimer = null;
     let shuffledMcOrder = [];
     let shuffledQuestionKey = '';
-    let gluhweinSending = false;
     let pendingTargetItemId = null;
 
     function updateConnBadge(state, text) {
@@ -745,13 +938,13 @@
         <div class="w-full max-w-4xl mx-auto text-center space-y-7 py-2">
           <div class="space-y-3">
             <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#c92a2a]/85 border border-[#f5c542]/50 text-[#f5c542] text-xs sm:text-sm font-extrabold tracking-wider uppercase">
-              🐪 Kamelenrace • 🔥 Open Vuur • ⭐ Power-ups
+              🐪 Kamelenrace • 3-6-9 Bonus • AD &amp; Slimste Mens
             </div>
             <h2 class="font-festive text-5xl sm:text-7xl font-bold text-[#fdf8ee] drop-shadow-lg">
               De Grote Kerst <span class="text-[#f5c542]">Breinbreker</span>
             </h2>
             <p class="text-[#fdf8ee]/85 text-sm sm:text-lg max-w-2xl mx-auto">
-              Instinkers, Moordoku, 24-Games en een zenuwslopende Open Vuur-tussenronde. Sprint met je kerstkameel naar de finish en strooi met Sneeuwstormen!
+              Instinkers, Moordoku, 24-Games, Open Vuur, AD-schatters &amp; volgordes en Slimste Mens-rondes. Sprint met je kerstkameel naar de finish!
             </p>
           </div>
 
@@ -761,7 +954,7 @@
                 <div class="w-14 h-14 rounded-2xl bg-[#c92a2a]/90 border border-[#f5c542]/50 flex items-center justify-center text-3xl mb-4">📺</div>
                 <h3 class="text-2xl font-extrabold text-[#fdf8ee] mb-2">Start als Host (TV-scherm)</h3>
                 <p class="text-[#fdf8ee]/80 text-sm mb-6">
-                  Opent een live PeerJS-kamer met <strong>QR-code</strong>, live <strong>Kamelenrace</strong>, Host-correctie bij open vragen en <strong>${questions.length}</strong> breinbrekers.
+                  Opent een live PeerJS-kamer met <strong>QR-code</strong>, live <strong>Kamelenrace</strong>, power-up uitleg en <strong>${questions.length}</strong> breinbrekers.
                 </p>
               </div>
               <button onclick="startAsHost()" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-[#c92a2a] to-red-600 hover:from-red-600 hover:to-red-500 text-white font-extrabold text-lg shadow-lg border border-[#f5c542]/40">
@@ -840,11 +1033,21 @@
           double: false,
           clear: false,
           powerDown: null,
+          powerDownUntil: 0,
           sourceName: '',
           eliminatedOptions: []
         };
       }
       return questionEffects[playerId];
+    }
+
+    function getProtectedLastPlayerId() {
+      if (players.length < 2) return null;
+      const minScore = Math.min(...players.map(p => p.score));
+      const lastPlayers = players.filter(p => p.score === minScore);
+      // Bescherm de hekkensluiter zodra er verschil is (of de laatste op de ranglijst)
+      if (lastPlayers.length === players.length) return null;
+      return lastPlayers[lastPlayers.length - 1].id;
     }
 
     function pushActionFeed(text) {
@@ -868,16 +1071,15 @@
       if (def.kind === 'up') {
         const ef = ensureEffectSlot(actor.id);
         if (itemId === 'double') {
-          if (ef.double) return { ok: false, msg: '2× Kerstster staat al aan op deze vraag!' };
+          if (ef.double) return { ok: false, msg: 'Kerstster staat al aan op deze vraag!' };
           ef.double = true;
         } else if (itemId === 'clear') {
-          if (ef.clear) return { ok: false, msg: 'Sneeuwruimer is al gebruikt op deze vraag!' };
+          if (ef.clear) return { ok: false, msg: 'Sneeuwschuiver is al gebruikt op deze vraag!' };
           ef.clear = true;
           if (q.type === 'mc') {
             const wrongIndices = q.options
               .map((_, idx) => idx)
               .filter(idx => idx !== q.correctIndex);
-            // Hussel en pak 2 foute opties
             for (let i = wrongIndices.length - 1; i > 0; i--) {
               const j = Math.floor(Math.random() * (i + 1));
               [wrongIndices[i], wrongIndices[j]] = [wrongIndices[j], wrongIndices[i]];
@@ -887,26 +1089,35 @@
         }
         actor.inventory.splice(invIdx, 1);
         playSound('power');
-        pushActionFeed(`${actor.avatar} ${actor.name} activeert ${def.icon} ${def.name}!`);
+        pushActionFeed(`${actor.avatar} ${actor.name} zet ${def.icon} ${def.name} in (${def.shortDesc})`);
         broadcastState();
         renderHostView();
         return { ok: true, msg: `${def.icon} ${def.name} geactiveerd!` };
       }
 
-      // Power-down op tegenstander
       const target = players.find(p => p.id === targetId && p.id !== actor.id);
       if (!target) return { ok: false, msg: 'Kies een geldige tegenstander.' };
 
-      const targetEf = ensureEffectSlot(target.id);
-      if (targetEf.powerDown) {
-        return { ok: false, msg: 'Al ingesneeuwd! Kies iemand anders' };
+      const protectedId = getProtectedLastPlayerId();
+      if (protectedId && target.id === protectedId) {
+        return { ok: false, msg: `${target.name} staat laatste en is beschermd door de anti-pestregel.` };
       }
 
+      const targetEf = ensureEffectSlot(target.id);
+      if (targetEf.powerDown) {
+        return { ok: false, msg: `${target.name} heeft deze vraag al een power-down gehad.` };
+      }
+
+      const durationMs = itemId === 'blizzard' ? 6000 : 8000;
       targetEf.powerDown = itemId;
+      targetEf.powerDownUntil = Date.now() + durationMs;
       targetEf.sourceName = actor.name;
       actor.inventory.splice(invIdx, 1);
       playSound('power');
-      pushActionFeed(`${actor.avatar} ${actor.name} gooit ${def.icon} ${def.name} op ${target.avatar} ${target.name}!`);
+      const effectText = itemId === 'blizzard'
+        ? '6 sec sneeuwlaag over het scherm'
+        : '8 sec wiebelen & gehusselde opties';
+      pushActionFeed(`${actor.avatar} ${actor.name} → ${target.avatar} ${target.name}: ${def.icon} ${def.name} (${effectText})`);
       broadcastState();
       renderHostView();
       return { ok: true, msg: `${def.icon} ${def.name} gegooid op ${target.name}!` };
@@ -1017,7 +1228,9 @@
             name: cleanName,
             avatar,
             score: 0,
+            steps: 0,
             lastGain: 0,
+            lastStepGain: 0,
             streak: 0,
             inventory: createStarterInventory(),
             isBot: false,
@@ -1036,6 +1249,51 @@
         });
         broadcastState();
         renderHostView();
+      } else if (msg.type === 'slimsteEntry') {
+        if (hostPhase !== 'question') return;
+        const p = players.find(pl => pl.id === msg.playerId);
+        const q = questions[currentQuestionIndex];
+        if (!p || !q || q.type !== 'slimste') return;
+        const rawText = String(msg.text || '').trim().slice(0, 48);
+        if (!rawText) return;
+
+        if (!currentAnswers[p.id]) {
+          currentAnswers[p.id] = {
+            entries: [],
+            matchedIndices: [],
+            submittedAt: Date.now(),
+            isCorrect: false,
+            basePoints: 0,
+            gain: 0,
+            usedDouble: Boolean(questionEffects[p.id]?.double)
+          };
+        }
+        const rec = currentAnswers[p.id];
+        const kwIdx = matchSlimsteKeyword(rawText, q);
+        let matchedNew = false;
+        if (kwIdx >= 0 && !rec.matchedIndices.includes(kwIdx)) {
+          rec.matchedIndices.push(kwIdx);
+          rec.isCorrect = true;
+          matchedNew = true;
+          playSound('keyword');
+          pushActionFeed(`${p.avatar} ${p.name} raakt "${q.keywords[kwIdx].label}"!`);
+        }
+        rec.entries.push({
+          id: 'e_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          text: rawText,
+          matchedKwIdx: kwIdx >= 0 ? kwIdx : null,
+          approved: kwIdx >= 0
+        });
+        try {
+          conn.send({
+            type: 'slimsteFeedback',
+            matched: matchedNew,
+            label: matchedNew ? q.keywords[kwIdx].label : '',
+            duplicate: kwIdx >= 0 && !matchedNew
+          });
+        } catch (e) {}
+        broadcastState();
+        renderHostView();
       } else if (msg.type === 'answer') {
         if (hostPhase !== 'question') return;
         const p = players.find(pl => pl.id === msg.playerId);
@@ -1044,6 +1302,7 @@
         const q = questions[currentQuestionIndex];
         let isCorrect = false;
         const displayAns = String(msg.answer ?? '');
+        let extraMeta = {};
 
         if (q.type === 'mc') {
           isCorrect = Number(msg.answer) === q.correctIndex;
@@ -1051,6 +1310,21 @@
           isCorrect = isOpenAnswerMatch(displayAns, q);
         } else if (q.type === '24game') {
           isCorrect = validate24Expression(displayAns, q.numbers || []).valid;
+        } else if (q.type === 'estimate') {
+          const numVal = Number(String(msg.answer).replace(',', '.'));
+          if (!isFinite(numVal)) return;
+          const diff = Math.abs(numVal - q.correctNumber);
+          isCorrect = diff === 0;
+          extraMeta = { guess: numVal, diff };
+        } else if (q.type === 'order') {
+          const seq = Array.isArray(msg.order) ? msg.order.map(String) : [];
+          if (seq.length !== q.orderItems.length) return;
+          let exactPositions = 0;
+          for (let i = 0; i < q.orderItems.length; i++) {
+            if (seq[i] === q.orderItems[i]) exactPositions++;
+          }
+          isCorrect = exactPositions === q.orderItems.length;
+          extraMeta = { order: seq, exactPositions };
         }
 
         currentAnswers[p.id] = {
@@ -1059,7 +1333,8 @@
           submittedAt: Date.now(),
           basePoints: 0,
           gain: 0,
-          usedDouble: Boolean(questionEffects[p.id]?.double)
+          usedDouble: Boolean(questionEffects[p.id]?.double),
+          ...extraMeta
         };
         renderHostView();
       } else if (msg.type === 'useItem') {
@@ -1072,12 +1347,23 @@
       }
     }
 
+    function getAllMatchedSlimsteIndices() {
+      const set = new Set();
+      Object.values(currentAnswers).forEach(rec => {
+        if (rec && Array.isArray(rec.matchedIndices)) {
+          rec.matchedIndices.forEach(idx => set.add(idx));
+        }
+      });
+      return Array.from(set);
+    }
+
     function buildStateForPlayer(p) {
       const sorted = [...players].sort((a, b) => b.score - a.score);
       const rank = sorted.findIndex(pl => pl.id === p.id) + 1;
       const leaderScore = sorted[0]?.score || 0;
+      const protectedId = getProtectedLastPlayerId();
       const q = questions[currentQuestionIndex] || null;
-      const ef = questionEffects[p.id] || { double: false, clear: false, powerDown: null, sourceName: '', eliminatedOptions: [] };
+      const ef = questionEffects[p.id] || { double: false, clear: false, powerDown: null, powerDownUntil: 0, sourceName: '', eliminatedOptions: [] };
       const ans = currentAnswers[p.id] || null;
 
       return {
@@ -1085,23 +1371,30 @@
         phase: hostPhase,
         questionIndex: currentQuestionIndex,
         totalQuestions: questions.length,
+        is369: is369Question(currentQuestionIndex),
         roundBanner: hostPhase === 'intermission' ? (questions[pendingIntermissionIdx]?.roundTag || 'Tussenronde: Open Vuur') : '',
         question: q ? {
           type: q.type,
+          slimsteMode: q.slimsteMode || '',
           category: q.category,
           roundTag: q.roundTag || '',
           question: q.question,
           options: q.options || [],
           clues: q.clues || [],
           numbers: q.numbers || [],
+          unit: q.unit || '',
+          orderChoices: q.type === 'order' ? shuffleArrayDeterministic(q.orderItems, currentQuestionIndex + 5) : [],
+          keywordCount: q.type === 'slimste' ? q.keywords.length : 0,
+          matchedKeywords: q.type === 'slimste' ? (ans?.matchedIndices || []).map(i => q.keywords[i]?.label).filter(Boolean) : [],
           timeLimit: q.timeLimit || 40,
-          openHint: (q.type === 'open' && ef.clear) ? buildOpenHint(q) : '',
-          hint24: (q.type === '24game' && ef.clear) ? (q.hint24 || '') : ''
+          clearHint: ef.clear ? buildQuestionHint(q) : ''
         } : null,
-        hasAnswered: Boolean(ans),
+        hasAnswered: q && q.type === 'slimste' ? false : Boolean(ans),
         answerCorrect: ans ? Boolean(ans.isCorrect) : false,
         score: p.score,
+        steps: p.steps || 0,
         lastGain: p.lastGain,
+        lastStepGain: p.lastStepGain || 0,
         streak: p.streak || 0,
         gapToLeader: Math.max(0, leaderScore - p.score),
         rank,
@@ -1111,6 +1404,7 @@
           double: Boolean(ef.double),
           clear: Boolean(ef.clear),
           powerDown: ef.powerDown || null,
+          powerDownUntil: ef.powerDownUntil || 0,
           sourceName: ef.sourceName || '',
           eliminatedOptions: [...(ef.eliminatedOptions || [])]
         },
@@ -1120,7 +1414,8 @@
             id: pl.id,
             name: pl.name,
             avatar: pl.avatar,
-            alreadyHit: Boolean(questionEffects[pl.id]?.powerDown)
+            alreadyHit: Boolean(questionEffects[pl.id]?.powerDown),
+            isProtectedLast: protectedId === pl.id
           }))
       };
     }
@@ -1157,7 +1452,9 @@
         name,
         avatar,
         score: 0,
+        steps: 0,
         lastGain: 0,
+        lastStepGain: 0,
         streak: 0,
         inventory: createStarterInventory(),
         isBot: true,
@@ -1175,7 +1472,6 @@
       if (!q) return;
 
       players.filter(p => p.isBot).forEach(bot => {
-        // Af en toe zet een bot een power-up of power-down in
         if (bot.inventory.length > 0 && Math.random() < 0.42) {
           const itemDelay = 1200 + Math.floor(Math.random() * 2500);
           const itemT = setTimeout(() => {
@@ -1183,7 +1479,12 @@
             const chosen = bot.inventory[0];
             if (!chosen) return;
             if (ITEM_DEFS[chosen]?.kind === 'down') {
-              const targets = players.filter(pl => pl.id !== bot.id && !questionEffects[pl.id]?.powerDown);
+              const protectedId = getProtectedLastPlayerId();
+              const targets = players.filter(pl =>
+                pl.id !== bot.id &&
+                !questionEffects[pl.id]?.powerDown &&
+                pl.id !== protectedId
+              );
               if (targets.length > 0) {
                 const target = targets[Math.floor(Math.random() * targets.length)];
                 applyItemUse(bot, chosen, target.id);
@@ -1195,25 +1496,77 @@
           botTimeouts.push(itemT);
         }
 
+        if (q.type === 'slimste') {
+          const hitCount = 1 + Math.floor(Math.random() * 3);
+          for (let h = 0; h < hitCount; h++) {
+            const delay = 1800 + h * 3200 + Math.floor(Math.random() * 1800);
+            const t = setTimeout(() => {
+              if (hostPhase !== 'question' || currentQuestionIndex !== qIdx) return;
+              if (!currentAnswers[bot.id]) {
+                currentAnswers[bot.id] = {
+                  entries: [],
+                  matchedIndices: [],
+                  submittedAt: Date.now(),
+                  isCorrect: false,
+                  basePoints: 0,
+                  gain: 0,
+                  usedDouble: Boolean(questionEffects[bot.id]?.double)
+                };
+              }
+              const rec = currentAnswers[bot.id];
+              const kwIdx = Math.floor(Math.random() * q.keywords.length);
+              if (!rec.matchedIndices.includes(kwIdx)) {
+                rec.matchedIndices.push(kwIdx);
+                rec.isCorrect = true;
+                rec.entries.push({
+                  id: 'be_' + Date.now() + '_' + h,
+                  text: q.keywords[kwIdx].label,
+                  matchedKwIdx: kwIdx,
+                  approved: true
+                });
+                playSound('keyword');
+                renderHostView();
+              }
+            }, delay);
+            botTimeouts.push(t);
+          }
+          return;
+        }
+
         const ansDelay = 2400 + Math.floor(Math.random() * Math.min(7500, (q.timeLimit || 35) * 450));
         const ansT = setTimeout(() => {
           if (hostPhase !== 'question' || currentQuestionIndex !== qIdx || currentAnswers[bot.id]) return;
           const isCorrect = Math.random() < 0.62;
           let ans = '';
+          let extra = {};
           if (q.type === 'mc') {
             ans = isCorrect ? String(q.correctIndex) : String((q.correctIndex + 1) % q.options.length);
           } else if (q.type === 'open') {
             ans = isCorrect ? String(q.correctAnswer) : 'rendier';
           } else if (q.type === '24game') {
             ans = isCorrect ? '4 × 6 × (3 - 2)' : '1 + 2';
+          } else if (q.type === 'estimate') {
+            const factor = isCorrect ? (0.94 + Math.random() * 0.12) : (0.65 + Math.random() * 0.7);
+            const guess = Math.max(1, Math.round(q.correctNumber * factor));
+            ans = String(guess);
+            extra = { guess, diff: Math.abs(guess - q.correctNumber) };
+          } else if (q.type === 'order') {
+            const seq = isCorrect ? [...q.orderItems] : shuffleArrayDeterministic(q.orderItems, Date.now());
+            let exactPositions = 0;
+            for (let i = 0; i < q.orderItems.length; i++) {
+              if (seq[i] === q.orderItems[i]) exactPositions++;
+            }
+            ans = seq.join(' → ');
+            extra = { order: seq, exactPositions };
           }
           currentAnswers[bot.id] = {
             answer: ans,
-            isCorrect,
+            isCorrect: q.type === 'order' ? extra.exactPositions === q.orderItems.length : (q.type === 'estimate' ? extra.diff === 0 : isCorrect),
             submittedAt: Date.now(),
             basePoints: 0,
             gain: 0,
-            usedDouble: Boolean(questionEffects[bot.id]?.double)
+            usedDouble: Boolean(questionEffects[bot.id]?.double),
+            ...extra
           };
           renderHostView();
         }, ansDelay);
@@ -1251,7 +1604,7 @@
       hostTimeLeft = hostTimeTotal;
       questionStartTime = Date.now();
 
-      playSound('join');
+      playSound(is369Question(qIdx) ? 'bonus369' : 'join');
       broadcastState();
       renderHostView();
       scheduleBotActions(qIdx);
@@ -1286,8 +1639,8 @@
 
       const q = questions[currentQuestionIndex];
       const limit = q.timeLimit || 40;
+      const bonus369 = is369Question(currentQuestionIndex);
 
-      // Bepaal snelste goede inzender in Open Vuur
       let fastestOpenWinnerId = null;
       if (q.type === 'open') {
         const correctEntries = players
@@ -1297,19 +1650,65 @@
         if (correctEntries.length > 0) fastestOpenWinnerId = correctEntries[0].id;
       }
 
+      let bestEstimateDiff = Infinity;
+      if (q.type === 'estimate') {
+        players.forEach(p => {
+          const ans = currentAnswers[p.id];
+          if (ans && isFinite(ans.diff) && ans.diff < bestEstimateDiff) {
+            bestEstimateDiff = ans.diff;
+          }
+        });
+      }
+
       players.forEach(p => {
         const ans = currentAnswers[p.id];
         const ef = questionEffects[p.id] || {};
-        let gain = 0;
+        let base = 0;
+        let scoredGood = false;
 
-        if (ans && ans.isCorrect) {
-          const base = computeBasePointsForAnswer(ans, limit);
-          gain = ef.double ? base * 2 : base;
+        if (q.type === 'estimate') {
+          if (ans && isFinite(ans.diff)) {
+            if (ans.diff === bestEstimateDiff) {
+              base = 850 + (ans.diff === 0 ? 350 : 0);
+              scoredGood = true;
+            } else if (q.correctNumber > 0 && ans.diff / q.correctNumber <= 0.15) {
+              base = 350;
+              scoredGood = true;
+            }
+          }
+        } else if (q.type === 'order') {
+          if (ans && ans.exactPositions > 0) {
+            base = ans.exactPositions === q.orderItems.length ? 950 : ans.exactPositions * 175;
+            scoredGood = ans.exactPositions === q.orderItems.length;
+          }
+        } else if (q.type === 'slimste') {
+          const count = ans?.matchedIndices?.length || 0;
+          if (count > 0) {
+            base = count * 220;
+            scoredGood = true;
+          }
+        } else if (ans && ans.isCorrect) {
+          base = computeBasePointsForAnswer(ans, limit);
+          scoredGood = true;
+        }
+
+        if (scoredGood && bonus369) {
+          base += 300;
+        }
+
+        const gain = ef.double ? base * 2 : base;
+        let stepGain = base > 0 ? Math.max(1, Math.round(base / 220)) : 0;
+        if (scoredGood && bonus369) stepGain += 2;
+        if (ef.double) stepGain *= 2;
+
+        if (ans) {
           ans.basePoints = base;
           ans.gain = gain;
           ans.usedDouble = Boolean(ef.double);
-          p.streak = (p.streak || 0) + 1;
+        }
 
+        if (scoredGood) {
+          p.streak = (p.streak || 0) + 1;
           if (p.streak > 0 && p.streak % 2 === 0) {
             grantRandomItem(p, '2 op rij');
           } else if (q.type === 'open' && p.id === fastestOpenWinnerId) {
@@ -1317,19 +1716,40 @@
           }
         } else {
           p.streak = 0;
-          if (ans) {
-            ans.basePoints = computeBasePointsForAnswer(ans, limit);
-            ans.gain = 0;
-            ans.usedDouble = Boolean(ef.double);
-          }
         }
 
         p.score += gain;
+        p.steps = (p.steps || 0) + stepGain;
         p.lastGain = gain;
+        p.lastStepGain = stepGain;
       });
 
       hostPhase = 'reveal';
-      playSound('correct');
+      playSound(bonus369 ? 'bonus369' : 'correct');
+      broadcastState();
+      renderHostView();
+    }
+
+    function hostApproveSlimsteEntry(playerId, entryId) {
+      if (hostPhase !== 'reveal') return;
+      const q = questions[currentQuestionIndex];
+      if (!q || q.type !== 'slimste') return;
+      const p = players.find(pl => pl.id === playerId);
+      const rec = currentAnswers[playerId];
+      if (!p || !rec || !Array.isArray(rec.entries)) return;
+      const entry = rec.entries.find(e => e.id === entryId);
+      if (!entry || entry.approved) return;
+
+      entry.approved = true;
+      const ef = questionEffects[p.id] || {};
+      const addPoints = ef.double ? 440 : 220;
+      const addSteps = ef.double ? 2 : 1;
+      p.score += addPoints;
+      p.steps = (p.steps || 0) + addSteps;
+      p.lastGain = (p.lastGain || 0) + addPoints;
+      p.lastStepGain = (p.lastStepGain || 0) + addSteps;
+      playSound('keyword');
+      showToast(`${p.name}: "${entry.text}" goedgekeurd (+${addPoints} pt, +${addSteps} m)!`, 'success');
       broadcastState();
       renderHostView();
     }
@@ -1389,7 +1809,9 @@
       stopConfetti();
       players.forEach(p => {
         p.score = 0;
+        p.steps = 0;
         p.lastGain = 0;
+        p.lastStepGain = 0;
         p.streak = 0;
         p.inventory = createStarterInventory();
       });
@@ -1404,39 +1826,76 @@
       renderHostView();
     }
 
+    function openPowerupGuide() {
+      const body = document.getElementById('powerup-modal-body');
+      if (body) {
+        body.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${Object.values(ITEM_DEFS).map(item => `
+              <div class="p-5 rounded-2xl bg-[#071914]/95 border ${item.kind === 'up' ? 'border-emerald-500/60' : 'border-[#c92a2a]/80'} space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-3">
+                    <span class="text-4xl">${item.icon}</span>
+                    <h3 class="text-xl font-extrabold text-[#fdf8ee]">${escapeHtml(item.name)}</h3>
+                  </div>
+                  <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase ${item.kind === 'up' ? 'bg-emerald-800 text-emerald-100' : 'bg-[#c92a2a] text-white'}">
+                    ${item.kind === 'up' ? 'Power-up' : 'Power-down'}
+                  </span>
+                </div>
+                <p class="text-sm sm:text-base text-[#fdf8ee]/90">${escapeHtml(item.desc)}</p>
+                <p class="text-xs sm:text-sm text-[#f5c542] font-semibold">Beste moment: ${escapeHtml(item.bestMoment)}</p>
+              </div>
+            `).join('')}
+          </div>
+          <div class="p-4 rounded-2xl bg-[#f5c542]/15 border border-[#f5c542]/50 text-sm sm:text-base text-[#fdf8ee]">
+            <strong class="text-[#f5c542]">Anti-pestregel:</strong> Je mag geen power-down richten op de speler die laatste staat, en niemand krijgt twee power-downs in dezelfde vraag.
+          </div>
+        `;
+      }
+      document.getElementById('powerup-modal').classList.remove('hidden');
+    }
+
+    function closePowerupGuide() {
+      document.getElementById('powerup-modal').classList.add('hidden');
+    }
+
     // =========================================================================
     // 9. KAMELENRACE RENDERER (COMPACT & GROOT)
     // =========================================================================
     function getCamelMaxScale() {
-      const maxScore = Math.max(0, ...players.map(p => p.score));
-      const expectedStepScale = Math.max(1200, (currentQuestionIndex + 1) * 900);
-      return Math.max(expectedStepScale, Math.ceil(maxScore * 1.12));
+      const maxSteps = Math.max(0, ...players.map(p => p.steps || 0));
+      const expectedStepScale = Math.max(8, (currentQuestionIndex + 1) * 4);
+      return Math.max(expectedStepScale, Math.ceil(maxSteps * 1.12));
     }
 
     function renderCamelRaceBoard({ compact = false, showRoundMeta = false } = {}) {
       if (players.length === 0) return '';
-      const sorted = [...players].sort((a, b) => b.score - a.score);
-      const leaderScore = sorted[0]?.score || 0;
+      const sorted = [...players].sort((a, b) => (b.score - a.score) || ((b.steps || 0) - (a.steps || 0)));
+      const leaderSteps = sorted[0]?.steps || 0;
       const scaleMax = getCamelMaxScale();
 
       if (compact) {
         return `
           <div class="glass-card rounded-2xl p-3.5 space-y-2">
             <div class="flex items-center justify-between text-xs font-extrabold text-[#f5c542] uppercase tracking-wider">
-              <span>🐪 Live Kamelenrace</span>
+              <span>🐪 Live Kamelenrace (koploper: ${leaderSteps} m)</span>
               <span>🎄 Finish</span>
             </div>
             <div class="camel-track relative h-14 rounded-xl border border-[#f5c542]/30 overflow-hidden px-3">
               <div class="absolute right-3 top-1 bottom-1 w-0.5 border-r-2 border-dashed border-[#f5c542]/75"></div>
               <div class="absolute right-1.5 top-1 text-sm">🏁</div>
               ${sorted.map((p, idx) => {
-                const pct = Math.min(91, Math.max(6, 6 + (p.score / scaleMax) * 85));
+                const steps = p.steps || 0;
+                const pct = Math.min(91, Math.max(6, 6 + (steps / scaleMax) * 85));
                 const laneTop = players.length === 1 ? 50 : 24 + ((idx % 3) * 26);
+                const pd = questionEffects[p.id]?.powerDown;
+                const pdBadge = pd === 'blizzard' ? '❄️' : (pd === 'gluhwein' ? '🍷' : '');
                 return `
                   <div class="camel-runner absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#071914]/90 border ${idx === 0 ? 'border-[#f5c542]' : 'border-emerald-600/70'} text-xs font-bold shadow" style="left: ${pct}%; top: ${laneTop}%;">
                     <span class="relative leading-none">🐪<span class="absolute -top-2 left-0 text-[10px]">🎅</span></span>
                     <span>${p.avatar}</span>
                     <span class="hidden sm:inline max-w-[70px] truncate">${escapeHtml(p.name)}</span>
+                    ${pdBadge ? `<span>${pdBadge}</span>` : ''}
                   </div>
                 `;
               }).join('')}
@@ -1449,16 +1908,18 @@
         <div class="glass-card rounded-3xl p-5 sm:p-6 space-y-3.5">
           <div class="flex items-center justify-between">
             <h3 class="text-xl font-extrabold text-[#f5c542]">🐪 Kamelenrace naar de Kerstboom</h3>
-            <span class="text-xs font-bold text-[#fdf8ee]/75">🏁 Finish &amp; 🎄</span>
+            <span class="text-xs font-bold text-[#fdf8ee]/75">Voorsprong in meters • 🏁🎄</span>
           </div>
           <div class="space-y-2.5">
             ${sorted.map((p, idx) => {
-              const pct = Math.min(92, Math.max(7, 7 + (p.score / scaleMax) * 85));
-              const gap = leaderScore - p.score;
+              const steps = p.steps || 0;
+              const pct = Math.min(92, Math.max(7, 7 + (steps / scaleMax) * 85));
+              const stepGap = Math.max(0, leaderSteps - steps);
               const ef = questionEffects[p.id] || {};
-              const ans = currentAnswers[p.id];
-              const stayedPut = showRoundMeta && !(ans && ans.isCorrect);
-              const pdIcon = ef.powerDown ? (ITEM_DEFS[ef.powerDown]?.icon || '') : '';
+              const stayedPut = showRoundMeta && !(p.lastGain > 0);
+              const pdLabel = ef.powerDown === 'blizzard'
+                ? '❄️ sneeuwstorm'
+                : (ef.powerDown === 'gluhwein' ? '🍷 glühwein' : '');
               return `
                 <div class="space-y-1">
                   <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
@@ -1466,14 +1927,14 @@
                       <span class="w-6 h-6 rounded-lg ${idx === 0 ? 'bg-[#f5c542] text-slate-950' : 'bg-[#071914] text-[#fdf8ee]'} font-black text-xs flex items-center justify-center">${idx + 1}</span>
                       <span>${p.avatar}</span>
                       <span>${escapeHtml(p.name)}</span>
-                      ${pdIcon ? `<span class="px-1.5 py-0.5 rounded-md bg-[#c92a2a]/80 text-white text-[11px]" title="Geraakt door power-down">${pdIcon}</span>` : ''}
-                      ${stayedPut ? '<span class="text-[11px] text-amber-200/80">beteuterd stil</span>' : ''}
+                      ${pdLabel ? `<span class="px-2 py-0.5 rounded-full bg-[#c92a2a]/85 text-white text-[11px]">${pdLabel}</span>` : ''}
+                      ${stayedPut ? '<span class="text-[11px] text-amber-200/80">staat stil</span>' : ''}
                     </div>
                     <div class="flex items-center gap-2.5 font-extrabold">
-                      ${showRoundMeta ? `<span class="${p.lastGain > 0 ? 'text-emerald-300' : 'text-[#fdf8ee]/50'}">+${p.lastGain}</span>` : ''}
-                      <span class="text-[#f5c542]">${p.score} pt</span>
-                      <span class="px-2 py-0.5 rounded-full text-[11px] ${gap === 0 ? 'bg-[#f5c542] text-slate-950' : 'bg-[#071914] text-[#fdf8ee]/80 border border-emerald-800'}">
-                        ${gap === 0 ? 'Koploper' : `-${gap} pt`}
+                      ${showRoundMeta ? `<span class="${p.lastGain > 0 ? 'text-emerald-300' : 'text-[#fdf8ee]/50'}">+${p.lastGain} pt (+${p.lastStepGain || 0} m)</span>` : ''}
+                      <span class="text-[#f5c542]">${p.score} pt • ${steps} m</span>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] ${idx === 0 ? 'bg-[#f5c542] text-slate-950' : 'bg-[#071914] text-[#fdf8ee]/80 border border-emerald-800'}">
+                        ${idx === 0 ? 'Koploper' : `-${stepGap} m`}
                       </span>
                     </div>
                   </div>
@@ -1566,6 +2027,9 @@
                   <button onclick="addTestBot()" class="btn-press px-5 py-3 rounded-2xl bg-emerald-900/90 hover:bg-emerald-800 border border-emerald-600 text-[#fdf8ee] font-bold text-sm">
                     + Voeg Test-Bot toe
                   </button>
+                  <button onclick="openPowerupGuide()" class="btn-press px-5 py-3 rounded-2xl bg-[#071914]/90 hover:bg-emerald-950 border border-[#f5c542]/45 text-[#f5c542] font-bold text-sm">
+                    ⚡ Uitleg Power-ups
+                  </button>
                   <button onclick="openEditor()" class="btn-press px-5 py-3 rounded-2xl bg-[#071914]/90 hover:bg-emerald-950 border border-[#f5c542]/40 text-[#f5c542] font-bold text-sm">
                     📝 Vragen (${questions.length})
                   </button>
@@ -1629,6 +2093,7 @@
                 <span class="px-4 py-1.5 rounded-full bg-[#c92a2a] border border-[#f5c542]/60 text-[#f5c542] font-extrabold text-sm uppercase tracking-wider">
                   ${escapeHtml(q.category)}
                 </span>
+                ${is369Question(currentQuestionIndex) ? `<span class="px-3.5 py-1 rounded-full bg-[#f5c542] text-slate-950 text-xs font-black uppercase tracking-wider">3-6-9 BONUS (+300 pt, +2 m)</span>` : ''}
                 ${q.roundTag ? `<span class="px-3 py-1 rounded-full bg-[#f5c542]/20 border border-[#f5c542]/50 text-[#f5c542] text-xs font-bold">${escapeHtml(q.roundTag)}</span>` : ''}
                 <span class="text-[#fdf8ee] font-bold text-lg">Vraag ${currentQuestionIndex + 1} / ${questions.length}</span>
               </div>
@@ -1703,6 +2168,41 @@
                   <p class="text-xl text-[#f5c542] font-bold">✍️ Typ zelf je antwoord op je telefoon!</p>
                 </div>
               ` : ''}
+
+              ${q.type === 'estimate' ? `
+                <div class="p-6 rounded-2xl bg-[#071914]/85 border border-dashed border-[#f5c542]/55 text-center">
+                  <p class="text-xl text-[#f5c542] font-bold">🎯 Schat het getal${q.unit ? ` (in ${escapeHtml(q.unit)})` : ''} — dichtstbij wint!</p>
+                </div>
+              ` : ''}
+
+              ${q.type === 'order' ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${shuffleArrayDeterministic(q.orderItems, currentQuestionIndex + 5).map(item => `
+                    <div class="p-4 rounded-2xl bg-[#071914]/90 border border-[#f5c542]/40 text-lg sm:text-xl font-bold text-[#fdf8ee]">
+                      • ${escapeHtml(item)}
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              ${q.type === 'slimste' ? `
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between text-xs uppercase font-extrabold text-[#f5c542]">
+                    <span>De Slimste Mens • ${escapeHtml(q.slimsteMode || 'Open Deur')}</span>
+                    <span>${getAllMatchedSlimsteIndices().length} / ${q.keywords.length} gevonden</span>
+                  </div>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    ${q.keywords.map((kw, idx) => {
+                      const hit = getAllMatchedSlimsteIndices().includes(idx);
+                      return `
+                        <div class="p-3.5 rounded-2xl border text-center font-extrabold text-sm sm:text-base transition-all ${hit ? 'bg-emerald-700 border-[#f5c542] text-white scale-[1.02]' : 'bg-[#071914]/90 border-emerald-900 text-[#fdf8ee]/40'}">
+                          ${hit ? `✅ ${escapeHtml(kw.label)}` : `Trefwoord #${idx + 1}`}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
             </div>
 
             <div class="flex justify-end">
@@ -1719,47 +2219,66 @@
           correctText = `${labels[q.correctIndex]}: ${q.options[q.correctIndex]}`;
         } else if (q.type === '24game') {
           correctText = '24';
+        } else if (q.type === 'estimate') {
+          correctText = `${q.correctNumber}${q.unit ? ` ${q.unit}` : ''}`;
+        } else if (q.type === 'order') {
+          correctText = q.orderItems.join(' → ');
+        } else if (q.type === 'slimste') {
+          correctText = q.keywords.map(k => k.label).join(' • ');
         }
+
+        const sortedEstimates = q.type === 'estimate'
+          ? players
+              .map(p => ({ p, ans: currentAnswers[p.id] }))
+              .filter(x => x.ans && isFinite(x.ans.guess))
+              .sort((a, b) => a.ans.guess - b.ans.guess)
+          : [];
 
         main.innerHTML = `
           <div class="w-full max-w-5xl mx-auto space-y-5">
             <div class="glass-card rounded-3xl p-7 text-center space-y-4 border-2 border-[#f5c542]/70">
               <span class="px-4 py-1 rounded-full bg-emerald-800 text-emerald-100 font-bold text-xs uppercase">Juiste Antwoord</span>
-              <div class="text-4xl sm:text-5xl font-black text-[#f5c542]">${escapeHtml(String(correctText))}</div>
+              <div class="${q.type === 'order' || q.type === 'slimste' ? 'text-2xl sm:text-3xl' : 'text-4xl sm:text-5xl'} font-black text-[#f5c542]">${escapeHtml(String(correctText))}</div>
               <div class="max-w-3xl mx-auto p-4 rounded-2xl bg-[#071914]/90 border border-[#f5c542]/35 text-left">
                 <p class="text-xs uppercase tracking-widest text-[#f5c542] font-bold mb-1">💡 Uitleg</p>
                 <p class="text-base sm:text-xl text-[#fdf8ee]/95">${escapeHtml(q.explanation || '')}</p>
               </div>
             </div>
 
-            ${q.type === 'open' ? `
+            ${q.type === 'estimate' ? `
               <div class="glass-card rounded-3xl p-6 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <h3 class="text-xl font-extrabold text-[#f5c542]">✍️ Inzendingen Open Vuur (live Host-correctie)</h3>
-                  <span class="text-xs text-[#fdf8ee]/70">Werkt direct score, kameel en telefoon bij</span>
+                <h3 class="text-xl font-extrabold text-[#f5c542]">🎯 Gokken gesorteerd rond ${q.correctNumber}${q.unit ? ` ${escapeHtml(q.unit)}` : ''}</h3>
+                <div class="space-y-2">
+                  ${sortedEstimates.length === 0 ? '<p class="text-sm text-[#fdf8ee]/65">Niemand heeft een getal ingevuld.</p>' : sortedEstimates.map(({ p, ans }) => `
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-[#071914]/90 border border-emerald-800 text-sm sm:text-base">
+                      <span class="font-bold">${p.avatar} ${escapeHtml(p.name)}</span>
+                      <span class="font-black text-[#f5c542]">${ans.guess} <span class="text-xs text-[#fdf8ee]/70 font-semibold">(afwijking: ${ans.diff})</span></span>
+                    </div>
+                  `).join('')}
                 </div>
-                <div class="space-y-2.5">
+              </div>
+            ` : ''}
+
+            ${q.type === 'slimste' ? `
+              <div class="glass-card rounded-3xl p-6 space-y-3">
+                <h3 class="text-xl font-extrabold text-[#f5c542]">🧠 Slimste Mens-inzendingen (Host kan net-niet-herkend goedkeuren)</h3>
+                <div class="space-y-3">
                   ${players.map(p => {
-                    const ans = currentAnswers[p.id];
-                    const typed = ans ? ans.answer : '(niets getypt)';
-                    const ok = Boolean(ans && ans.isCorrect);
+                    const entries = currentAnswers[p.id]?.entries || [];
                     return `
-                      <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-[#071914]/90 border ${ok ? 'border-emerald-400/70' : 'border-emerald-900'}">
-                        <div class="flex items-center gap-3 min-w-0">
-                          <span class="text-2xl">${p.avatar}</span>
-                          <div>
-                            <p class="font-bold text-[#fdf8ee]">${escapeHtml(p.name)} <span class="text-xs font-extrabold ${ok ? 'text-emerald-300' : 'text-red-300'}">${ok ? '• Goed' : '• Fout'}</span></p>
-                            <p class="text-sm text-[#f5c542] font-mono break-all">"${escapeHtml(typed)}"</p>
+                      <div class="p-3.5 rounded-2xl bg-[#071914]/90 border border-emerald-900 space-y-2">
+                        <p class="font-bold text-sm">${p.avatar} ${escapeHtml(p.name)}</p>
+                        ${entries.length === 0 ? '<p class="text-xs text-[#fdf8ee]/55">Geen trefwoorden ingestuurd.</p>' : `
+                          <div class="flex flex-wrap gap-2">
+                            ${entries.map(e => e.approved ? `
+                              <span class="px-3 py-1 rounded-xl bg-emerald-800 text-emerald-100 text-xs font-bold">✅ ${escapeHtml(e.text)}</span>
+                            ` : `
+                              <button onclick="hostApproveSlimsteEntry('${p.id}', '${e.id}')" class="btn-press px-3 py-1 rounded-xl bg-[#0b241d] hover:bg-emerald-800 border border-[#f5c542]/50 text-[#f5c542] text-xs font-bold">
+                                "${escapeHtml(e.text)}" → Keur goed (+220 pt)
+                              </button>
+                            `).join('')}
                           </div>
-                        </div>
-                        <div class="flex items-center gap-2">
-                          <button onclick="hostOverrideOpenAnswer('${p.id}', true)" class="btn-press px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs">
-                            Toch goed (+punten)
-                          </button>
-                          <button onclick="hostOverrideOpenAnswer('${p.id}', false)" class="btn-press px-3.5 py-2 rounded-xl bg-[#c92a2a] hover:bg-red-600 text-white font-bold text-xs">
-                            Toch fout (-punten)
-                          </button>
-                        </div>
+                        `}
                       </div>
                     `;
                   }).join('')}
@@ -1942,6 +2461,9 @@
             } else if (msg.type === 'itemFeedback') {
               showToast(msg.msg, msg.ok ? 'success' : 'error');
               if (!msg.ok) renderPlayerView();
+            } else if (msg.type === 'slimsteFeedback') {
+              if (msg.matched) showToast(`Raak: ${msg.label}!`, 'success');
+              else if (msg.duplicate) showToast('Dat trefwoord had je al.', 'info');
             } else if (msg.type === 'kicked') {
               showToast('Je bent door de Host verwijderd.', 'error');
               goHome();
@@ -1990,15 +2512,155 @@
       if (newState.phase === 'question' && (prevPhase !== 'question' || prevIdx !== newState.questionIndex)) {
         hasSubmittedCurrent = Boolean(newState.hasAnswered);
         g24Tokens = [];
-        gluhweinSending = false;
+        orderSelection = [];
+        orderQuestionKey = qKey;
         pendingTargetItemId = null;
+        blizzardActiveUntil = 0;
         blizzardScratchesLeft = 0;
         blizzardQuestionKey = '';
+        gluhweinActiveUntil = 0;
+        gluhweinQuestionKey = '';
         shuffledQuestionKey = '';
-        playSound('join');
+        playSound(newState.is369 ? 'bonus369' : 'join');
       } else if (newState.hasAnswered) {
         hasSubmittedCurrent = true;
       }
+
+      if (newState.phase === 'question' && newState.effects?.powerDown === 'blizzard' && blizzardQuestionKey !== qKey) {
+        blizzardQuestionKey = qKey;
+        blizzardActiveUntil = newState.effects.powerDownUntil || (Date.now() + 6000);
+        blizzardScratchesLeft = 4;
+        if (blizzardTickTimer) clearTimeout(blizzardTickTimer);
+        blizzardTickTimer = setTimeout(() => {
+          blizzardScratchesLeft = 0;
+          if (mode === 'player') renderPlayerView();
+        }, Math.max(200, blizzardActiveUntil - Date.now()));
+      }
+
+      if (newState.phase === 'question' && newState.effects?.powerDown === 'gluhwein' && gluhweinQuestionKey !== qKey) {
+        gluhweinQuestionKey = qKey;
+        gluhweinActiveUntil = newState.effects.powerDownUntil || (Date.now() + 8000);
+        if (gluhweinTickTimer) clearTimeout(gluhweinTickTimer);
+        gluhweinTickTimer = setTimeout(() => {
+          if (mode === 'player') renderPlayerView();
+        }, Math.max(200, gluhweinActiveUntil - Date.now()));
+      }
+
+      if (newState.phase === 'question' && newState.question?.type === 'mc' && shuffledQuestionKey !== qKey) {
+        shuffledMcOrder = newState.question.options.map((_, i) => i);
+        shuffledQuestionKey = qKey;
+      }
+
+      if (newState.phase === 'question' && newState.effects?.powerDown === 'gluhwein' && newState.question?.type === 'mc') {
+        const marker = `${qKey}_gluhwein`;
+        if (shuffledQuestionKey !== marker) {
+          const order = newState.question.options.map((_, i) => i);
+          for (let i = order.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [order[i], order[j]] = [order[j], order[i]];
+          }
+          shuffledMcOrder = order;
+          shuffledQuestionKey = marker;
+        }
+      }
+
+      if (newState.phase === 'reveal' && prevPhase !== 'reveal') {
+        playSound(newState.lastGain > 0 ? 'correct' : 'wrong');
+      }
+      if (newState.phase === 'podium' && prevPhase !== 'podium') {
+        playSound('fanfare');
+        startConfetti();
+      }
+      renderPlayerView();
+    }
+
+    function scratchBlizzard() {
+      if (blizzardScratchesLeft <= 0) return;
+      blizzardScratchesLeft--;
+      playSound('tick');
+      renderPlayerView();
+    }
+
+    function playerClickItem(itemId) {
+      if (!playerConn || !playerServerState || playerServerState.phase !== 'question') return;
+      const def = ITEM_DEFS[itemId];
+      if (!def) return;
+      if (def.kind === 'up') {
+        pendingTargetItemId = null;
+        playerConn.send({ type: 'useItem', playerId: myPlayerId, itemId });
+      } else {
+        pendingTargetItemId = (pendingTargetItemId === itemId) ? null : itemId;
+        renderPlayerView();
+      }
+    }
+
+    function playerSendPowerDown(targetId) {
+      if (!playerConn || !pendingTargetItemId) return;
+      const itemId = pendingTargetItemId;
+      pendingTargetItemId = null;
+      playerConn.send({ type: 'useItem', playerId: myPlayerId, itemId, targetId });
+      renderPlayerView();
+    }
+
+    function playerSendAnswer(payload) {
+      if (!playerConn || !playerServerState || hasSubmittedCurrent) return;
+      hasSubmittedCurrent = true;
+      playerConn.send({ type: 'answer', playerId: myPlayerId, ...payload });
+      playSound('join');
+      renderPlayerView();
+    }
+
+    function playerSubmitMC(origIdx) {
+      playerSendAnswer({ answer: String(origIdx) });
+    }
+
+    function playerSubmitOpen() {
+      const val = (document.getElementById('player-open-input')?.value || '').trim();
+      if (!val) {
+        showToast('Typ eerst je antwoord in!', 'error');
+        return;
+      }
+      playerSendAnswer({ answer: val });
+    }
+
+    function playerSubmitEstimate() {
+      const raw = (document.getElementById('player-estimate-input')?.value || '').trim();
+      const num = Number(raw.replace(',', '.'));
+      if (!raw || !isFinite(num)) {
+        showToast('Vul een geldig getal in!', 'error');
+        return;
+      }
+      playerSendAnswer({ answer: String(num) });
+    }
+
+    function playerPickOrder(itemLabel) {
+      if (orderSelection.includes(itemLabel)) return;
+      orderSelection.push(itemLabel);
+      renderPlayerView();
+    }
+
+    function playerResetOrder() {
+      orderSelection = [];
+      renderPlayerView();
+    }
+
+    function playerSubmitOrder() {
+      const needed = playerServerState?.question?.orderChoices?.length || 4;
+      if (orderSelection.length !== needed) {
+        showToast(`Kies alle ${needed} opties op volgorde.`, 'error');
+        return;
+      }
+      playerSendAnswer({ answer: orderSelection.join(' → '), order: [...orderSelection] });
+    }
+
+    function playerSubmitSlimsteEntry() {
+      const input = document.getElementById('player-slimste-input');
+      const text = (input?.value || '').trim();
+      if (!text || !playerConn) return;
+      playerConn.send({ type: 'slimsteEntry', playerId: myPlayerId, text });
+      input.value = '';
+      input.focus();
+    }
 
       if (newState.phase === 'question' && newState.effects?.powerDown === 'blizzard' && blizzardQuestionKey !== qKey) {
         blizzardQuestionKey = qKey;
@@ -2133,8 +2795,7 @@
         showToast('Gebruik alle 4 getallen 1× en kom precies op 24 uit.', 'error');
         return;
       }
-      const hasGluhwein = playerServerState?.effects?.powerDown === 'gluhwein';
-      playerSendAnswer(evalRes.displayStr, hasGluhwein);
+      playerSendAnswer({ answer: evalRes.displayStr });
     }
 
     function renderPlayerInventoryBar(st) {
@@ -2150,29 +2811,38 @@
           ${inv.length === 0 ? `
             <p class="text-xs text-[#fdf8ee]/65">2 goede antwoorden op rij = nieuw item!</p>
           ` : `
-            <div class="grid grid-cols-3 gap-2">
-              ${inv.map(itemId => {
+            <div class="grid grid-cols-1 gap-2">
+              ${inv.map((itemId, idx) => {
                 const d = ITEM_DEFS[itemId];
                 if (!d) return '';
                 const selected = pendingTargetItemId === itemId;
                 return `
-                  <button onclick="playerClickItem('${itemId}')" class="btn-press p-2.5 rounded-xl border text-center ${selected ? 'bg-[#f5c542] text-slate-950 border-white' : d.kind === 'up' ? 'bg-emerald-900/80 border-emerald-500/60 text-[#fdf8ee]' : 'bg-[#c92a2a]/80 border-red-400/60 text-white'}">
-                    <div class="text-xl leading-none">${d.icon}</div>
-                    <div class="text-[11px] font-extrabold mt-1 leading-tight">${d.name}</div>
-                  </button>
+                  <div class="p-2.5 rounded-xl border ${selected ? 'bg-[#f5c542]/20 border-[#f5c542]' : d.kind === 'up' ? 'bg-emerald-950/80 border-emerald-600/60' : 'bg-red-950/75 border-red-500/60'} flex items-center justify-between gap-2.5" data-inv-idx="${idx}">
+                    <div class="min-w-0 text-left">
+                      <p class="text-xs font-extrabold text-[#fdf8ee]">${d.icon} ${d.name}</p>
+                      <p class="text-[11px] text-[#fdf8ee]/75 leading-snug">${escapeHtml(d.shortDesc)}</p>
+                    </div>
+                    <button onclick="playerClickItem('${itemId}')" class="btn-press shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold ${d.kind === 'up' ? 'bg-[#f5c542] text-slate-950' : 'bg-[#c92a2a] text-white'}">
+                      ${d.kind === 'up' ? 'Inzetten' : (selected ? 'Sluit' : 'Kies doelwit')}
+                    </button>
+                  </div>
                 `;
               }).join('')}
             </div>
           `}
           ${pendingTargetItemId ? `
-            <div class="pt-1 border-t border-[#f5c542]/25 space-y-1.5">
-              <p class="text-xs font-bold text-[#f5c542]">Kies doelwit voor ${ITEM_DEFS[pendingTargetItemId].icon} ${ITEM_DEFS[pendingTargetItemId].name}:</p>
+            <div class="pt-2 border-t border-[#f5c542]/25 space-y-2">
+              <p class="text-xs font-bold text-[#f5c542]">Doelwit voor ${ITEM_DEFS[pendingTargetItemId].icon} ${ITEM_DEFS[pendingTargetItemId].name}:</p>
+              <p class="text-[11px] text-[#fdf8ee]/75">Anti-pestregel: de hekkensluiter (laatste plek) is beschermd, en max. 1 power-down per speler per vraag.</p>
               <div class="flex flex-wrap gap-1.5">
-                ${(st.opponents || []).length === 0 ? '<span class="text-xs text-[#fdf8ee]/60">Geen tegenstanders</span>' : (st.opponents || []).map(op => `
-                  <button onclick="playerSendPowerDown('${op.id}')" class="btn-press px-3 py-2 rounded-xl text-xs font-bold border ${op.alreadyHit ? 'bg-slate-800/90 border-amber-400/50 text-amber-200' : 'bg-[#071914] border-[#f5c542]/50 text-[#fdf8ee]'}">
-                    ${op.avatar} ${escapeHtml(op.name)} ${op.alreadyHit ? '❄️' : ''}
-                  </button>
-                `).join('')}
+                ${(st.opponents || []).length === 0 ? '<span class="text-xs text-[#fdf8ee]/60">Geen tegenstanders</span>' : (st.opponents || []).map(op => {
+                  const blocked = op.alreadyHit || op.isProtectedLast;
+                  return `
+                    <button onclick="playerSendPowerDown('${op.id}')" ${blocked ? 'disabled' : ''} class="btn-press px-3 py-2 rounded-xl text-xs font-bold border ${blocked ? 'bg-slate-900/70 border-slate-700 text-slate-400 cursor-not-allowed' : 'bg-[#071914] border-[#f5c542]/50 text-[#fdf8ee]'}">
+                      ${op.avatar} ${escapeHtml(op.name)} ${op.isProtectedLast ? '🛡️ laatste' : (op.alreadyHit ? '❄️ bezet' : '')}
+                    </button>
+                  `;
+                }).join('')}
               </div>
             </div>
           ` : ''}
@@ -2264,8 +2934,8 @@
           `;
           return;
         }
-
-        const hasGluhwein = st.effects.powerDown === 'gluhwein';
+        const hasGluhwein = st.effects.powerDown === 'gluhwein' && Date.now() < gluhweinActiveUntil;
+        const showBlizzard = blizzardScratchesLeft > 0 && Date.now() < blizzardActiveUntil;
         let inputHtml = '';
 
         if (q.type === 'mc') {
@@ -2299,10 +2969,100 @@
           `;
         } else if (q.type === 'open') {
           inputHtml = `
-            <div class="space-y-4 ${hasGluhwein ? '-rotate-2 transition-transform' : ''}">
-              ${q.openHint ? `
+            <div class="space-y-4 ${hasGluhwein ? 'gluhwein-wobble' : ''}">
+              ${q.clearHint ? `
                 <div class="p-3 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-xs font-bold text-emerald-100">
-                  🧹 Sneeuwruimer-hint: ${escapeHtml(q.openHint)}
+                  🧹 Sneeuwschuiver-hint: ${escapeHtml(q.clearHint)}
+                </div>
+              ` : ''}
+              <input id="player-open-input" type="text" autocomplete="off" placeholder="Typ je antwoord..." class="w-full px-4 py-4 rounded-2xl bg-[#071914] border-2 border-[#f5c542]/60 text-[#fdf8ee] font-bold text-xl text-center focus:outline-none focus:border-[#f5c542]" />
+              <button onclick="playerSubmitOpen()" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-[#f5c542] to-amber-400 text-slate-950 font-extrabold text-lg shadow-lg">
+                ✍️ Verstuur Antwoord
+              </button>
+            </div>
+          `;
+        } else if (q.type === 'estimate') {
+          inputHtml = `
+            <div class="space-y-4 ${hasGluhwein ? 'gluhwein-wobble' : ''}">
+              ${q.clearHint ? `
+                <div class="p-3 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-xs font-bold text-emerald-100">
+                  🧹 Sneeuwschuiver-hint: ${escapeHtml(q.clearHint)}
+                </div>
+              ` : ''}
+              <input id="player-estimate-input" type="number" inputmode="decimal" placeholder="Jouw schatting${q.unit ? ` (${escapeHtml(q.unit)})` : ''}..." class="w-full px-4 py-4 rounded-2xl bg-[#071914] border-2 border-[#f5c542]/60 text-[#fdf8ee] font-black text-2xl text-center focus:outline-none focus:border-[#f5c542]" />
+              <button onclick="playerSubmitEstimate()" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-[#f5c542] to-amber-400 text-slate-950 font-extrabold text-lg shadow-lg">
+                🎯 Verstuur Schatting
+              </button>
+            </div>
+          `;
+        } else if (q.type === 'order') {
+          const choices = q.orderChoices || [];
+          inputHtml = `
+            <div class="space-y-3.5 ${hasGluhwein ? 'gluhwein-wobble' : ''}">
+              ${q.clearHint ? `
+                <div class="p-3 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-xs font-bold text-emerald-100">
+                  🧹 Sneeuwschuiver-hint: ${escapeHtml(q.clearHint)}
+                </div>
+              ` : ''}
+              <div class="grid grid-cols-1 gap-2.5">
+                ${choices.map(item => {
+                  const pos = orderSelection.indexOf(item);
+                  const chosen = pos >= 0;
+                  return `
+                    <button onclick="playerPickOrder('${escapeHtml(item)}')" ${chosen ? 'disabled' : ''} class="btn-press w-full p-3.5 rounded-2xl border-2 text-left flex items-center justify-between gap-3 ${chosen ? 'bg-emerald-900/60 border-emerald-400 text-emerald-100' : 'bg-[#071914] border-[#f5c542]/50 text-[#fdf8ee]'}">
+                      <span class="font-bold text-base">${escapeHtml(item)}</span>
+                      <span class="w-8 h-8 rounded-xl ${chosen ? 'bg-[#f5c542] text-slate-950' : 'bg-emerald-950 text-emerald-400'} font-black text-sm flex items-center justify-center shrink-0">
+                        ${chosen ? pos + 1 : '+'}
+                      </span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="playerResetOrder()" class="btn-press py-3.5 rounded-2xl bg-emerald-950 border border-emerald-700 text-[#fdf8ee] font-bold">
+                  ↺ Herstel
+                </button>
+                <button onclick="playerSubmitOrder()" ${orderSelection.length !== choices.length ? 'disabled' : ''} class="btn-press py-3.5 rounded-2xl font-extrabold ${orderSelection.length === choices.length ? 'bg-[#f5c542] text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                  Verstuur (${orderSelection.length}/${choices.length})
+                </button>
+              </div>
+            </div>
+          `;
+        } else if (q.type === 'slimste') {
+          const found = q.matchedKeywords || [];
+          inputHtml = `
+            <div class="space-y-3.5 ${hasGluhwein ? 'gluhwein-wobble' : ''}">
+              ${Array.isArray(q.clues) && q.clues.length ? `
+                <div class="bg-[#071914]/90 rounded-2xl p-3 text-left space-y-1 text-xs text-[#fdf8ee]/90 border border-[#f5c542]/40">
+                  ${q.clues.map(c => `<p>• ${escapeHtml(c)}</p>`).join('')}
+                </div>
+              ` : ''}
+              ${q.clearHint ? `
+                <div class="p-3 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-xs font-bold text-emerald-100">
+                  🧹 Sneeuwschuiver-hint: ${escapeHtml(q.clearHint)}
+                </div>
+              ` : ''}
+              <div class="flex gap-2">
+                <input id="player-slimste-input" type="text" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();playerSubmitSlimsteEntry();}" placeholder="Typ trefwoord..." class="flex-1 min-w-0 px-3.5 py-3.5 rounded-2xl bg-[#071914] border-2 border-[#f5c542]/60 text-[#fdf8ee] font-bold text-base focus:outline-none focus:border-[#f5c542]" />
+                <button onclick="playerSubmitSlimsteEntry()" class="btn-press px-4 py-3.5 rounded-2xl bg-[#f5c542] text-slate-950 font-extrabold text-sm shrink-0">
+                  Voeg toe
+                </button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${found.length === 0 ? '<span class="text-xs text-[#fdf8ee]/65">Nog geen trefwoord geraakt</span>' : found.map(lbl => `
+                  <span class="px-2.5 py-1 rounded-full bg-emerald-800 text-emerald-100 text-xs font-bold">✅ ${escapeHtml(lbl)}</span>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } else if (q.type === '24game') {
+          const nums = q.numbers || [];
+          const evalRes = evaluate24Tokens(g24Tokens, nums.length);
+          inputHtml = `
+            <div class="space-y-3.5 ${hasGluhwein ? 'gluhwein-wobble' : ''}">
+              ${q.clearHint ? `
+                <div class="p-3 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-xs font-bold text-emerald-100">
+                  🧹 Sneeuwschuiver-hint: ${escapeHtml(q.clearHint)}
                 </div>
               ` : ''}
               <input id="player-open-input" type="text" autocomplete="off" placeholder="Typ je antwoord..." class="w-full px-4 py-4 rounded-2xl bg-[#071914] border-2 border-[#f5c542]/60 text-[#fdf8ee] font-bold text-xl text-center focus:outline-none focus:border-[#f5c542]" />
@@ -2347,11 +3107,8 @@
                   <button onclick="g24AddOp('${op}')" class="btn-press py-3 rounded-xl bg-emerald-900 hover:bg-emerald-800 border border-emerald-600 text-white font-black text-xl">${op}</button>
                 `).join('')}
                 <button onclick="g24Backspace()" class="btn-press py-3 rounded-xl bg-amber-800/90 border border-amber-500 text-white font-bold text-base">⌫</button>
-                <button onclick="g24Clear()" class="btn-press py-3 rounded-xl bg-[#c92a2a]/90 border border-red-400 text-white font-bold text-base">Wis</button>
-              </div>
-
-              <button onclick="playerSubmit24()" ${!evalRes.valid || gluhweinSending ? 'disabled' : ''} class="btn-press w-full py-4 rounded-2xl font-extrabold text-lg shadow-lg ${evalRes.valid ? 'bg-gradient-to-r from-emerald-500 to-green-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
-                ${gluhweinSending ? '🍷 Glühwein-vertraging...' : (evalRes.valid ? '🎉 Verstuur 24!' : 'Maak eerst precies 24')}
+              <button onclick="playerSubmit24()" ${!evalRes.valid ? 'disabled' : ''} class="btn-press w-full py-4 rounded-2xl font-extrabold text-lg shadow-lg ${evalRes.valid ? 'bg-gradient-to-r from-emerald-500 to-green-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                ${evalRes.valid ? '🎉 Verstuur 24!' : 'Maak eerst precies 24'}
               </button>
             </div>
           `;
@@ -2361,19 +3118,22 @@
           ${header}
           ${renderPlayerInventoryBar(st)}
           <div class="w-full max-w-md mx-auto glass-card rounded-3xl p-5 space-y-4 relative overflow-hidden">
-            ${blizzardScratchesLeft > 0 ? `
-              <button onclick="scratchBlizzard()" class="absolute inset-0 z-20 bg-sky-100/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-slate-950 text-center space-y-3">
+            ${showBlizzard ? `
+              <button onclick="scratchBlizzard()" class="snow-overlay absolute inset-0 z-20 bg-sky-100/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-slate-950 text-center space-y-3">
                 <div class="text-6xl">❄️🧊❄️</div>
                 <p class="text-2xl font-black">Sneeuwstorm${st.effects.sourceName ? ` van ${escapeHtml(st.effects.sourceName)}` : ''}!</p>
-                <p class="text-sm font-bold">Tik nog ${blizzardScratchesLeft}× om het ijs weg te krabben</p>
+                <p class="text-sm font-bold">Tik/veeg nog ${blizzardScratchesLeft}× om de knoppen vrij te maken</p>
               </button>
             ` : ''}
 
-            <div class="flex items-center justify-between">
-              <span class="px-3 py-1 rounded-full bg-[#c92a2a] text-[#f5c542] font-bold text-xs uppercase">${escapeHtml(q.category)}</span>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="px-3 py-1 rounded-full bg-[#c92a2a] text-[#f5c542] font-bold text-xs uppercase">${escapeHtml(q.category)}</span>
+                ${st.is369 ? `<span class="px-2.5 py-1 rounded-full bg-[#f5c542] text-slate-950 font-black text-[11px]">3-6-9 BONUS</span>` : ''}
+              </div>
               <span class="text-xs text-[#fdf8ee]/80 font-semibold">Vraag ${st.questionIndex + 1}/${st.totalQuestions}</span>
             </div>
-            ${hasGluhwein ? `<p class="text-xs font-extrabold text-amber-300">🍷 Glühwein-wiebel actief!</p>` : ''}
+            ${hasGluhwein ? `<p class="text-xs font-extrabold text-amber-300">🍷 Glühwein-roes actief!</p>` : ''}
             <h3 class="text-base sm:text-lg font-bold text-[#fdf8ee] leading-snug">${escapeHtml(q.question)}</h3>
             ${inputHtml}
           </div>
@@ -2467,8 +3227,64 @@
     function resetDefaultQuestions() {
       questions = DEFAULT_QUESTIONS.map(normalizeQuestion);
       saveQuestionsToStorage();
-      showToast('Standaard 12 vragen hersteld!', 'info');
+      showToast('Standaard 16 vragen hersteld!', 'info');
       renderEditorBody(false);
+    }
+
+    function addTemplateQuestion(kind) {
+      const templates = {
+        ad_week: {
+          type: 'mc',
+          category: 'AD Weekquiz · Koppen-check',
+          timeLimit: 35,
+          question: 'Nieuws-check van deze week: welke bewering uit de krantenkop klopt wél?',
+          options: ['Bewering A', 'Bewering B', 'Bewering C', 'Bewering D'],
+          correctIndex: 0,
+          hint: 'Let op getallen, plaatsnamen en datums.',
+          explanation: 'Vul hier kort de echte toelichting in.'
+        },
+        ad_month: {
+          type: 'estimate',
+          category: 'AD Maandquiz · Schatter',
+          timeLimit: 35,
+          question: 'Hoeveel ... telde deze maand?',
+          correctNumber: 1000,
+          unit: '',
+          hint: 'Vergelijk met een bekend referentiegetal.',
+          explanation: 'Vul hier de bron of rekensom in.'
+        },
+        ad_year: {
+          type: 'order',
+          category: 'AD Jaarquiz · Volgorde',
+          timeLimit: 45,
+          question: 'Zet deze vier gebeurtenissen van dit jaar op volgorde (vroeg → laat):',
+          orderItems: ['Gebeurtenis 1 (winter)', 'Gebeurtenis 2 (lente)', 'Gebeurtenis 3 (zomer)', 'Gebeurtenis 4 (najaar)'],
+          hint: 'Koppel elke gebeurtenis eerst aan een maand.',
+          explanation: 'Vul hier de maanden erbij in.'
+        },
+        slimste_open: {
+          type: 'slimste',
+          slimsteMode: 'Open Deur',
+          category: 'Slimste Mens · Open Deur',
+          timeLimit: 45,
+          question: 'Wat weet je over: [onderwerp van deze week]?',
+          keywords: [
+            { label: 'Trefwoord 1', aliases: ['trefwoord 1'] },
+            { label: 'Trefwoord 2', aliases: ['trefwoord 2'] },
+            { label: 'Trefwoord 3', aliases: ['trefwoord 3'] },
+            { label: 'Trefwoord 4', aliases: ['trefwoord 4'] }
+          ],
+          hint: 'Denk aan namen, plaatsen en het gevolg.',
+          explanation: 'Pas de trefwoorden en synoniemen naar wens aan.'
+        }
+      };
+      const tpl = templates[kind];
+      if (!tpl) return;
+      questions.push(normalizeQuestion({ id: 'q_' + Date.now(), ...tpl }, questions.length));
+      saveQuestionsToStorage();
+      editingIndex = questions.length - 1;
+      showToast('Sjabloon toegevoegd — pas direct aan!', 'success');
+      renderEditorBody(true);
     }
 
     function deleteQuestion(idx) {
@@ -2487,6 +3303,9 @@
       document.getElementById('qf-mc-fields').classList.toggle('hidden', t !== 'mc');
       document.getElementById('qf-open-field').classList.toggle('hidden', t !== 'open');
       document.getElementById('qf-24-field').classList.toggle('hidden', t !== '24game');
+      document.getElementById('qf-estimate-field').classList.toggle('hidden', t !== 'estimate');
+      document.getElementById('qf-order-field').classList.toggle('hidden', t !== 'order');
+      document.getElementById('qf-slimste-field').classList.toggle('hidden', t !== 'slimste');
     }
 
     function saveQuestionForm() {
@@ -2495,6 +3314,7 @@
       const roundTag = document.getElementById('qf-round-tag').value.trim();
       const timeLimit = parseInt(document.getElementById('qf-time').value, 10) || 40;
       const question = document.getElementById('qf-question').value.trim();
+      const hint = document.getElementById('qf-hint').value.trim();
       const explanation = document.getElementById('qf-exp').value.trim();
 
       if (!question) {
@@ -2502,7 +3322,7 @@
         return;
       }
 
-      const raw = { id: 'q_' + Date.now(), type, category, roundTag, timeLimit, question, explanation };
+      const raw = { id: 'q_' + Date.now(), type, category, roundTag, timeLimit, question, hint, explanation };
       if (type === 'mc') {
         raw.options = [
           document.getElementById('qf-opt0').value.trim() || 'Optie A',
@@ -2523,6 +3343,18 @@
         const nums = document.getElementById('qf-nums').value.split(',').map(n => parseInt(n.trim(), 10)).filter(n => !isNaN(n));
         raw.numbers = nums.length === 4 ? nums : [2, 3, 4, 6];
         raw.hint24 = document.getElementById('qf-24-hint').value.trim();
+      } else if (type === 'estimate') {
+        raw.correctNumber = Number(document.getElementById('qf-est-num').value) || 0;
+        raw.unit = document.getElementById('qf-est-unit').value.trim();
+      } else if (type === 'order') {
+        raw.orderItems = document.getElementById('qf-order-items').value.split('\n').map(s => s.trim()).filter(Boolean);
+      } else if (type === 'slimste') {
+        raw.slimsteMode = document.getElementById('qf-slimste-mode').value.trim() || 'Open Deur';
+        raw.keywords = document.getElementById('qf-slimste-kws').value
+          .split('\n')
+          .map(line => line.split(',').map(s => s.trim()).filter(Boolean))
+          .filter(parts => parts.length > 0)
+          .map(parts => ({ label: parts[0], aliases: parts }));
       }
 
       const cleanQ = normalizeQuestion(raw, questions.length);
@@ -2540,9 +3372,11 @@
       if (showForm) {
         const q = editingIndex >= 0 ? questions[editingIndex] : {
           type: 'open', category: 'Open Vuur', roundTag: 'Tussenronde: Open Vuur', timeLimit: 40,
-          question: '', explanation: '', options: ['', '', '', ''], correctIndex: 0, clues: [],
-          correctAnswer: '', acceptedAnswers: [], numbers: [2, 3, 4, 6], hint24: ''
+          question: '', hint: '', explanation: '', options: ['', '', '', ''], correctIndex: 0, clues: [],
+          correctAnswer: '', acceptedAnswers: [], numbers: [2, 3, 4, 6], hint24: '',
+          correctNumber: 100, unit: '', orderItems: ['1', '2', '3', '4'], slimsteMode: 'Open Deur', keywords: []
         };
+        const kwText = (q.keywords || []).map(k => [k.label, ...(k.aliases || []).filter(a => a.toLowerCase() !== k.label.toLowerCase())].join(', ')).join('\n');
         body.innerHTML = `
           <div class="space-y-4 bg-[#071914]/90 p-5 rounded-2xl border border-[#f5c542]/40">
             <h3 class="text-lg font-bold text-[#f5c542]">${editingIndex >= 0 ? 'Vraag Bewerken' : 'Nieuwe Vraag Toevoegen'}</h3>
@@ -2552,7 +3386,10 @@
                 <select id="qf-type" onchange="onFormTypeChange()" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white">
                   <option value="mc" ${q.type === 'mc' ? 'selected' : ''}>mc (meerkeuze / Moordoku)</option>
                   <option value="24game" ${q.type === '24game' ? 'selected' : ''}>24game</option>
-                  <option value="open" ${q.type === 'open' ? 'selected' : ''}>open (Tussenronde)</option>
+                  <option value="open" ${q.type === 'open' ? 'selected' : ''}>open (Open Vuur)</option>
+                  <option value="estimate" ${q.type === 'estimate' ? 'selected' : ''}>estimate (AD schatter)</option>
+                  <option value="order" ${q.type === 'order' ? 'selected' : ''}>order (AD volgorde)</option>
+                  <option value="slimste" ${q.type === 'slimste' ? 'selected' : ''}>slimste (Slimste Mens)</option>
                 </select>
               </div>
               <div>
@@ -2601,11 +3438,11 @@
             <div id="qf-open-field" class="${q.type === 'open' ? '' : 'hidden'} space-y-2.5">
               <div>
                 <label class="text-xs text-emerald-300 font-bold">Hoofdantwoord</label>
-                <input id="qf-open-ans" value="${escapeHtml(q.correctAnswer || '')}" placeholder="bijv. 3" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
+                <input id="qf-open-ans" value="${escapeHtml(q.correctAnswer || '')}" placeholder="bijv. dag 8" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
               </div>
               <div>
                 <label class="text-xs text-emerald-300 font-bold">Extra geaccepteerde antwoorden (kommagescheiden)</label>
-                <input id="qf-open-accepted" value="${escapeHtml((q.acceptedAnswers || []).join(', '))}" placeholder="bijv. 3, drie, 3 sokken" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
+                <input id="qf-open-accepted" value="${escapeHtml((q.acceptedAnswers || []).join(', '))}" placeholder="bijv. 8, dag 8, acht" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
               </div>
             </div>
 
@@ -2615,9 +3452,41 @@
                 <input id="qf-nums" value="${(q.numbers || [2, 3, 4, 6]).join(', ')}" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
               </div>
               <div>
-                <label class="text-xs text-emerald-300 font-bold">Sneeuwruimer deelstap-hint</label>
+                <label class="text-xs text-emerald-300 font-bold">Sneeuwschuiver deelstap-hint</label>
                 <input id="qf-24-hint" value="${escapeHtml(q.hint24 || '')}" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
               </div>
+            </div>
+
+            <div id="qf-estimate-field" class="${q.type === 'estimate' ? '' : 'hidden'} grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs text-emerald-300 font-bold">Juiste getal</label>
+                <input id="qf-est-num" type="number" value="${q.correctNumber ?? 100}" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
+              </div>
+              <div>
+                <label class="text-xs text-emerald-300 font-bold">Eenheid (optioneel)</label>
+                <input id="qf-est-unit" value="${escapeHtml(q.unit || '')}" placeholder="bijv. seconden" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
+              </div>
+            </div>
+
+            <div id="qf-order-field" class="${q.type === 'order' ? '' : 'hidden'}">
+              <label class="text-xs text-emerald-300 font-bold">4 items in juiste volgorde (1 per regel)</label>
+              <textarea id="qf-order-items" rows="4" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white">${escapeHtml((q.orderItems || []).join('\n'))}</textarea>
+            </div>
+
+            <div id="qf-slimste-field" class="${q.type === 'slimste' ? '' : 'hidden'} space-y-2.5">
+              <div>
+                <label class="text-xs text-emerald-300 font-bold">Subronde (Open Deur / Puzzel)</label>
+                <input id="qf-slimste-mode" value="${escapeHtml(q.slimsteMode || 'Open Deur')}" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
+              </div>
+              <div>
+                <label class="text-xs text-emerald-300 font-bold">Trefwoorden (1 per regel; synoniemen kommagescheiden)</label>
+                <textarea id="qf-slimste-kws" rows="4" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white">${escapeHtml(kwText)}</textarea>
+              </div>
+            </div>
+
+            <div>
+              <label class="text-xs text-emerald-300 font-bold">Sneeuwschuiver-hint</label>
+              <input id="qf-hint" value="${escapeHtml(q.hint || '')}" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
             </div>
 
             <div>
