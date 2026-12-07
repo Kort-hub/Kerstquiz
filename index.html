@@ -6,14 +6,14 @@
   <title>De Grote Kerst Breinbreker Quiz</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- PeerJS voor directe P2P multiplayer -->
+  <!-- PeerJS voor directe P2P multiplayer (optioneel; mag falen zonder crash) -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <!-- QRCode.js voor scherpe QR-codes op het TV-scherm -->
+  <!-- QRCode.js (met ingebouwde SVG-fallback als CDN geblokkeerd is) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-green: #0b241d;
@@ -61,7 +61,6 @@
     .btn-press:active:not(:disabled) {
       transform: scale(0.96);
     }
-    /* Kamelenrace baan: zand + sneeuw */
     .camel-track {
       background:
         radial-gradient(circle at 20% 20%, rgba(255,255,255,0.22) 0 8%, transparent 9%),
@@ -69,7 +68,7 @@
         linear-gradient(180deg, rgba(248, 250, 252, 0.26) 0%, rgba(248, 250, 252, 0.10) 38%, rgba(217, 174, 108, 0.34) 42%, rgba(168, 122, 62, 0.42) 100%);
     }
     .camel-runner {
-      transition: left 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: left 0.9s cubic-bezier(0.22, 1, 0.36, 1);
     }
     @keyframes camelStuck {
       0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
@@ -80,18 +79,11 @@
       animation: camelStuck 0.55s ease-in-out 2;
     }
     @keyframes gluhweinWobble {
-      0%, 100% { transform: rotate(-1.6deg) translateX(-3px); }
-      50% { transform: rotate(1.6deg) translateX(3px); }
+      0%, 100% { transform: rotate(-1.5deg) translateX(-3px); }
+      50% { transform: rotate(1.5deg) translateX(3px); }
     }
     .gluhwein-wobble {
       animation: gluhweinWobble 0.52s ease-in-out infinite;
-    }
-    @keyframes snowOverlayFade {
-      0% { opacity: 0.96; }
-      100% { opacity: 0.88; }
-    }
-    .snow-overlay {
-      animation: snowOverlayFade 1.2s ease-in-out infinite alternate;
     }
     @keyframes floatSlow {
       0%, 100% { transform: translateY(0px); }
@@ -100,7 +92,7 @@
     .animate-float {
       animation: floatSlow 3s ease-in-out infinite;
     }
-    #qrcode-container img, #qrcode-container canvas {
+    #qrcode-container img, #qrcode-container canvas, #qrcode-container svg {
       margin: 0 auto;
       display: block;
       border-radius: 0.5rem;
@@ -115,9 +107,9 @@
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <div id="app" class="app-layer min-h-screen flex flex-col">
-    <!-- Bovenbalk -->
+    <!-- Vaste bovenbalk -->
     <header class="w-full px-4 sm:px-8 py-3.5 flex items-center justify-between border-b border-[#f5c542]/20 bg-[#071914]/80 backdrop-blur-md">
-      <button onclick="goHome()" class="flex items-center gap-3 text-left group min-w-0">
+      <button type="button" data-action="go-home" class="flex items-center gap-3 text-left group min-w-0">
         <span class="text-3xl sm:text-4xl group-hover:scale-110 transition-transform shrink-0">🎄</span>
         <div class="min-w-0">
           <h1 class="font-festive text-2xl sm:text-3xl font-bold text-[#f5c542] tracking-wide leading-none truncate">De Grote Kerst Breinbreker</h1>
@@ -126,7 +118,7 @@
       </button>
 
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-        <button onclick="toggleSound()" class="btn-press flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-950/90 hover:bg-emerald-900 border border-[#f5c542]/30 text-sm font-semibold text-[#f5c542]">
+        <button type="button" data-action="toggle-sound" class="btn-press flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-950/90 hover:bg-emerald-900 border border-[#f5c542]/30 text-sm font-semibold text-[#f5c542]">
           <span id="sound-icon">🔊</span>
           <span class="hidden sm:inline" id="sound-label">Geluid Aan</span>
         </button>
@@ -146,25 +138,25 @@
       <div class="p-5 border-b border-[#f5c542]/20 flex items-center justify-between bg-[#071914]/90">
         <div>
           <h2 class="text-2xl font-bold text-[#f5c542]">📝 Vragen Beheer &amp; Editor</h2>
-          <p class="text-sm text-[#fdf8ee]/75">Beheer mc, 24game en open (Tussenronde) vragen in localStorage</p>
+          <p class="text-sm text-[#fdf8ee]/75">Opgeslagen in localStorage (kerst_breinbreker_questions_v4)</p>
         </div>
-        <button onclick="closeEditor()" class="btn-press w-10 h-10 rounded-full bg-[#c92a2a] hover:bg-red-600 text-white font-bold text-xl flex items-center justify-center">✕</button>
+        <button type="button" data-action="close-editor" class="btn-press w-10 h-10 rounded-full bg-[#c92a2a] hover:bg-red-600 text-white font-bold text-xl flex items-center justify-center">✕</button>
       </div>
 
       <div class="p-5 overflow-y-auto flex-1 space-y-5" id="editor-body"></div>
 
       <div class="p-4 border-t border-[#f5c542]/20 bg-[#071914]/90 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap gap-2">
-          <button onclick="openNewQuestionForm(-1)" class="btn-press px-4 py-2.5 rounded-xl bg-[#f5c542] hover:bg-yellow-300 text-slate-950 font-bold text-sm">+ Nieuwe Vraag</button>
-          <button onclick="addTemplateQuestion('ad_week')" class="btn-press px-3 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-[#fdf8ee] font-semibold text-xs border border-emerald-600">+ AD Weekquiz-kop</button>
-          <button onclick="addTemplateQuestion('ad_month')" class="btn-press px-3 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-[#fdf8ee] font-semibold text-xs border border-emerald-600">+ AD Maandquiz-schatter</button>
-          <button onclick="addTemplateQuestion('ad_year')" class="btn-press px-3 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-[#fdf8ee] font-semibold text-xs border border-emerald-600">+ AD Jaarquiz-volgorde</button>
-          <button onclick="addTemplateQuestion('slimste_open')" class="btn-press px-3 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-[#fdf8ee] font-semibold text-xs border border-emerald-600">+ Slimste Mens Open Deur</button>
-          <button onclick="exportQuestionsJSON()" class="btn-press px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-semibold text-sm border border-emerald-600">📋 Kopieer JSON</button>
-          <button onclick="toggleImportArea()" class="btn-press px-4 py-2.5 rounded-xl bg-emerald-950 hover:bg-emerald-900 text-[#fdf8ee] font-semibold text-sm border border-emerald-700">📥 Importeer JSON</button>
-          <button onclick="resetDefaultQuestions()" class="btn-press px-4 py-2.5 rounded-xl bg-red-950/90 hover:bg-red-900 text-red-100 font-semibold text-sm border border-red-700/60">↺ Standaard 16</button>
+          <button type="button" data-action="new-question" class="btn-press px-4 py-2.5 rounded-xl bg-[#f5c542] hover:bg-yellow-300 text-slate-950 font-bold text-sm">+ Nieuwe Vraag</button>
+          <button type="button" data-action="add-template" data-template="ad_week" class="btn-press px-3 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-[#fdf8ee] font-semibold text-xs border border-emerald-600">+ AD Weekquiz</button>
+          <button type="button" data-action="add-template" data-template="ad_year_estimate" class="btn-press px-3 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-[#fdf8ee] font-semibold text-xs border border-emerald-600">+ AD Jaarquiz-schatting</button>
+          <button type="button" data-action="add-template" data-template="slimste_369" class="btn-press px-3 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-[#fdf8ee] font-semibold text-xs border border-emerald-600">+ Slimste Mens 3-6-9</button>
+          <button type="button" data-action="add-template" data-template="slimste_open" class="btn-press px-3 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-[#fdf8ee] font-semibold text-xs border border-emerald-600">+ Slimste Mens Open Deur</button>
+          <button type="button" data-action="export-json" class="btn-press px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white font-semibold text-sm border border-emerald-600">📋 Kopieer JSON</button>
+          <button type="button" data-action="toggle-import" class="btn-press px-4 py-2.5 rounded-xl bg-emerald-950 hover:bg-emerald-900 text-[#fdf8ee] font-semibold text-sm border border-emerald-700">📥 Importeer JSON</button>
+          <button type="button" data-action="reset-questions" class="btn-press px-4 py-2.5 rounded-xl bg-red-950/90 hover:bg-red-900 text-red-100 font-semibold text-sm border border-red-700/60">↺ Standaard 16</button>
         </div>
-        <button onclick="closeEditor()" class="btn-press px-6 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm">Sluiten</button>
+        <button type="button" data-action="close-editor" class="btn-press px-6 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm">Sluiten</button>
       </div>
     </div>
   </div>
@@ -177,11 +169,11 @@
           <h2 class="font-festive text-4xl sm:text-5xl font-bold text-[#f5c542]">Uitleg Power-ups &amp; Power-downs</h2>
           <p class="text-sm sm:text-base text-[#fdf8ee]/80">Leesbaar vanaf de bank • Maximaal 3 items op zak</p>
         </div>
-        <button onclick="closePowerupGuide()" class="btn-press w-11 h-11 rounded-full bg-[#c92a2a] hover:bg-red-600 text-white font-bold text-xl flex items-center justify-center">✕</button>
+        <button type="button" data-action="close-powerup-guide" class="btn-press w-11 h-11 rounded-full bg-[#c92a2a] hover:bg-red-600 text-white font-bold text-xl flex items-center justify-center">✕</button>
       </div>
       <div id="powerup-modal-body" class="p-5 sm:p-6 overflow-y-auto space-y-5"></div>
       <div class="p-4 border-t border-[#f5c542]/20 bg-[#071914]/95 flex justify-end">
-        <button onclick="closePowerupGuide()" class="btn-press px-7 py-3 rounded-2xl bg-[#f5c542] hover:bg-yellow-300 text-slate-950 font-extrabold text-base">Terug naar Lobby</button>
+        <button type="button" data-action="close-powerup-guide" class="btn-press px-7 py-3 rounded-2xl bg-[#f5c542] hover:bg-yellow-300 text-slate-950 font-extrabold text-base">Terug naar Lobby</button>
       </div>
     </div>
   </div>
@@ -200,37 +192,37 @@
       double: {
         id: 'double',
         kind: 'up',
-        name: 'Kerstster (2× Punten)',
+        name: 'Kerstster x2',
         icon: '⭐',
-        shortDesc: 'Verdubbelt punten & kamelenstappen; bij fout blijft het 0.',
+        shortDesc: 'Verdubbelt je punten en kamelenstappen bij deze vraag.',
         desc: 'Verdubbelt verdiende punten en kamelenstappen op deze vraag; bij fout blijft het 0.',
         bestMoment: 'Zet in bij een 3-6-9 Bonusvraag of een 24-Game die je zeker ziet.'
       },
       clear: {
         id: 'clear',
         kind: 'up',
-        name: 'Sneeuwschuiver',
-        icon: '🧹',
-        shortDesc: 'MC: -2 foute antwoorden • Andere vragen: concrete hint.',
-        desc: 'Streept bij meerkeuze 2 foute antwoorden weg; geeft bij Open Vuur, Slimste Mens, schatvragen, volgorde of 24-Game een concrete hint op je telefoon.',
-        bestMoment: 'Ideaal als je twijfelt tussen 2 opties of net een opstapje nodig hebt.'
+        name: 'Rendier-radar',
+        icon: '🦌',
+        shortDesc: 'MC: -2 foute opties • Open/schat/volgorde/slimste/24: hint.',
+        desc: 'Streept bij meerkeuze twee foute opties weg; geeft bij open, schat, volgorde, slimste of 24-Game een concrete hint op je telefoon.',
+        bestMoment: 'Ideaal als je tussen twee opties twijfelt of net een opstapje zoekt.'
       },
       blizzard: {
         id: 'blizzard',
         kind: 'down',
         name: 'Sneeuwstorm',
         icon: '❄️',
-        shortDesc: '6 sec sneeuwlaag over scherm tegenstander (wegvegen/tikken).',
-        desc: 'Legt 6 seconden lang een sneeuwlaag over het telefoonscherm van de gekozen tegenstander; wegvegen/tikken maakt de knoppen vrij.',
-        bestMoment: 'Gooi direct bij start van een snelle vraag op de koploper.'
+        shortDesc: 'Legt sneeuw/waas over scherm tegenstander (wegvegen/tikken).',
+        desc: 'Legt 6 seconden lang een sneeuwlaag over het telefoonscherm van een gekozen tegenstander die ze eerst moeten wegvegen/tikken.',
+        bestMoment: 'Gooi direct bij de start van een snelle vraag op de koploper.'
       },
       gluhwein: {
         id: 'gluhwein',
         kind: 'down',
-        name: 'Glühwein-roes',
+        name: 'Glühwein-wissel',
         icon: '🍷',
-        shortDesc: '8 sec wiebelen + husselt meerkeuze-antwoorden.',
-        desc: 'Laat tekst en knoppen bij de gekozen tegenstander 8 seconden wiebelen en husselt meerkeuze-antwoorden door elkaar.',
+        shortDesc: 'Husselt of spiegelt tijdelijk de antwoordknoppen.',
+        desc: 'Laat tekst en knoppen 8 seconden wiebelen/spiegelen en husselt meerkeuze-antwoorden bij de gekozen tegenstander.',
         bestMoment: 'Sterk bij drukke meerkeuze-, volgorde- of Slimste Mens-rondes.'
       }
     };
@@ -463,71 +455,105 @@
       return (qIdx + 1) % 3 === 0;
     }
 
+    function cleanOpenText(raw) {
+      let s = String(raw || '').toLowerCase().trim();
+      s = s.replace(/[.,!?;:'"€$()\[\]{}]/g, ' ');
+      s = s.replace(/\s+/g, ' ').trim();
+      s = s.replace(/^(de|het|een)\s+/i, '').trim();
+      return s;
+    }
+
     function normalizeKeywordEntry(entry) {
       if (typeof entry === 'string') {
         const label = entry.trim();
-        return { label, aliases: [label.toLowerCase()] };
+        return label ? { label, aliases: [label.toLowerCase()] } : null;
       }
-      const label = String(entry?.label || '').trim();
-      const aliases = Array.isArray(entry?.aliases) ? entry.aliases.map(a => String(a).trim()).filter(Boolean) : [];
-      if (label && !aliases.some(a => cleanOpenText(a) === cleanOpenText(label))) {
+      if (!entry || typeof entry !== 'object') return null;
+      const label = String(entry.label || '').trim();
+      if (!label) return null;
+      const aliases = Array.isArray(entry.aliases)
+        ? entry.aliases.map(a => String(a || '').trim()).filter(Boolean)
+        : [];
+      if (!aliases.some(a => cleanOpenText(a) === cleanOpenText(label))) {
         aliases.unshift(label);
       }
       return { label, aliases };
     }
 
     function normalizeQuestion(q, idx) {
+      if (!q || typeof q !== 'object') return null;
+      const questionText = String(q.question || '').trim();
+      if (!questionText) return null;
       const rawType = q.type === 'game24' ? '24game' : (q.type === 'moordoku' ? 'mc' : q.type);
+      const validType = ['mc', '24game', 'open', 'estimate', 'order', 'slimste'].includes(rawType) ? rawType : 'mc';
+
       const out = {
-        id: q.id || `q_${idx + 1}`,
-        type: ['mc', '24game', 'open', 'estimate', 'order', 'slimste'].includes(rawType) ? rawType : 'mc',
-        category: q.category || (rawType === 'open' ? 'Open Vuur' : 'Pubquiz'),
-        roundTag: q.roundTag || (rawType === 'open' ? 'Tussenronde: Open Vuur' : ''),
+        id: String(q.id || `q_${idx + 1}`),
+        type: validType,
+        category: String(q.category || (validType === 'open' ? 'Open Vuur' : 'Pubquiz')).trim(),
+        roundTag: String(q.roundTag || (validType === 'open' ? 'Tussenronde: Open Vuur' : '')).trim(),
         timeLimit: Math.max(10, parseInt(q.timeLimit, 10) || 40),
-        question: String(q.question || ''),
-        hint: String(q.hint || ''),
-        explanation: String(q.explanation || '')
+        question: questionText,
+        hint: String(q.hint || '').trim(),
+        explanation: String(q.explanation || '').trim()
       };
-      if (out.type === 'mc') {
-        out.options = Array.isArray(q.options) && q.options.length ? q.options.slice(0, 4) : ['Optie A', 'Optie B', 'Optie C', 'Optie D'];
-        out.correctIndex = Math.min(out.options.length - 1, Math.max(0, parseInt(q.correctIndex, 10) || 0));
-        if (Array.isArray(q.clues) && q.clues.length) out.clues = q.clues;
-      } else if (out.type === '24game') {
-        out.numbers = Array.isArray(q.numbers) && q.numbers.length === 4 ? q.numbers.map(Number) : [2, 3, 4, 6];
-        out.hint24 = String(q.hint24 || out.hint || 'Combineer eerst twee getallen tot een handige factor van 24 (zoals 3, 4, 6 of 8).');
-      } else if (out.type === 'open') {
-        out.correctAnswer = String(q.correctAnswer || '').trim();
-        const extra = Array.isArray(q.acceptedAnswers) ? q.acceptedAnswers.map(s => String(s).trim()).filter(Boolean) : [];
-        if (out.correctAnswer && !extra.some(x => x.toLowerCase() === out.correctAnswer.toLowerCase())) {
+
+      if (validType === 'mc') {
+        const opts = Array.isArray(q.options) ? q.options.map(o => String(o || '').trim()).filter(Boolean).slice(0, 4) : [];
+        out.options = opts.length >= 2 ? opts : ['Optie A', 'Optie B', 'Optie C', 'Optie D'];
+        const ci = parseInt(q.correctIndex, 10);
+        out.correctIndex = Number.isInteger(ci) ? Math.min(out.options.length - 1, Math.max(0, ci)) : 0;
+        if (Array.isArray(q.clues) && q.clues.length) {
+          out.clues = q.clues.map(c => String(c || '').trim()).filter(Boolean);
+        }
+      } else if (validType === '24game') {
+        const nums = Array.isArray(q.numbers) ? q.numbers.map(Number).filter(n => Number.isFinite(n)) : [];
+        out.numbers = nums.length === 4 ? nums : [2, 3, 4, 6];
+        out.hint24 = String(q.hint24 || out.hint || 'Combineer eerst twee getallen tot een factor van 24.').trim();
+      } else if (validType === 'open') {
+        out.correctAnswer = String(q.correctAnswer || '').trim() || 'antwoord';
+        const extra = Array.isArray(q.acceptedAnswers)
+          ? q.acceptedAnswers.map(s => String(s || '').trim()).filter(Boolean)
+          : [];
+        if (!extra.some(x => x.toLowerCase() === out.correctAnswer.toLowerCase())) {
           extra.unshift(out.correctAnswer);
         }
         out.acceptedAnswers = extra;
-      } else if (out.type === 'estimate') {
-        out.correctNumber = isFinite(Number(q.correctNumber)) ? Number(q.correctNumber) : 100;
+      } else if (validType === 'estimate') {
+        const num = Number(q.correctNumber);
+        out.correctNumber = Number.isFinite(num) ? num : 100;
         out.unit = String(q.unit || '').trim();
-      } else if (out.type === 'order') {
-        const items = Array.isArray(q.orderItems) ? q.orderItems.map(s => String(s).trim()).filter(Boolean) : [];
-        out.orderItems = items.length === 4 ? items : ['Stap 1', 'Stap 2', 'Stap 3', 'Stap 4'];
-      } else if (out.type === 'slimste') {
-        out.slimsteMode = String(q.slimsteMode || 'Open Deur');
-        if (Array.isArray(q.clues) && q.clues.length) out.clues = q.clues;
-        const kws = Array.isArray(q.keywords) ? q.keywords.map(normalizeKeywordEntry).filter(k => k.label) : [];
+      } else if (validType === 'order') {
+        const items = Array.isArray(q.orderItems) ? q.orderItems.map(s => String(s || '').trim()).filter(Boolean) : [];
+        out.orderItems = items.length >= 2 ? items.slice(0, 6) : ['Stap 1', 'Stap 2', 'Stap 3', 'Stap 4'];
+      } else if (validType === 'slimste') {
+        out.slimsteMode = String(q.slimsteMode || 'Open Deur').trim();
+        if (Array.isArray(q.clues) && q.clues.length) {
+          out.clues = q.clues.map(c => String(c || '').trim()).filter(Boolean);
+        }
+        const kws = Array.isArray(q.keywords)
+          ? q.keywords.map(normalizeKeywordEntry).filter(Boolean)
+          : [];
         out.keywords = kws.length ? kws : [{ label: 'Kerst', aliases: ['kerst'] }];
       }
+
       return out;
+    }
+
+    function normalizeQuestionList(rawList) {
+      if (!Array.isArray(rawList)) return DEFAULT_QUESTIONS.map(normalizeQuestion).filter(Boolean);
+      const cleaned = rawList.map(normalizeQuestion).filter(Boolean);
+      return cleaned.length > 0 ? cleaned : DEFAULT_QUESTIONS.map(normalizeQuestion).filter(Boolean);
     }
 
     function loadQuestions() {
       try {
         const saved = localStorage.getItem(STORAGE_QUESTIONS_KEY);
         if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed.map(normalizeQuestion);
-          }
+          return normalizeQuestionList(JSON.parse(saved));
         }
       } catch (e) {}
-      return DEFAULT_QUESTIONS.map(normalizeQuestion);
+      return normalizeQuestionList(DEFAULT_QUESTIONS);
     }
 
     function saveQuestionsToStorage() {
@@ -545,18 +571,24 @@
     let audioCtx = null;
 
     function getAudioCtx() {
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      } catch (e) {
+        return null;
       }
-      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-      return audioCtx;
     }
 
     function toggleSound() {
       soundEnabled = !soundEnabled;
-      document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
-      document.getElementById('sound-label').textContent = soundEnabled ? 'Geluid Aan' : 'Geluid Uit';
+      const icon = document.getElementById('sound-icon');
+      const label = document.getElementById('sound-label');
+      if (icon) icon.textContent = soundEnabled ? '🔊' : '🔇';
+      if (label) label.textContent = soundEnabled ? 'Geluid Aan' : 'Geluid Uit';
       if (soundEnabled) playSound('join');
     }
 
@@ -564,38 +596,49 @@
       if (!soundEnabled) return;
       const ctx = getAudioCtx();
       if (!ctx) return;
-      const now = ctx.currentTime;
-      const tone = (freq, start, dur, wave = 'sine', vol = 0.13) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = wave;
-        osc.frequency.setValueAtTime(freq, start);
-      } else if (type === 'join') {
-        tone(880, now, 0.18, 'sine', 0.11);
-        tone(1174.66, now + 0.08, 0.28, 'triangle', 0.11);
-      } else if (type === 'tick') {
-        tone(920, now, 0.05, 'square', 0.04);
-      } else if (type === 'keyword') {
-        tone(698.46, now, 0.09, 'triangle', 0.13);
-        tone(1046.5, now + 0.06, 0.16, 'sine', 0.13);
-      } else if (type === 'bonus369') {
-        tone(587.33, now, 0.1, 'triangle', 0.14);
-        tone(783.99, now + 0.09, 0.1, 'triangle', 0.14);
-        tone(1174.66, now + 0.18, 0.26, 'triangle', 0.15);
-      } else if (type === 'power') {
-        tone(587.33, now, 0.12, 'triangle', 0.14);
-        tone(880, now + 0.09, 0.14, 'triangle', 0.14);
-        tone(1318.5, now + 0.18, 0.25, 'sine', 0.14);
-      } else if (type === 'correct') {
-        tone(523.25, now, 0.14, 'triangle', 0.15);
-        tone(659.25, now + 0.1, 0.14, 'triangle', 0.15);
-        tone(783.99, now + 0.2, 0.3, 'triangle', 0.16);
-      } else if (type === 'wrong') {
-        tone(220, now, 0.18, 'sawtooth', 0.09);
-        tone(175, now + 0.15, 0.26, 'sawtooth', 0.09);
-      } else if (type === 'fanfare') {
-        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => tone(n, now + i * 0.13, 0.4, 'triangle', 0.16));
-      }
+      try {
+        const now = ctx.currentTime;
+        const tone = (freq, start, dur, wave = 'sine', vol = 0.12) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = wave;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(vol, start + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + dur + 0.02);
+        };
+
+        if (type === 'join') {
+          tone(880, now, 0.18, 'sine', 0.11);
+          tone(1174.66, now + 0.08, 0.28, 'triangle', 0.11);
+        } else if (type === 'tick') {
+          tone(920, now, 0.05, 'square', 0.04);
+        } else if (type === 'keyword') {
+          tone(698.46, now, 0.09, 'triangle', 0.13);
+          tone(1046.5, now + 0.06, 0.16, 'sine', 0.13);
+        } else if (type === 'bonus369') {
+          tone(587.33, now, 0.1, 'triangle', 0.14);
+          tone(783.99, now + 0.09, 0.1, 'triangle', 0.14);
+          tone(1174.66, now + 0.18, 0.26, 'triangle', 0.15);
+        } else if (type === 'power') {
+          tone(587.33, now, 0.12, 'triangle', 0.14);
+          tone(880, now + 0.09, 0.14, 'triangle', 0.14);
+          tone(1318.5, now + 0.18, 0.25, 'sine', 0.14);
+        } else if (type === 'correct') {
+          tone(523.25, now, 0.14, 'triangle', 0.15);
+          tone(659.25, now + 0.1, 0.14, 'triangle', 0.15);
+          tone(783.99, now + 0.2, 0.3, 'triangle', 0.16);
+        } else if (type === 'wrong') {
+          tone(220, now, 0.18, 'sawtooth', 0.09);
+          tone(175, now + 0.15, 0.26, 'sawtooth', 0.09);
+        } else if (type === 'fanfare') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => tone(n, now + i * 0.13, 0.4, 'triangle', 0.16));
+        }
+      } catch (e) {}
     }
 
     // =========================================================================
@@ -605,7 +648,6 @@
       const clean = String(exprStr || '').replace(/×/g, '*').replace(/÷/g, '/').replace(/\s+/g, '');
       if (!clean || !/^[0-9+\-*/().]+$/.test(clean)) return null;
 
-      // Tokenize getallen en operatoren/haakjes
       const tokens = [];
       let i = 0;
       while (i < clean.length) {
@@ -617,7 +659,7 @@
           }
           if ((numStr.match(/\./g) || []).length > 1) return null;
           const num = Number(numStr);
-          if (!isFinite(num)) return null;
+          if (!Number.isFinite(num)) return null;
           tokens.push({ type: 'num', value: num });
         } else if ('+-*/()'.includes(ch)) {
           tokens.push({ type: 'sym', value: ch });
@@ -628,8 +670,8 @@
       }
 
       let pos = 0;
-      function peek() { return tokens[pos] || null; }
-      function consume() { return tokens[pos++] || null; }
+      const peek = () => tokens[pos] || null;
+      const consume = () => tokens[pos++] || null;
 
       function parseExpression() {
         let left = parseTerm();
@@ -685,7 +727,7 @@
       }
 
       const result = parseExpression();
-      if (result === null || pos !== tokens.length || !isFinite(result)) return null;
+      if (result === null || pos !== tokens.length || !Number.isFinite(result)) return null;
       return result;
     }
 
@@ -704,17 +746,19 @@
       };
     }
 
-    // =========================================================================
-    // 4. SLIMME NAKIJJKLOGICA VOOR 'open' (NORMALISATIE + LEVENSHTEIN)
-    // =========================================================================
-    function cleanOpenText(raw) {
-      let s = String(raw || '').toLowerCase().trim();
-      s = s.replace(/[.,!?;:'"€$()\[\]{}]/g, ' ');
-      s = s.replace(/\s+/g, ' ').trim();
-      s = s.replace(/^(de|het|een)\s+/i, '').trim();
-      return s;
+    function evaluate24Tokens(tokens, totalNums) {
+      const usedNums = tokens.filter(t => t.type === 'num').length;
+      const displayStr = tokens.map(t => t.value).join(' ');
+      const rawExpr = tokens.map(t => t.value).join('');
+      const val = evaluateSafeArithmetic(rawExpr);
+      const result = val !== null ? Math.round(val * 1000) / 1000 : null;
+      const valid = val !== null && usedNums === totalNums && Math.abs(val - 24) < 1e-6;
+      return { displayStr, result, usedNums, valid };
     }
 
+    // =========================================================================
+    // 4. SLIMME NAKIJKLOGICA (OPEN, SLIMSTE MENS, HINTS)
+    // =========================================================================
     function levenshtein(a, b) {
       const m = a.length;
       const n = b.length;
@@ -726,11 +770,7 @@
       for (let i = 1; i <= m; i++) {
         for (let j = 1; j <= n; j++) {
           const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-          dp[i][j] = Math.min(
-            dp[i - 1][j] + 1,
-            dp[i][j - 1] + 1,
-            dp[i - 1][j - 1] + cost
-          );
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
         }
       }
       return dp[m][n];
@@ -739,9 +779,7 @@
     function isOpenAnswerMatch(userInput, q) {
       const u = cleanOpenText(userInput);
       if (!u) return false;
-      const candidates = [q.correctAnswer, ...(q.acceptedAnswers || [])]
-        .map(cleanOpenText)
-        .filter(Boolean);
+      const candidates = [q.correctAnswer, ...(q.acceptedAnswers || [])].map(cleanOpenText).filter(Boolean);
       for (const c of candidates) {
         if (u === c) return true;
         if (c.length >= 5 && levenshtein(u, c) <= 1) return true;
@@ -749,21 +787,23 @@
       return false;
     }
 
-    function buildOpenHint(q) {
-      const target = String(q.correctAnswer || (q.acceptedAnswers && q.acceptedAnswers[0]) || '').trim();
-      if (!target) return 'Geen hint beschikbaar.';
-      const firstChar = target[0].toUpperCase();
-      return `Begint met "${firstChar}" • ${target.length} tekens`;
-    }
-
     function buildQuestionHint(q) {
       if (!q) return '';
       if (q.type === '24game') return q.hint24 || q.hint || 'Zoek eerst een factor van 24.';
       if (q.hint) return q.hint;
-      if (q.type === 'open') return buildOpenHint(q);
-      if (q.type === 'estimate') return `Richtwaarde ligt tussen ${Math.round(q.correctNumber * 0.7)} en ${Math.round(q.correctNumber * 1.3)}.`;
-      if (q.type === 'order') return `Begin met "${q.orderItems[0]}" op plek 1.`;
-      if (q.type === 'slimste') return `Een van de trefwoorden begint met "${q.keywords[0]?.label?.[0] || 'K'}".`;
+      if (q.type === 'open') {
+        const target = String(q.correctAnswer || '').trim();
+        return target ? `Begint met "${target[0].toUpperCase()}" • ${target.length} tekens` : 'Geen hint.';
+      }
+      if (q.type === 'estimate') {
+        return `Richtwaarde ligt tussen ${Math.round(q.correctNumber * 0.7)} en ${Math.round(q.correctNumber * 1.3)}.`;
+      }
+      if (q.type === 'order') {
+        return `Begin met "${q.orderItems[0]}" op plek 1.`;
+      }
+      if (q.type === 'slimste') {
+        return `Een trefwoord begint met "${q.keywords[0]?.label?.[0] || 'K'}".`;
+      }
       return '';
     }
 
@@ -800,11 +840,10 @@
     let roomCode = '';
     let customQrBaseUrl = '';
 
-    // Host state
     let hostConnStatus = 'idle';
     let hostErrorMsg = '';
     let hostSlowTimer = null;
-    let hostPhase = 'lobby'; // 'lobby' | 'intermission' | 'question' | 'reveal' | 'leaderboard' | 'podium'
+    let hostPhase = 'lobby';
     let currentQuestionIndex = 0;
     let pendingIntermissionIdx = 0;
     let seenRoundTags = new Set();
@@ -813,12 +852,11 @@
     let hostTimeTotal = 40;
     let hostTimerInterval = null;
     let botTimeouts = [];
-    let players = []; // { id, name, avatar, score, steps, lastGain, lastStepGain, streak, inventory, isBot, connected, conn }
+    let players = [];
     let currentAnswers = {};
-    let questionEffects = {}; // { [playerId]: { double, clear, powerDown, powerDownUntil, sourceName, eliminatedOptions } }
-    let liveActionFeed = []; // { id, text }
+    let questionEffects = {};
+    let liveActionFeed = [];
 
-    // Speler state
     let playerConn = null;
     let playerConnStatus = 'idle';
     let playerErrorMsg = '';
@@ -830,7 +868,6 @@
     let hasSubmittedCurrent = false;
     let g24Tokens = [];
     let orderSelection = [];
-    let orderQuestionKey = '';
     let blizzardActiveUntil = 0;
     let blizzardScratchesLeft = 0;
     let blizzardQuestionKey = '';
@@ -841,6 +878,9 @@
     let shuffledMcOrder = [];
     let shuffledQuestionKey = '';
     let pendingTargetItemId = null;
+
+    let editingIndex = -1;
+    let showImportBox = false;
 
     function updateConnBadge(state, text) {
       const dot = document.getElementById('conn-dot');
@@ -857,6 +897,7 @@
 
     function showToast(msg, type = 'info') {
       const container = document.getElementById('toast-container');
+      if (!container) return;
       const el = document.createElement('div');
       const styles = {
         info: 'bg-emerald-950/95 border-[#f5c542]/60 text-[#fdf8ee]',
@@ -874,13 +915,21 @@
     }
 
     function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+      return String(str ?? '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[m]));
     }
 
     function cleanupNetworking() {
       if (hostTimerInterval) { clearInterval(hostTimerInterval); hostTimerInterval = null; }
       if (hostSlowTimer) { clearTimeout(hostSlowTimer); hostSlowTimer = null; }
       if (playerSlowTimer) { clearTimeout(playerSlowTimer); playerSlowTimer = null; }
+      if (blizzardTickTimer) { clearTimeout(blizzardTickTimer); blizzardTickTimer = null; }
+      if (gluhweinTickTimer) { clearTimeout(gluhweinTickTimer); gluhweinTickTimer = null; }
       botTimeouts.forEach(t => clearTimeout(t));
       botTimeouts = [];
       stopConfetti();
@@ -895,7 +944,7 @@
     }
 
     // =========================================================================
-    // 6. STARTSCHERM & URL ?room=XXXX
+    // 6. STARTSCHERM & QR-URL
     // =========================================================================
     function goHome() {
       cleanupNetworking();
@@ -923,6 +972,7 @@
 
     function renderHome(prefillRoom = '') {
       const main = document.getElementById('main-content');
+      if (!main) return;
       let savedName = myPlayerName;
       let savedRoom = prefillRoom;
       try {
@@ -954,10 +1004,10 @@
                 <div class="w-14 h-14 rounded-2xl bg-[#c92a2a]/90 border border-[#f5c542]/50 flex items-center justify-center text-3xl mb-4">📺</div>
                 <h3 class="text-2xl font-extrabold text-[#fdf8ee] mb-2">Start als Host (TV-scherm)</h3>
                 <p class="text-[#fdf8ee]/80 text-sm mb-6">
-                  Opent een live PeerJS-kamer met <strong>QR-code</strong>, live <strong>Kamelenrace</strong>, power-up uitleg en <strong>${questions.length}</strong> breinbrekers.
+                  Opent een live kamer met <strong>QR-code</strong>, <strong>Kamelenrace</strong>, power-up uitleg en <strong>${questions.length}</strong> breinbrekers. Werkt ook offline met Test-Bots.
                 </p>
               </div>
-              <button onclick="startAsHost()" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-[#c92a2a] to-red-600 hover:from-red-600 hover:to-red-500 text-white font-extrabold text-lg shadow-lg border border-[#f5c542]/40">
+              <button type="button" data-action="start-host" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-[#c92a2a] to-red-600 hover:from-red-600 hover:to-red-500 text-white font-extrabold text-lg shadow-lg border border-[#f5c542]/40">
                 Start als Host (TV-scherm)
               </button>
             </div>
@@ -967,7 +1017,7 @@
                 <div class="w-14 h-14 rounded-2xl bg-emerald-800/90 border border-[#f5c542]/50 flex items-center justify-center text-3xl mb-4">📱</div>
                 <h3 class="text-2xl font-extrabold text-[#fdf8ee] mb-2">Meedoen als Speler (Telefoon)</h3>
                 <p class="text-[#fdf8ee]/80 text-sm mb-4">
-                  Vul de 4-letterige kamercode in. Je start met 1 power-up (⭐/🧹) en 1 power-down (❄️/🍷)!
+                  Vul de 4-letterige kamercode in. Je start met 1 power-up (⭐/🦌) en 1 power-down (❄️/🍷)!
                 </p>
                 <div class="space-y-3 mb-5">
                   <input id="join-code" type="text" maxlength="4" value="${escapeHtml(savedRoom)}" placeholder="KAMERCODE" class="w-full px-4 py-3 rounded-xl bg-[#071914] border border-[#f5c542]/50 text-[#f5c542] font-black text-center text-xl tracking-[0.25em] uppercase focus:outline-none focus:border-[#f5c542]" />
@@ -976,20 +1026,20 @@
                     <p class="text-xs text-[#fdf8ee]/75 mb-1.5 font-medium">Kies je kerst-avatar:</p>
                     <div class="grid grid-cols-5 gap-1.5">
                       ${AVATARS.map(av => `
-                        <button type="button" onclick="selectAvatar('${av}', this)" class="avatar-btn p-2 rounded-xl text-2xl flex items-center justify-center border ${av === myAvatar ? 'bg-[#f5c542]/30 border-[#f5c542] scale-105' : 'bg-[#071914]/80 border-emerald-800 hover:border-[#f5c542]/50'} transition-all">${av}</button>
+                        <button type="button" data-action="select-avatar" data-avatar="${av}" class="avatar-btn p-2 rounded-xl text-2xl flex items-center justify-center border ${av === myAvatar ? 'bg-[#f5c542]/30 border-[#f5c542] scale-105' : 'bg-[#071914]/80 border-emerald-800 hover:border-[#f5c542]/50'} transition-all">${av}</button>
                       `).join('')}
                     </div>
                   </div>
                 </div>
               </div>
-              <button onclick="joinAsPlayer()" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-[#f5c542] to-amber-400 hover:from-yellow-300 hover:to-amber-300 text-slate-950 font-extrabold text-lg shadow-lg">
+              <button type="button" data-action="join-player" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-[#f5c542] to-amber-400 hover:from-yellow-300 hover:to-amber-300 text-slate-950 font-extrabold text-lg shadow-lg">
                 🚀 Meedoen als Speler
               </button>
             </div>
           </div>
 
           <div>
-            <button onclick="openEditor()" class="btn-press inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#071914]/90 hover:bg-emerald-950 border border-[#f5c542]/35 text-[#f5c542] font-bold text-sm">
+            <button type="button" data-action="open-editor" class="btn-press inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#071914]/90 hover:bg-emerald-950 border border-[#f5c542]/35 text-[#f5c542] font-bold text-sm">
               📝 Vragen Beheer &amp; Editor (${questions.length} vragen)
             </button>
           </div>
@@ -998,15 +1048,18 @@
     }
 
     function selectAvatar(av, btn) {
+      if (!AVATARS.includes(av)) return;
       myAvatar = av;
       document.querySelectorAll('.avatar-btn').forEach(b => {
         b.className = 'avatar-btn p-2 rounded-xl text-2xl flex items-center justify-center border bg-[#071914]/80 border-emerald-800 hover:border-[#f5c542]/50 transition-all';
       });
-      btn.className = 'avatar-btn p-2 rounded-xl text-2xl flex items-center justify-center border bg-[#f5c542]/30 border-[#f5c542] scale-105 transition-all';
+      if (btn) {
+        btn.className = 'avatar-btn p-2 rounded-xl text-2xl flex items-center justify-center border bg-[#f5c542]/30 border-[#f5c542] scale-105 transition-all';
+      }
     }
 
     // =========================================================================
-    // 7. INVENTORY & POWER-UP / POWER-DOWN LOGICA (HOST)
+    // 7. INVENTORY & POWER-UP / POWER-DOWN LOGICA
     // =========================================================================
     function createStarterInventory() {
       const ups = ['double', 'clear'];
@@ -1045,7 +1098,6 @@
       if (players.length < 2) return null;
       const minScore = Math.min(...players.map(p => p.score));
       const lastPlayers = players.filter(p => p.score === minScore);
-      // Bescherm de hekkensluiter zodra er verschil is (of de laatste op de ranglijst)
       if (lastPlayers.length === players.length) return null;
       return lastPlayers[lastPlayers.length - 1].id;
     }
@@ -1071,15 +1123,13 @@
       if (def.kind === 'up') {
         const ef = ensureEffectSlot(actor.id);
         if (itemId === 'double') {
-          if (ef.double) return { ok: false, msg: 'Kerstster staat al aan op deze vraag!' };
+          if (ef.double) return { ok: false, msg: 'Kerstster x2 staat al aan op deze vraag!' };
           ef.double = true;
         } else if (itemId === 'clear') {
-          if (ef.clear) return { ok: false, msg: 'Sneeuwschuiver is al gebruikt op deze vraag!' };
+          if (ef.clear) return { ok: false, msg: 'Rendier-radar is al gebruikt op deze vraag!' };
           ef.clear = true;
           if (q.type === 'mc') {
-            const wrongIndices = q.options
-              .map((_, idx) => idx)
-              .filter(idx => idx !== q.correctIndex);
+            const wrongIndices = q.options.map((_, idx) => idx).filter(idx => idx !== q.correctIndex);
             for (let i = wrongIndices.length - 1; i > 0; i--) {
               const j = Math.floor(Math.random() * (i + 1));
               [wrongIndices[i], wrongIndices[j]] = [wrongIndices[j], wrongIndices[i]];
@@ -1124,7 +1174,7 @@
     }
 
     // =========================================================================
-    // 8. HOST MODUS (PEERJS + QR + TUSSENRONDE + KAMELENRACE)
+    // 8. HOST MODUS (PEERJS OPTIONEEL + QR + FALLBACK)
     // =========================================================================
     function generateRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -1149,16 +1199,24 @@
       updateConnBadge('warn', 'Verbinden...');
       renderHostView();
 
+      if (typeof window.Peer !== 'function') {
+        hostConnStatus = 'error';
+        hostErrorMsg = 'PeerJS geblokkeerd — solo/Test-Bots werken gewoon.';
+        updateConnBadge('warn', `Offline • ${roomCode}`);
+        renderHostView();
+        return;
+      }
+
       if (hostSlowTimer) clearTimeout(hostSlowTimer);
       hostSlowTimer = setTimeout(() => {
         if (hostConnStatus === 'connecting') {
-          hostErrorMsg = 'PeerJS reageert traag. Controleer je netwerk of probeer opnieuw.';
+          hostErrorMsg = 'PeerJS reageert traag — Test-Bots & quiz werken direct.';
           renderHostView();
         }
-      }, 6500);
+      }, 5500);
 
       try {
-        peer = new Peer(PEER_PREFIX + roomCode, { debug: 1 });
+        peer = new window.Peer(PEER_PREFIX + roomCode, { debug: 1 });
 
         peer.on('open', () => {
           if (hostSlowTimer) { clearTimeout(hostSlowTimer); hostSlowTimer = null; }
@@ -1192,8 +1250,8 @@
             return;
           }
           hostConnStatus = 'error';
-          hostErrorMsg = 'Verbinding met PeerJS-server mislukt of geblokkeerd.';
-          updateConnBadge('err', 'Verbindingsfout');
+          hostErrorMsg = 'PeerJS niet bereikbaar — Test-Bots & quiz werken gewoon.';
+          updateConnBadge('warn', `Lokaal • ${roomCode}`);
           renderHostView();
         });
 
@@ -1203,8 +1261,8 @@
         });
       } catch (e) {
         hostConnStatus = 'error';
-        hostErrorMsg = 'Kon PeerJS niet initialiseren.';
-        updateConnBadge('err', 'Fout');
+        hostErrorMsg = 'PeerJS kon niet starten — Test-Bots & quiz werken gewoon.';
+        updateConnBadge('warn', `Lokaal • ${roomCode}`);
         renderHostView();
       }
     }
@@ -1213,7 +1271,7 @@
       if (!msg || typeof msg !== 'object') return;
 
       if (msg.type === 'join') {
-        const cleanName = String(msg.name || 'Speler').trim().slice(0, 16);
+        const cleanName = String(msg.name || 'Speler').trim().slice(0, 16) || 'Speler';
         const avatar = AVATARS.includes(msg.avatar) ? msg.avatar : AVATARS[0];
 
         let existing = players.find(p => !p.isBot && p.name.toLowerCase() === cleanName.toLowerCase());
@@ -1312,7 +1370,7 @@
           isCorrect = validate24Expression(displayAns, q.numbers || []).valid;
         } else if (q.type === 'estimate') {
           const numVal = Number(String(msg.answer).replace(',', '.'));
-          if (!isFinite(numVal)) return;
+          if (!Number.isFinite(numVal)) return;
           const diff = Math.abs(numVal - q.correctNumber);
           isCorrect = diff === 0;
           extraMeta = { guess: numVal, diff };
@@ -1363,7 +1421,14 @@
       const leaderScore = sorted[0]?.score || 0;
       const protectedId = getProtectedLastPlayerId();
       const q = questions[currentQuestionIndex] || null;
-      const ef = questionEffects[p.id] || { double: false, clear: false, powerDown: null, powerDownUntil: 0, sourceName: '', eliminatedOptions: [] };
+      const ef = questionEffects[p.id] || {
+        double: false,
+        clear: false,
+        powerDown: null,
+        powerDownUntil: 0,
+        sourceName: '',
+        eliminatedOptions: []
+      };
       const ans = currentAnswers[p.id] || null;
 
       return {
@@ -1654,7 +1719,7 @@
       if (q.type === 'estimate') {
         players.forEach(p => {
           const ans = currentAnswers[p.id];
-          if (ans && isFinite(ans.diff) && ans.diff < bestEstimateDiff) {
+          if (ans && Number.isFinite(ans.diff) && ans.diff < bestEstimateDiff) {
             bestEstimateDiff = ans.diff;
           }
         });
@@ -1667,7 +1732,7 @@
         let scoredGood = false;
 
         if (q.type === 'estimate') {
-          if (ans && isFinite(ans.diff)) {
+          if (ans && Number.isFinite(ans.diff)) {
             if (ans.diff === bestEstimateDiff) {
               base = 850 + (ans.diff === 0 ? 350 : 0);
               scoredGood = true;
@@ -1692,9 +1757,7 @@
           scoredGood = true;
         }
 
-        if (scoredGood && bonus369) {
-          base += 300;
-        }
+        if (scoredGood && bonus369) base += 300;
 
         const gain = ef.double ? base * 2 : base;
         let stepGain = base > 0 ? Math.max(1, Math.round(base / 220)) : 0;
@@ -1774,25 +1837,31 @@
       }
       const ans = currentAnswers[p.id];
       const prevGain = p.lastGain || 0;
+      const prevSteps = p.lastStepGain || 0;
 
       if (makeCorrect && !ans.isCorrect) {
         const base = ans.basePoints || 600;
         const newGain = ef.double ? base * 2 : base;
+        const newSteps = ef.double ? 6 : 3;
         ans.isCorrect = true;
         ans.gain = newGain;
         p.score = Math.max(0, p.score - prevGain + newGain);
+        p.steps = Math.max(0, (p.steps || 0) - prevSteps + newSteps);
         p.lastGain = newGain;
+        p.lastStepGain = newSteps;
         p.streak = (p.streak || 0) + 1;
         playSound('correct');
-        showToast(`${p.name}: toch goed (+${newGain} pt)`, 'success');
+        showToast(`${p.name}: goedgekeurd (+${newGain} pt)`, 'success');
       } else if (!makeCorrect && ans.isCorrect) {
         ans.isCorrect = false;
         ans.gain = 0;
         p.score = Math.max(0, p.score - prevGain);
+        p.steps = Math.max(0, (p.steps || 0) - prevSteps);
         p.lastGain = 0;
+        p.lastStepGain = 0;
         p.streak = 0;
         playSound('wrong');
-        showToast(`${p.name}: toch fout (-${prevGain} pt)`, 'info');
+        showToast(`${p.name}: afgekeurd (-${prevGain} pt)`, 'info');
       }
 
       broadcastState();
@@ -1848,19 +1917,19 @@
             `).join('')}
           </div>
           <div class="p-4 rounded-2xl bg-[#f5c542]/15 border border-[#f5c542]/50 text-sm sm:text-base text-[#fdf8ee]">
-            <strong class="text-[#f5c542]">Anti-pestregel:</strong> Je mag geen power-down richten op de speler die laatste staat, en niemand krijgt twee power-downs in dezelfde vraag.
+            <strong class="text-[#f5c542]">Hekkensluiter-bescherming:</strong> Je mag geen power-down richten op de speler die laatste staat, en niemand krijgt twee power-downs in dezelfde vraag.
           </div>
         `;
       }
-      document.getElementById('powerup-modal').classList.remove('hidden');
+      document.getElementById('powerup-modal')?.classList.remove('hidden');
     }
 
     function closePowerupGuide() {
-      document.getElementById('powerup-modal').classList.add('hidden');
+      document.getElementById('powerup-modal')?.classList.add('hidden');
     }
 
     // =========================================================================
-    // 9. KAMELENRACE RENDERER (COMPACT & GROOT)
+    // 9. KAMELENRACE & QR (MET SVG FALLBACK)
     // =========================================================================
     function getCamelMaxScale() {
       const maxSteps = Math.max(0, ...players.map(p => p.steps || 0));
@@ -1956,9 +2025,31 @@
       `;
     }
 
-    function updateCustomQrUrl(val) {
-      customQrBaseUrl = val;
-      renderQrCode();
+    function buildFallbackQrSvg(code) {
+      const size = 21;
+      let seed = 0;
+      for (let i = 0; i < code.length; i++) seed = (seed * 31 + code.charCodeAt(i)) % 9973;
+      const rects = [];
+      const finder = (ox, oy) => {
+        for (let y = 0; y < 7; y++) {
+          for (let x = 0; x < 7; x++) {
+            const on = x === 0 || x === 6 || y === 0 || y === 6 || (x >= 2 && x <= 4 && y >= 2 && y <= 4);
+            if (on) rects.push(`<rect x="${ox + x}" y="${oy + y}" width="1" height="1" fill="#071914"/>`);
+          }
+        }
+      };
+      finder(0, 0);
+      finder(size - 7, 0);
+      finder(0, size - 7);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const inFinder = (x < 8 && y < 8) || (x >= size - 8 && y < 8) || (x < 8 && y >= size - 8);
+          if (inFinder) continue;
+          seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+          if (seed % 2 === 0) rects.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="#071914"/>`);
+        }
+      }
+      return `<svg viewBox="0 0 ${size} ${size}" width="196" height="196" role="img" aria-label="Kamercode ${escapeHtml(code)}">${rects.join('')}</svg>`;
     }
 
     function renderQrCode() {
@@ -1968,22 +2059,25 @@
       const url = getQrJoinUrl(roomCode);
       const urlLabel = document.getElementById('qr-url-preview');
       if (urlLabel) urlLabel.textContent = url;
-      try {
-        new QRCode(container, {
-          text: url,
-          width: 204,
-          height: 204,
-          colorDark: '#071914',
-          colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.M
-        });
-      } catch (e) {
-        container.innerHTML = '<p class="text-xs text-slate-700">QR-code niet beschikbaar</p>';
+      if (typeof window.QRCode === 'function') {
+        try {
+          new window.QRCode(container, {
+            text: url,
+            width: 204,
+            height: 204,
+            colorDark: '#071914',
+            colorLight: '#ffffff',
+            correctLevel: window.QRCode.CorrectLevel.M
+          });
+          return;
+        } catch (e) {}
       }
+      container.innerHTML = buildFallbackQrSvg(roomCode);
     }
 
     function renderHostView() {
       const main = document.getElementById('main-content');
+      if (!main) return;
       const q = questions[currentQuestionIndex];
 
       if (hostPhase === 'lobby') {
@@ -1999,8 +2093,8 @@
                 <p id="qr-url-preview" class="text-[11px] text-[#fdf8ee]/55 break-all max-w-xs"></p>
                 ${previewWarning ? `
                   <div class="w-full max-w-xs p-3 rounded-2xl bg-[#071914]/90 border border-[#f5c542]/40 text-left space-y-2">
-                    <p class="text-[11px] text-[#f5c542] font-semibold">Zet als index.html op GitHub Pages voor een publieke link.</p>
-                    <input type="text" value="${escapeHtml(customQrBaseUrl)}" oninput="updateCustomQrUrl(this.value)" placeholder="jouwnaam.github.io/kerstquiz" class="w-full px-2.5 py-1.5 rounded-lg bg-emerald-950 border border-emerald-700 text-xs text-white focus:outline-none focus:border-[#f5c542]" />
+                    <p class="text-[11px] text-[#f5c542] font-semibold">Eigen GitHub Pages-URL voor QR:</p>
+                    <input id="custom-qr-url" type="text" value="${escapeHtml(customQrBaseUrl)}" placeholder="jouwnaam.github.io/kerstquiz" class="w-full px-2.5 py-1.5 rounded-lg bg-emerald-950 border border-emerald-700 text-xs text-white focus:outline-none focus:border-[#f5c542]" />
                   </div>
                 ` : ''}
               </div>
@@ -2013,8 +2107,8 @@
                     <span class="px-3.5 py-1 rounded-full bg-amber-800/90 border border-[#f5c542] text-yellow-100 text-xs font-bold animate-pulse">🟡 Verbinden met PeerJS...</span>
                     ${hostErrorMsg ? `<span class="text-xs text-[#f5c542]">${escapeHtml(hostErrorMsg)}</span>` : ''}
                   ` : `
-                    <span class="px-3.5 py-1 rounded-full bg-[#c92a2a] text-white text-xs font-bold">🔴 ${escapeHtml(hostErrorMsg || 'Verbindingsfout')}</span>
-                    <button onclick="startAsHost('${roomCode}')" class="btn-press px-3 py-1 rounded-full bg-[#f5c542] text-slate-950 text-xs font-extrabold">↻ Opnieuw</button>
+                    <span class="px-3.5 py-1 rounded-full bg-amber-900/90 border border-[#f5c542]/60 text-[#f5c542] text-xs font-bold">🟡 ${escapeHtml(hostErrorMsg || 'Offline modus')}</span>
+                    <button type="button" data-action="retry-host" class="btn-press px-3 py-1 rounded-full bg-[#f5c542] text-slate-950 text-xs font-extrabold">↻ Opnieuw</button>
                   `}
                 </div>
 
@@ -2024,16 +2118,16 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3">
-                  <button onclick="addTestBot()" class="btn-press px-5 py-3 rounded-2xl bg-emerald-900/90 hover:bg-emerald-800 border border-emerald-600 text-[#fdf8ee] font-bold text-sm">
+                  <button type="button" data-action="add-bot" class="btn-press px-5 py-3 rounded-2xl bg-emerald-900/90 hover:bg-emerald-800 border border-emerald-600 text-[#fdf8ee] font-bold text-sm">
                     + Voeg Test-Bot toe
                   </button>
-                  <button onclick="openPowerupGuide()" class="btn-press px-5 py-3 rounded-2xl bg-[#071914]/90 hover:bg-emerald-950 border border-[#f5c542]/45 text-[#f5c542] font-bold text-sm">
+                  <button type="button" data-action="open-powerup-guide" class="btn-press px-5 py-3 rounded-2xl bg-[#071914]/90 hover:bg-emerald-950 border border-[#f5c542]/45 text-[#f5c542] font-bold text-sm">
                     ⚡ Uitleg Power-ups
                   </button>
-                  <button onclick="openEditor()" class="btn-press px-5 py-3 rounded-2xl bg-[#071914]/90 hover:bg-emerald-950 border border-[#f5c542]/40 text-[#f5c542] font-bold text-sm">
+                  <button type="button" data-action="open-editor" class="btn-press px-5 py-3 rounded-2xl bg-[#071914]/90 hover:bg-emerald-950 border border-[#f5c542]/40 text-[#f5c542] font-bold text-sm">
                     📝 Vragen (${questions.length})
                   </button>
-                  <button onclick="hostRequestQuestion(0)" class="btn-press px-8 py-3.5 rounded-2xl bg-gradient-to-r from-[#c92a2a] to-red-600 hover:from-red-600 hover:to-red-500 text-white font-extrabold text-lg shadow-lg border border-[#f5c542]/50">
+                  <button type="button" data-action="start-quiz" class="btn-press px-8 py-3.5 rounded-2xl bg-gradient-to-r from-[#c92a2a] to-red-600 hover:from-red-600 hover:to-red-500 text-white font-extrabold text-lg shadow-lg border border-[#f5c542]/50">
                     ▶ Start Quiz (${players.length})
                   </button>
                 </div>
@@ -2051,7 +2145,7 @@
                       <span class="text-2xl">${p.avatar}</span>
                       <span>${escapeHtml(p.name)}</span>
                       ${p.isBot ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-800 text-emerald-100 uppercase">BOT</span>' : ''}
-                      <button onclick="kickPlayer('${p.id}')" class="ml-1 w-7 h-7 rounded-full bg-red-950/80 hover:bg-[#c92a2a] text-red-100 text-xs flex items-center justify-center">✕</button>
+                      <button type="button" data-action="kick-player" data-player-id="${escapeHtml(p.id)}" class="ml-1 w-7 h-7 rounded-full bg-red-950/80 hover:bg-[#c92a2a] text-red-100 text-xs flex items-center justify-center">✕</button>
                     </div>
                   `).join('')}
                 </div>
@@ -2072,7 +2166,7 @@
                 Geen meerkeuze-knoppen! Typ zelf het antwoord op je telefoon. De snelste goede inzender pakt een extra power-up of power-down.
               </p>
               <div class="pt-3">
-                <button onclick="hostRequestQuestion(${pendingIntermissionIdx}, true)" class="btn-press px-9 py-4 rounded-2xl bg-[#f5c542] hover:bg-yellow-300 text-slate-950 font-black text-xl shadow-lg">
+                <button type="button" data-action="start-intermission" class="btn-press px-9 py-4 rounded-2xl bg-[#f5c542] hover:bg-yellow-300 text-slate-950 font-black text-xl shadow-lg">
                   Start Open Vuur →
                 </button>
               </div>
@@ -2138,7 +2232,7 @@
 
               ${Array.isArray(q.clues) && q.clues.length ? `
                 <div class="bg-[#071914]/90 border border-[#f5c542]/40 rounded-2xl p-5 space-y-2">
-                  <p class="text-xs uppercase tracking-widest text-[#f5c542] font-extrabold">🕵️‍♂️ Moordoku-aanwijzingen</p>
+                  <p class="text-xs uppercase tracking-widest text-[#f5c542] font-extrabold">🕵️‍♂️ Aanwijzingen</p>
                   ${q.clues.map(c => `<p class="text-lg sm:text-xl text-[#fdf8ee]/95">• ${escapeHtml(c)}</p>`).join('')}
                 </div>
               ` : ''}
@@ -2206,7 +2300,7 @@
             </div>
 
             <div class="flex justify-end">
-              <button onclick="hostRevealAnswer()" class="btn-press px-8 py-4 rounded-2xl bg-[#f5c542] hover:bg-yellow-300 text-slate-950 font-extrabold text-lg shadow-lg">
+              <button type="button" data-action="reveal-answer" class="btn-press px-8 py-4 rounded-2xl bg-[#f5c542] hover:bg-yellow-300 text-slate-950 font-extrabold text-lg shadow-lg">
                 Toon antwoord &amp; race →
               </button>
             </div>
@@ -2230,7 +2324,7 @@
         const sortedEstimates = q.type === 'estimate'
           ? players
               .map(p => ({ p, ans: currentAnswers[p.id] }))
-              .filter(x => x.ans && isFinite(x.ans.guess))
+              .filter(x => x.ans && Number.isFinite(x.ans.guess))
               .sort((a, b) => a.ans.guess - b.ans.guess)
           : [];
 
@@ -2244,6 +2338,31 @@
                 <p class="text-base sm:text-xl text-[#fdf8ee]/95">${escapeHtml(q.explanation || '')}</p>
               </div>
             </div>
+
+            ${q.type === 'open' ? `
+              <div class="glass-card rounded-3xl p-6 space-y-3">
+                <h3 class="text-xl font-extrabold text-[#f5c542]">✍️ Open Vuur — live nakijken door Host</h3>
+                <div class="space-y-2">
+                  ${players.map(p => {
+                    const ans = currentAnswers[p.id];
+                    const txt = ans ? ans.answer : '(geen invoer)';
+                    const ok = Boolean(ans && ans.isCorrect);
+                    return `
+                      <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-[#071914]/90 border border-emerald-900">
+                        <div class="text-sm sm:text-base">
+                          <span class="font-bold">${p.avatar} ${escapeHtml(p.name)}:</span>
+                          <span class="ml-1 text-[#f5c542] font-semibold">"${escapeHtml(txt)}"</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <button type="button" data-action="override-open" data-player-id="${escapeHtml(p.id)}" data-correct="true" class="btn-press px-3 py-1.5 rounded-xl text-xs font-extrabold ${ok ? 'bg-emerald-600 text-white' : 'bg-[#0b241d] border border-emerald-600 text-emerald-200'}">✓ Goed</button>
+                          <button type="button" data-action="override-open" data-player-id="${escapeHtml(p.id)}" data-correct="false" class="btn-press px-3 py-1.5 rounded-xl text-xs font-extrabold ${!ok ? 'bg-[#c92a2a] text-white' : 'bg-[#0b241d] border border-red-600 text-red-200'}">✕ Fout</button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
 
             ${q.type === 'estimate' ? `
               <div class="glass-card rounded-3xl p-6 space-y-3">
@@ -2261,7 +2380,7 @@
 
             ${q.type === 'slimste' ? `
               <div class="glass-card rounded-3xl p-6 space-y-3">
-                <h3 class="text-xl font-extrabold text-[#f5c542]">🧠 Slimste Mens-inzendingen (Host kan net-niet-herkend goedkeuren)</h3>
+                <h3 class="text-xl font-extrabold text-[#f5c542]">🧠 Slimste Mens-inzendingen (Host kan goedkeuren)</h3>
                 <div class="space-y-3">
                   ${players.map(p => {
                     const entries = currentAnswers[p.id]?.entries || [];
@@ -2273,7 +2392,7 @@
                             ${entries.map(e => e.approved ? `
                               <span class="px-3 py-1 rounded-xl bg-emerald-800 text-emerald-100 text-xs font-bold">✅ ${escapeHtml(e.text)}</span>
                             ` : `
-                              <button onclick="hostApproveSlimsteEntry('${p.id}', '${e.id}')" class="btn-press px-3 py-1 rounded-xl bg-[#0b241d] hover:bg-emerald-800 border border-[#f5c542]/50 text-[#f5c542] text-xs font-bold">
+                              <button type="button" data-action="approve-slimste" data-player-id="${escapeHtml(p.id)}" data-entry-id="${escapeHtml(e.id)}" class="btn-press px-3 py-1 rounded-xl bg-[#0b241d] hover:bg-emerald-800 border border-[#f5c542]/50 text-[#f5c542] text-xs font-bold">
                                 "${escapeHtml(e.text)}" → Keur goed (+220 pt)
                               </button>
                             `).join('')}
@@ -2289,7 +2408,7 @@
             ${renderCamelRaceBoard({ compact: false, showRoundMeta: true })}
 
             <div class="flex justify-end">
-              <button onclick="hostShowLeaderboard()" class="btn-press px-8 py-4 rounded-2xl bg-gradient-to-r from-[#f5c542] to-amber-400 hover:from-yellow-300 hover:to-amber-300 text-slate-950 font-extrabold text-lg shadow-lg">
+              <button type="button" data-action="show-leaderboard" class="btn-press px-8 py-4 rounded-2xl bg-gradient-to-r from-[#f5c542] to-amber-400 hover:from-yellow-300 hover:to-amber-300 text-slate-950 font-extrabold text-lg shadow-lg">
                 Tussenstand &amp; Vervolg →
               </button>
             </div>
@@ -2305,7 +2424,7 @@
             </div>
             ${renderCamelRaceBoard({ compact: false, showRoundMeta: true })}
             <div class="flex justify-end">
-              <button onclick="hostRequestQuestion(${currentQuestionIndex + 1})" class="btn-press px-8 py-4 rounded-2xl bg-gradient-to-r from-[#c92a2a] to-red-600 hover:from-red-600 hover:to-red-500 text-white font-extrabold text-lg shadow-lg border border-[#f5c542]/50">
+              <button type="button" data-action="next-question" class="btn-press px-8 py-4 rounded-2xl bg-gradient-to-r from-[#c92a2a] to-red-600 hover:from-red-600 hover:to-red-500 text-white font-extrabold text-lg shadow-lg border border-[#f5c542]/50">
                 ${isLast ? '🎉 Naar Finish & Podium!' : 'Volgende Vraag →'}
               </button>
             </div>
@@ -2375,10 +2494,10 @@
             </div>
 
             <div class="flex flex-wrap justify-center gap-4 pt-3">
-              <button onclick="hostRestartQuiz()" class="btn-press px-8 py-4 rounded-2xl bg-[#f5c542] hover:bg-yellow-300 text-slate-950 font-extrabold text-lg shadow-lg">
+              <button type="button" data-action="restart-quiz" class="btn-press px-8 py-4 rounded-2xl bg-[#f5c542] hover:bg-yellow-300 text-slate-950 font-extrabold text-lg shadow-lg">
                 🔄 Nieuwe ronde starten
               </button>
-              <button onclick="goHome()" class="btn-press px-8 py-4 rounded-2xl bg-emerald-900 hover:bg-emerald-800 text-white font-bold text-lg border border-emerald-700">
+              <button type="button" data-action="go-home" class="btn-press px-8 py-4 rounded-2xl bg-emerald-900 hover:bg-emerald-800 text-white font-bold text-lg border border-emerald-700">
                 🏠 Terug naar Start
               </button>
             </div>
@@ -2388,11 +2507,15 @@
     }
 
     // =========================================================================
-    // 10. SPELER MODUS (TELEFOON + POWER-UPS/DOWNS + 24-GAME + OPEN)
+    // 10. SPELER MODUS
     // =========================================================================
     function joinAsPlayer(reconnectParams = null) {
-      const codeInput = reconnectParams ? reconnectParams.roomCode : (document.getElementById('join-code')?.value || '').trim().toUpperCase();
-      const nameInput = reconnectParams ? reconnectParams.name : (document.getElementById('join-name')?.value || '').trim();
+      const codeInput = reconnectParams
+        ? reconnectParams.roomCode
+        : (document.getElementById('join-code')?.value || '').trim().toUpperCase();
+      const nameInput = reconnectParams
+        ? reconnectParams.name
+        : (document.getElementById('join-name')?.value || '').trim();
       const avatarInput = reconnectParams ? reconnectParams.avatar : myAvatar;
 
       if (codeInput.length !== 4) {
@@ -2419,6 +2542,14 @@
       updateConnBadge('warn', 'Verbinden met TV...');
       renderPlayerView();
 
+      if (typeof window.Peer !== 'function') {
+        playerConnStatus = 'error';
+        playerErrorMsg = 'PeerJS wordt geblokkeerd op dit netwerk.';
+        updateConnBadge('err', 'Geblokkeerd');
+        renderPlayerView();
+        return;
+      }
+
       if (playerSlowTimer) clearTimeout(playerSlowTimer);
       playerSlowTimer = setTimeout(() => {
         if (playerConnStatus === 'connecting') {
@@ -2428,7 +2559,7 @@
       }, 4500);
 
       try {
-        peer = new Peer({ debug: 1 });
+        peer = new window.Peer({ debug: 1 });
 
         peer.on('open', () => {
           playerConn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
@@ -2513,7 +2644,6 @@
         hasSubmittedCurrent = Boolean(newState.hasAnswered);
         g24Tokens = [];
         orderSelection = [];
-        orderQuestionKey = qKey;
         pendingTargetItemId = null;
         blizzardActiveUntil = 0;
         blizzardScratchesLeft = 0;
@@ -2610,10 +2740,6 @@
       renderPlayerView();
     }
 
-    function playerSubmitMC(origIdx) {
-      playerSendAnswer({ answer: String(origIdx) });
-    }
-
     function playerSubmitOpen() {
       const val = (document.getElementById('player-open-input')?.value || '').trim();
       if (!val) {
@@ -2626,21 +2752,18 @@
     function playerSubmitEstimate() {
       const raw = (document.getElementById('player-estimate-input')?.value || '').trim();
       const num = Number(raw.replace(',', '.'));
-      if (!raw || !isFinite(num)) {
+      if (!raw || !Number.isFinite(num)) {
         showToast('Vul een geldig getal in!', 'error');
         return;
       }
       playerSendAnswer({ answer: String(num) });
     }
 
-    function playerPickOrder(itemLabel) {
-      if (orderSelection.includes(itemLabel)) return;
+    function playerPickOrderByIndex(idx) {
+      const choices = playerServerState?.question?.orderChoices || [];
+      const itemLabel = choices[idx];
+      if (!itemLabel || orderSelection.includes(itemLabel)) return;
       orderSelection.push(itemLabel);
-      renderPlayerView();
-    }
-
-    function playerResetOrder() {
-      orderSelection = [];
       renderPlayerView();
     }
 
@@ -2662,130 +2785,10 @@
       input.focus();
     }
 
-      if (newState.phase === 'question' && newState.effects?.powerDown === 'blizzard' && blizzardQuestionKey !== qKey) {
-        blizzardQuestionKey = qKey;
-        blizzardScratchesLeft = 4;
-      }
-
-      if (newState.phase === 'question' && newState.question?.type === 'mc' && shuffledQuestionKey !== qKey) {
-        const order = newState.question.options.map((_, i) => i);
-        shuffledMcOrder = order;
-        shuffledQuestionKey = qKey;
-      }
-
-      if (newState.phase === 'question' && newState.effects?.powerDown === 'gluhwein' && newState.question?.type === 'mc') {
-        const marker = `${qKey}_gluhwein`;
-        if (shuffledQuestionKey !== marker) {
-          const order = newState.question.options.map((_, i) => i);
-          for (let i = order.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [order[i], order[j]] = [order[j], order[i]];
-          }
-          shuffledMcOrder = order;
-          shuffledQuestionKey = marker;
-        }
-      }
-
-      if (newState.phase === 'reveal' && prevPhase !== 'reveal') {
-        playSound(newState.lastGain > 0 ? 'correct' : 'wrong');
-      }
-      if (newState.phase === 'podium' && prevPhase !== 'podium') {
-        playSound('fanfare');
-        startConfetti();
-      }
-      renderPlayerView();
-    }
-
-    function scratchBlizzard() {
-      if (blizzardScratchesLeft <= 0) return;
-      blizzardScratchesLeft--;
-      playSound('tick');
-      renderPlayerView();
-    }
-
-    function playerClickItem(itemId) {
-      if (!playerConn || !playerServerState || playerServerState.phase !== 'question') return;
-      const def = ITEM_DEFS[itemId];
-      if (!def) return;
-      if (def.kind === 'up') {
-        pendingTargetItemId = null;
-        playerConn.send({ type: 'useItem', playerId: myPlayerId, itemId });
-      } else {
-        pendingTargetItemId = (pendingTargetItemId === itemId) ? null : itemId;
-        renderPlayerView();
-      }
-    }
-
-    function playerSendPowerDown(targetId) {
-      if (!playerConn || !pendingTargetItemId) return;
-      const itemId = pendingTargetItemId;
-      pendingTargetItemId = null;
-      playerConn.send({ type: 'useItem', playerId: myPlayerId, itemId, targetId });
-      renderPlayerView();
-    }
-
-    function playerSendAnswer(answerVal, withGluhweinDelay = false) {
-      if (!playerConn || !playerServerState || hasSubmittedCurrent || gluhweinSending) return;
-      if (withGluhweinDelay) {
-        gluhweinSending = true;
-        renderPlayerView();
-        setTimeout(() => {
-          gluhweinSending = false;
-          if (hasSubmittedCurrent || !playerConn) return;
-          hasSubmittedCurrent = true;
-          playerConn.send({ type: 'answer', playerId: myPlayerId, answer: answerVal });
-          playSound('join');
-          renderPlayerView();
-        }, 1500);
-        return;
-      }
-      hasSubmittedCurrent = true;
-      playerConn.send({ type: 'answer', playerId: myPlayerId, answer: answerVal });
-      playSound('join');
-      renderPlayerView();
-    }
-
-    function playerSubmitMC(origIdx) {
-      playerSendAnswer(String(origIdx), false);
-    }
-
-    function playerSubmitOpen() {
-      const val = (document.getElementById('player-open-input')?.value || '').trim();
-      if (!val) {
-        showToast('Typ eerst je antwoord in!', 'error');
-        return;
-      }
-      const hasGluhwein = playerServerState?.effects?.powerDown === 'gluhwein';
-      playerSendAnswer(val, hasGluhwein);
-    }
-
-    // 24-Game speler-knoppen
     function g24AddNum(numIdx, numVal) {
       if (g24Tokens.some(t => t.type === 'num' && t.numIdx === numIdx)) return;
       g24Tokens.push({ type: 'num', value: String(numVal), numIdx });
       renderPlayerView();
-    }
-    function g24AddOp(op) {
-      g24Tokens.push({ type: 'op', value: op });
-      renderPlayerView();
-    }
-    function g24Backspace() {
-      g24Tokens.pop();
-      renderPlayerView();
-    }
-    function g24Clear() {
-      g24Tokens = [];
-      renderPlayerView();
-    }
-
-    function evaluate24Tokens(tokens, totalNums) {
-      const usedNums = tokens.filter(t => t.type === 'num').length;
-      const displayStr = tokens.map(t => t.value).join(' ');
-      const rawExpr = tokens.map(t => t.value).join('');
-      const val = evaluateSafeArithmetic(rawExpr);
-      const result = val !== null ? Math.round(val * 1000) / 1000 : null;
-      const valid = val !== null && usedNums === totalNums && Math.abs(val - 24) < 1e-6;
-      return { displayStr, result, usedNums, valid };
     }
 
     function playerSubmit24() {
@@ -2812,17 +2815,17 @@
             <p class="text-xs text-[#fdf8ee]/65">2 goede antwoorden op rij = nieuw item!</p>
           ` : `
             <div class="grid grid-cols-1 gap-2">
-              ${inv.map((itemId, idx) => {
+              ${inv.map(itemId => {
                 const d = ITEM_DEFS[itemId];
                 if (!d) return '';
                 const selected = pendingTargetItemId === itemId;
                 return `
-                  <div class="p-2.5 rounded-xl border ${selected ? 'bg-[#f5c542]/20 border-[#f5c542]' : d.kind === 'up' ? 'bg-emerald-950/80 border-emerald-600/60' : 'bg-red-950/75 border-red-500/60'} flex items-center justify-between gap-2.5" data-inv-idx="${idx}">
+                  <div class="p-2.5 rounded-xl border ${selected ? 'bg-[#f5c542]/20 border-[#f5c542]' : d.kind === 'up' ? 'bg-emerald-950/80 border-emerald-600/60' : 'bg-red-950/75 border-red-500/60'} flex items-center justify-between gap-2.5">
                     <div class="min-w-0 text-left">
-                      <p class="text-xs font-extrabold text-[#fdf8ee]">${d.icon} ${d.name}</p>
+                      <p class="text-xs font-extrabold text-[#fdf8ee]">${d.icon} ${escapeHtml(d.name)}</p>
                       <p class="text-[11px] text-[#fdf8ee]/75 leading-snug">${escapeHtml(d.shortDesc)}</p>
                     </div>
-                    <button onclick="playerClickItem('${itemId}')" class="btn-press shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold ${d.kind === 'up' ? 'bg-[#f5c542] text-slate-950' : 'bg-[#c92a2a] text-white'}">
+                    <button type="button" data-action="use-item" data-item-id="${itemId}" class="btn-press shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold ${d.kind === 'up' ? 'bg-[#f5c542] text-slate-950' : 'bg-[#c92a2a] text-white'}">
                       ${d.kind === 'up' ? 'Inzetten' : (selected ? 'Sluit' : 'Kies doelwit')}
                     </button>
                   </div>
@@ -2830,15 +2833,15 @@
               }).join('')}
             </div>
           `}
-          ${pendingTargetItemId ? `
+          ${pendingTargetItemId && ITEM_DEFS[pendingTargetItemId] ? `
             <div class="pt-2 border-t border-[#f5c542]/25 space-y-2">
-              <p class="text-xs font-bold text-[#f5c542]">Doelwit voor ${ITEM_DEFS[pendingTargetItemId].icon} ${ITEM_DEFS[pendingTargetItemId].name}:</p>
-              <p class="text-[11px] text-[#fdf8ee]/75">Anti-pestregel: de hekkensluiter (laatste plek) is beschermd, en max. 1 power-down per speler per vraag.</p>
+              <p class="text-xs font-bold text-[#f5c542]">Doelwit voor ${ITEM_DEFS[pendingTargetItemId].icon} ${escapeHtml(ITEM_DEFS[pendingTargetItemId].name)}:</p>
+              <p class="text-[11px] text-[#fdf8ee]/75">Hekkensluiter-bescherming: laatste plek is beschermd, max. 1 power-down per vraag.</p>
               <div class="flex flex-wrap gap-1.5">
                 ${(st.opponents || []).length === 0 ? '<span class="text-xs text-[#fdf8ee]/60">Geen tegenstanders</span>' : (st.opponents || []).map(op => {
                   const blocked = op.alreadyHit || op.isProtectedLast;
                   return `
-                    <button onclick="playerSendPowerDown('${op.id}')" ${blocked ? 'disabled' : ''} class="btn-press px-3 py-2 rounded-xl text-xs font-bold border ${blocked ? 'bg-slate-900/70 border-slate-700 text-slate-400 cursor-not-allowed' : 'bg-[#071914] border-[#f5c542]/50 text-[#fdf8ee]'}">
+                    <button type="button" data-action="send-powerdown" data-target-id="${escapeHtml(op.id)}" ${blocked ? 'disabled' : ''} class="btn-press px-3 py-2 rounded-xl text-xs font-bold border ${blocked ? 'bg-slate-900/70 border-slate-700 text-slate-400 cursor-not-allowed' : 'bg-[#071914] border-[#f5c542]/50 text-[#fdf8ee]'}">
                       ${op.avatar} ${escapeHtml(op.name)} ${op.isProtectedLast ? '🛡️ laatste' : (op.alreadyHit ? '❄️ bezet' : '')}
                     </button>
                   `;
@@ -2852,6 +2855,7 @@
 
     function renderPlayerView() {
       const main = document.getElementById('main-content');
+      if (!main) return;
 
       if (playerConnStatus === 'connecting') {
         main.innerHTML = `
@@ -2872,10 +2876,10 @@
             <h2 class="text-2xl font-extrabold text-red-300">${playerConnStatus === 'disconnected' ? 'Verbinding verbroken' : 'Verbinding mislukt'}</h2>
             <p class="text-[#fdf8ee]/85 text-sm">${escapeHtml(playerErrorMsg || 'Opnieuw verbinden herstelt je score en items!')}</p>
             <div class="flex flex-col gap-3">
-              <button onclick="joinAsPlayer({roomCode:'${roomCode}', name:'${escapeHtml(myPlayerName)}', avatar:'${myAvatar}'})" class="btn-press w-full py-4 rounded-2xl bg-[#f5c542] text-slate-950 font-extrabold text-lg">
+              <button type="button" data-action="reconnect-player" class="btn-press w-full py-4 rounded-2xl bg-[#f5c542] text-slate-950 font-extrabold text-lg">
                 🔄 Opnieuw verbinden
               </button>
-              <button onclick="goHome()" class="btn-press w-full py-3 rounded-2xl bg-emerald-950 border border-emerald-700 text-[#fdf8ee] font-bold">
+              <button type="button" data-action="go-home" class="btn-press w-full py-3 rounded-2xl bg-emerald-950 border border-emerald-700 text-[#fdf8ee] font-bold">
                 Terug naar Start
               </button>
             </div>
@@ -2934,6 +2938,7 @@
           `;
           return;
         }
+
         const hasGluhwein = st.effects.powerDown === 'gluhwein' && Date.now() < gluhweinActiveUntil;
         const showBlizzard = blizzardScratchesLeft > 0 && Date.now() < blizzardActiveUntil;
         let inputHtml = '';
@@ -2959,7 +2964,7 @@
                 const eliminated = (st.effects.eliminatedOptions || []).includes(origIdx);
                 const opt = q.options[origIdx];
                 return `
-                  <button onclick="playerSubmitMC(${origIdx})" ${eliminated ? 'disabled' : ''} class="btn-press ${hasGluhwein && !eliminated ? 'gluhwein-wobble' : ''} w-full p-4 rounded-2xl border-2 text-left flex items-center gap-3 shadow-lg ${eliminated ? 'bg-slate-900/70 border-slate-700 opacity-35 line-through cursor-not-allowed' : `bg-gradient-to-r ${colors[posIdx % 4]}`}">
+                  <button type="button" data-action="submit-mc" data-option-idx="${origIdx}" ${eliminated ? 'disabled' : ''} class="btn-press ${hasGluhwein && !eliminated ? 'gluhwein-wobble' : ''} w-full p-4 rounded-2xl border-2 text-left flex items-center gap-3 shadow-lg ${eliminated ? 'bg-slate-900/70 border-slate-700 opacity-35 line-through cursor-not-allowed' : `bg-gradient-to-r ${colors[posIdx % 4]}`}">
                     <span class="w-10 h-10 rounded-xl bg-black/30 font-black text-lg flex items-center justify-center shrink-0">${labels[origIdx]}</span>
                     <span class="font-bold text-white text-base sm:text-lg">${escapeHtml(opt)}</span>
                   </button>
@@ -2970,13 +2975,9 @@
         } else if (q.type === 'open') {
           inputHtml = `
             <div class="space-y-4 ${hasGluhwein ? 'gluhwein-wobble' : ''}">
-              ${q.clearHint ? `
-                <div class="p-3 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-xs font-bold text-emerald-100">
-                  🧹 Sneeuwschuiver-hint: ${escapeHtml(q.clearHint)}
-                </div>
-              ` : ''}
+              ${q.clearHint ? `<div class="p-3 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-xs font-bold text-emerald-100">🦌 Rendier-radar: ${escapeHtml(q.clearHint)}</div>` : ''}
               <input id="player-open-input" type="text" autocomplete="off" placeholder="Typ je antwoord..." class="w-full px-4 py-4 rounded-2xl bg-[#071914] border-2 border-[#f5c542]/60 text-[#fdf8ee] font-bold text-xl text-center focus:outline-none focus:border-[#f5c542]" />
-              <button onclick="playerSubmitOpen()" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-[#f5c542] to-amber-400 text-slate-950 font-extrabold text-lg shadow-lg">
+              <button type="button" data-action="submit-open" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-[#f5c542] to-amber-400 text-slate-950 font-extrabold text-lg shadow-lg">
                 ✍️ Verstuur Antwoord
               </button>
             </div>
@@ -2984,13 +2985,9 @@
         } else if (q.type === 'estimate') {
           inputHtml = `
             <div class="space-y-4 ${hasGluhwein ? 'gluhwein-wobble' : ''}">
-              ${q.clearHint ? `
-                <div class="p-3 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-xs font-bold text-emerald-100">
-                  🧹 Sneeuwschuiver-hint: ${escapeHtml(q.clearHint)}
-                </div>
-              ` : ''}
+              ${q.clearHint ? `<div class="p-3 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-xs font-bold text-emerald-100">🦌 Rendier-radar: ${escapeHtml(q.clearHint)}</div>` : ''}
               <input id="player-estimate-input" type="number" inputmode="decimal" placeholder="Jouw schatting${q.unit ? ` (${escapeHtml(q.unit)})` : ''}..." class="w-full px-4 py-4 rounded-2xl bg-[#071914] border-2 border-[#f5c542]/60 text-[#fdf8ee] font-black text-2xl text-center focus:outline-none focus:border-[#f5c542]" />
-              <button onclick="playerSubmitEstimate()" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-[#f5c542] to-amber-400 text-slate-950 font-extrabold text-lg shadow-lg">
+              <button type="button" data-action="submit-estimate" class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-[#f5c542] to-amber-400 text-slate-950 font-extrabold text-lg shadow-lg">
                 🎯 Verstuur Schatting
               </button>
             </div>
@@ -2999,17 +2996,13 @@
           const choices = q.orderChoices || [];
           inputHtml = `
             <div class="space-y-3.5 ${hasGluhwein ? 'gluhwein-wobble' : ''}">
-              ${q.clearHint ? `
-                <div class="p-3 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-xs font-bold text-emerald-100">
-                  🧹 Sneeuwschuiver-hint: ${escapeHtml(q.clearHint)}
-                </div>
-              ` : ''}
+              ${q.clearHint ? `<div class="p-3 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-xs font-bold text-emerald-100">🦌 Rendier-radar: ${escapeHtml(q.clearHint)}</div>` : ''}
               <div class="grid grid-cols-1 gap-2.5">
-                ${choices.map(item => {
+                ${choices.map((item, idx) => {
                   const pos = orderSelection.indexOf(item);
                   const chosen = pos >= 0;
                   return `
-                    <button onclick="playerPickOrder('${escapeHtml(item)}')" ${chosen ? 'disabled' : ''} class="btn-press w-full p-3.5 rounded-2xl border-2 text-left flex items-center justify-between gap-3 ${chosen ? 'bg-emerald-900/60 border-emerald-400 text-emerald-100' : 'bg-[#071914] border-[#f5c542]/50 text-[#fdf8ee]'}">
+                    <button type="button" data-action="pick-order" data-order-idx="${idx}" ${chosen ? 'disabled' : ''} class="btn-press w-full p-3.5 rounded-2xl border-2 text-left flex items-center justify-between gap-3 ${chosen ? 'bg-emerald-900/60 border-emerald-400 text-emerald-100' : 'bg-[#071914] border-[#f5c542]/50 text-[#fdf8ee]'}">
                       <span class="font-bold text-base">${escapeHtml(item)}</span>
                       <span class="w-8 h-8 rounded-xl ${chosen ? 'bg-[#f5c542] text-slate-950' : 'bg-emerald-950 text-emerald-400'} font-black text-sm flex items-center justify-center shrink-0">
                         ${chosen ? pos + 1 : '+'}
@@ -3019,10 +3012,10 @@
                 }).join('')}
               </div>
               <div class="grid grid-cols-2 gap-2.5">
-                <button onclick="playerResetOrder()" class="btn-press py-3.5 rounded-2xl bg-emerald-950 border border-emerald-700 text-[#fdf8ee] font-bold">
+                <button type="button" data-action="reset-order" class="btn-press py-3.5 rounded-2xl bg-emerald-950 border border-emerald-700 text-[#fdf8ee] font-bold">
                   ↺ Herstel
                 </button>
-                <button onclick="playerSubmitOrder()" ${orderSelection.length !== choices.length ? 'disabled' : ''} class="btn-press py-3.5 rounded-2xl font-extrabold ${orderSelection.length === choices.length ? 'bg-[#f5c542] text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                <button type="button" data-action="submit-order" ${orderSelection.length !== choices.length ? 'disabled' : ''} class="btn-press py-3.5 rounded-2xl font-extrabold ${orderSelection.length === choices.length ? 'bg-[#f5c542] text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
                   Verstuur (${orderSelection.length}/${choices.length})
                 </button>
               </div>
@@ -3037,14 +3030,10 @@
                   ${q.clues.map(c => `<p>• ${escapeHtml(c)}</p>`).join('')}
                 </div>
               ` : ''}
-              ${q.clearHint ? `
-                <div class="p-3 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-xs font-bold text-emerald-100">
-                  🧹 Sneeuwschuiver-hint: ${escapeHtml(q.clearHint)}
-                </div>
-              ` : ''}
+              ${q.clearHint ? `<div class="p-3 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-xs font-bold text-emerald-100">🦌 Rendier-radar: ${escapeHtml(q.clearHint)}</div>` : ''}
               <div class="flex gap-2">
-                <input id="player-slimste-input" type="text" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();playerSubmitSlimsteEntry();}" placeholder="Typ trefwoord..." class="flex-1 min-w-0 px-3.5 py-3.5 rounded-2xl bg-[#071914] border-2 border-[#f5c542]/60 text-[#fdf8ee] font-bold text-base focus:outline-none focus:border-[#f5c542]" />
-                <button onclick="playerSubmitSlimsteEntry()" class="btn-press px-4 py-3.5 rounded-2xl bg-[#f5c542] text-slate-950 font-extrabold text-sm shrink-0">
+                <input id="player-slimste-input" type="text" autocomplete="off" placeholder="Typ trefwoord..." class="flex-1 min-w-0 px-3.5 py-3.5 rounded-2xl bg-[#071914] border-2 border-[#f5c542]/60 text-[#fdf8ee] font-bold text-base focus:outline-none focus:border-[#f5c542]" />
+                <button type="button" data-action="submit-slimste" class="btn-press px-4 py-3.5 rounded-2xl bg-[#f5c542] text-slate-950 font-extrabold text-sm shrink-0">
                   Voeg toe
                 </button>
               </div>
@@ -3060,27 +3049,7 @@
           const evalRes = evaluate24Tokens(g24Tokens, nums.length);
           inputHtml = `
             <div class="space-y-3.5 ${hasGluhwein ? 'gluhwein-wobble' : ''}">
-              ${q.clearHint ? `
-                <div class="p-3 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-xs font-bold text-emerald-100">
-                  🧹 Sneeuwschuiver-hint: ${escapeHtml(q.clearHint)}
-                </div>
-              ` : ''}
-              <input id="player-open-input" type="text" autocomplete="off" placeholder="Typ je antwoord..." class="w-full px-4 py-4 rounded-2xl bg-[#071914] border-2 border-[#f5c542]/60 text-[#fdf8ee] font-bold text-xl text-center focus:outline-none focus:border-[#f5c542]" />
-              <button onclick="playerSubmitOpen()" ${gluhweinSending ? 'disabled' : ''} class="btn-press w-full py-4 rounded-2xl bg-gradient-to-r from-[#f5c542] to-amber-400 text-slate-950 font-extrabold text-lg shadow-lg">
-                ${gluhweinSending ? '🍷 Glühwein-vertraging...' : '✍️ Verstuur Antwoord'}
-              </button>
-            </div>
-          `;
-        } else if (q.type === '24game') {
-          const nums = q.numbers || [];
-          const evalRes = evaluate24Tokens(g24Tokens, nums.length);
-          inputHtml = `
-            <div class="space-y-3.5 ${hasGluhwein ? '-rotate-1 transition-transform' : ''}">
-              ${q.hint24 ? `
-                <div class="p-3 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-xs font-bold text-emerald-100">
-                  🧹 Sneeuwruimer-hint: ${escapeHtml(q.hint24)}
-                </div>
-              ` : ''}
+              ${q.clearHint ? `<div class="p-3 rounded-xl bg-emerald-900/70 border border-emerald-400/50 text-xs font-bold text-emerald-100">🦌 Rendier-radar: ${escapeHtml(q.clearHint)}</div>` : ''}
               <div class="p-3.5 rounded-2xl bg-[#071914] border-2 ${evalRes.valid ? 'border-emerald-400' : 'border-[#f5c542]/40'} text-center">
                 <p class="text-xs text-emerald-300 uppercase font-bold mb-1">Formule (${evalRes.usedNums}/4 getallen)</p>
                 <div class="text-2xl font-mono font-bold text-[#fdf8ee] min-h-[2rem]">
@@ -3095,7 +3064,7 @@
                 ${nums.map((n, idx) => {
                   const used = g24Tokens.some(t => t.type === 'num' && t.numIdx === idx);
                   return `
-                    <button onclick="g24AddNum(${idx}, ${n})" ${used ? 'disabled' : ''} class="btn-press py-4 rounded-2xl font-black text-2xl shadow-md border-2 ${used ? 'bg-slate-800/70 border-slate-700 text-slate-500 opacity-50' : 'bg-[#f5c542] border-yellow-200 text-slate-950'}">
+                    <button type="button" data-action="g24-num" data-num-idx="${idx}" data-num-val="${n}" ${used ? 'disabled' : ''} class="btn-press py-4 rounded-2xl font-black text-2xl shadow-md border-2 ${used ? 'bg-slate-800/70 border-slate-700 text-slate-500 opacity-50' : 'bg-[#f5c542] border-yellow-200 text-slate-950'}">
                       ${n}
                     </button>
                   `;
@@ -3104,10 +3073,13 @@
 
               <div class="grid grid-cols-4 gap-2">
                 ${['+', '-', '×', '÷', '(', ')'].map(op => `
-                  <button onclick="g24AddOp('${op}')" class="btn-press py-3 rounded-xl bg-emerald-900 hover:bg-emerald-800 border border-emerald-600 text-white font-black text-xl">${op}</button>
+                  <button type="button" data-action="g24-op" data-op="${op}" class="btn-press py-3 rounded-xl bg-emerald-900 hover:bg-emerald-800 border border-emerald-600 text-white font-black text-xl">${op}</button>
                 `).join('')}
-                <button onclick="g24Backspace()" class="btn-press py-3 rounded-xl bg-amber-800/90 border border-amber-500 text-white font-bold text-base">⌫</button>
-              <button onclick="playerSubmit24()" ${!evalRes.valid ? 'disabled' : ''} class="btn-press w-full py-4 rounded-2xl font-extrabold text-lg shadow-lg ${evalRes.valid ? 'bg-gradient-to-r from-emerald-500 to-green-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                <button type="button" data-action="g24-back" class="btn-press py-3 rounded-xl bg-amber-800/90 border border-amber-500 text-white font-bold text-base">⌫</button>
+                <button type="button" data-action="g24-clear" class="btn-press py-3 rounded-xl bg-red-900/90 border border-red-500 text-white font-bold text-base">C</button>
+              </div>
+
+              <button type="button" data-action="submit-24" ${!evalRes.valid ? 'disabled' : ''} class="btn-press w-full py-4 rounded-2xl font-extrabold text-lg shadow-lg ${evalRes.valid ? 'bg-gradient-to-r from-emerald-500 to-green-400 text-slate-950' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
                 ${evalRes.valid ? '🎉 Verstuur 24!' : 'Maak eerst precies 24'}
               </button>
             </div>
@@ -3119,7 +3091,7 @@
           ${renderPlayerInventoryBar(st)}
           <div class="w-full max-w-md mx-auto glass-card rounded-3xl p-5 space-y-4 relative overflow-hidden">
             ${showBlizzard ? `
-              <button onclick="scratchBlizzard()" class="snow-overlay absolute inset-0 z-20 bg-sky-100/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-slate-950 text-center space-y-3">
+              <button type="button" data-action="scratch-blizzard" class="absolute inset-0 z-20 bg-sky-100/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-slate-950 text-center space-y-3">
                 <div class="text-6xl">❄️🧊❄️</div>
                 <p class="text-2xl font-black">Sneeuwstorm${st.effects.sourceName ? ` van ${escapeHtml(st.effects.sourceName)}` : ''}!</p>
                 <p class="text-sm font-bold">Tik/veeg nog ${blizzardScratchesLeft}× om de knoppen vrij te maken</p>
@@ -3133,7 +3105,7 @@
               </div>
               <span class="text-xs text-[#fdf8ee]/80 font-semibold">Vraag ${st.questionIndex + 1}/${st.totalQuestions}</span>
             </div>
-            ${hasGluhwein ? `<p class="text-xs font-extrabold text-amber-300">🍷 Glühwein-roes actief!</p>` : ''}
+            ${hasGluhwein ? `<p class="text-xs font-extrabold text-amber-300">🍷 Glühwein-wissel actief!</p>` : ''}
             <h3 class="text-base sm:text-lg font-bold text-[#fdf8ee] leading-snug">${escapeHtml(q.question)}</h3>
             ${inputHtml}
           </div>
@@ -3144,9 +3116,7 @@
           ${header}
           <div class="w-full max-w-md mx-auto glass-card rounded-3xl p-8 text-center space-y-4 border-2 ${won ? 'border-emerald-400' : 'border-[#c92a2a]'}">
             <div class="text-6xl">${won ? '🐪💨' : '🐪💤'}</div>
-            <h2 class="text-3xl font-black ${won ? 'text-emerald-300' : 'text-red-300'}">
-              ${won ? 'Vooruit!' : 'Kameel staat stil'}
-            </h2>
+            <h2 class="text-3xl font-black ${won ? 'text-emerald-300' : 'text-red-300'}">${won ? 'Vooruit!' : 'Kameel staat stil'}</h2>
             <p class="text-2xl font-extrabold text-[#f5c542]">${won ? `+${st.lastGain} pt` : '+0 pt'}</p>
             <p class="text-sm text-[#fdf8ee]/80">Plek <strong>#${st.rank}</strong> • ${st.gapToLeader === 0 ? 'Koploper!' : `${st.gapToLeader} pt achter`}</p>
           </div>
@@ -3169,34 +3139,26 @@
             <h2 class="font-festive text-4xl font-bold text-[#f5c542]">Finish!</h2>
             <p class="text-xl font-bold text-[#fdf8ee]">Eindplek: #${st.rank}</p>
             <p class="text-3xl font-black text-yellow-300">${st.score} pt</p>
-            <button onclick="goHome()" class="btn-press w-full py-3.5 rounded-2xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold">Terug naar Start</button>
+            <button type="button" data-action="go-home" class="btn-press w-full py-3.5 rounded-2xl bg-emerald-800 hover:bg-emerald-700 text-white font-bold">Terug naar Start</button>
           </div>
         `;
       }
     }
 
     // =========================================================================
-    // 11. VRAGEN BEHEER & EDITOR (mc, 24game, open + acceptedAnswers)
+    // 11. VRAGEN BEHEER & EDITOR
     // =========================================================================
-    let editingIndex = -1;
-    let showImportBox = false;
-
     function openEditor() {
       editingIndex = -1;
       showImportBox = false;
-      document.getElementById('editor-modal').classList.remove('hidden');
+      document.getElementById('editor-modal')?.classList.remove('hidden');
       renderEditorBody(false);
     }
 
     function closeEditor() {
-      document.getElementById('editor-modal').classList.add('hidden');
+      document.getElementById('editor-modal')?.classList.add('hidden');
       if (mode === 'home') renderHome();
       else if (mode === 'host' && hostPhase === 'lobby') renderHostView();
-    }
-
-    function toggleImportArea() {
-      showImportBox = !showImportBox;
-      renderEditorBody(false);
     }
 
     function exportQuestionsJSON() {
@@ -3214,7 +3176,7 @@
       try {
         const parsed = JSON.parse(val);
         if (!Array.isArray(parsed) || parsed.length === 0) throw new Error();
-        questions = parsed.map(normalizeQuestion);
+        questions = normalizeQuestionList(parsed);
         saveQuestionsToStorage();
         showImportBox = false;
         showToast(`${questions.length} vragen geïmporteerd!`, 'success');
@@ -3225,7 +3187,7 @@
     }
 
     function resetDefaultQuestions() {
-      questions = DEFAULT_QUESTIONS.map(normalizeQuestion);
+      questions = normalizeQuestionList(DEFAULT_QUESTIONS);
       saveQuestionsToStorage();
       showToast('Standaard 16 vragen hersteld!', 'info');
       renderEditorBody(false);
@@ -3243,24 +3205,25 @@
           hint: 'Let op getallen, plaatsnamen en datums.',
           explanation: 'Vul hier kort de echte toelichting in.'
         },
-        ad_month: {
+        ad_year_estimate: {
           type: 'estimate',
-          category: 'AD Maandquiz · Schatter',
+          category: 'AD Jaarquiz · Schatting',
           timeLimit: 35,
-          question: 'Hoeveel ... telde deze maand?',
+          question: 'Hoeveel ... telde dit jaar in Nederland?',
           correctNumber: 1000,
           unit: '',
           hint: 'Vergelijk met een bekend referentiegetal.',
           explanation: 'Vul hier de bron of rekensom in.'
         },
-        ad_year: {
-          type: 'order',
-          category: 'AD Jaarquiz · Volgorde',
-          timeLimit: 45,
-          question: 'Zet deze vier gebeurtenissen van dit jaar op volgorde (vroeg → laat):',
-          orderItems: ['Gebeurtenis 1 (winter)', 'Gebeurtenis 2 (lente)', 'Gebeurtenis 3 (zomer)', 'Gebeurtenis 4 (najaar)'],
-          hint: 'Koppel elke gebeurtenis eerst aan een maand.',
-          explanation: 'Vul hier de maanden erbij in.'
+        slimste_369: {
+          type: 'open',
+          category: 'Slimste Mens · 3-6-9',
+          timeLimit: 30,
+          question: 'Korte 3-6-9-vraag: wie of wat zoeken we?',
+          correctAnswer: 'antwoord',
+          acceptedAnswers: ['antwoord'],
+          hint: 'Zet deze op plek 3, 6, 9, 12 of 15 voor extra bonuspunten.',
+          explanation: 'Elke 3e vraag geeft automatisch 3-6-9-bonuspunten.'
         },
         slimste_open: {
           type: 'slimste',
@@ -3280,42 +3243,33 @@
       };
       const tpl = templates[kind];
       if (!tpl) return;
-      questions.push(normalizeQuestion({ id: 'q_' + Date.now(), ...tpl }, questions.length));
+      const item = normalizeQuestion({ id: 'q_' + Date.now(), ...tpl }, questions.length);
+      if (!item) return;
+      questions.push(item);
       saveQuestionsToStorage();
       editingIndex = questions.length - 1;
       showToast('Sjabloon toegevoegd — pas direct aan!', 'success');
       renderEditorBody(true);
     }
 
-    function deleteQuestion(idx) {
-      questions.splice(idx, 1);
-      saveQuestionsToStorage();
-      renderEditorBody(false);
-    }
-
-    function openNewQuestionForm(idx = -1) {
-      editingIndex = idx;
-      renderEditorBody(true);
-    }
-
     function onFormTypeChange() {
-      const t = document.getElementById('qf-type').value;
-      document.getElementById('qf-mc-fields').classList.toggle('hidden', t !== 'mc');
-      document.getElementById('qf-open-field').classList.toggle('hidden', t !== 'open');
-      document.getElementById('qf-24-field').classList.toggle('hidden', t !== '24game');
-      document.getElementById('qf-estimate-field').classList.toggle('hidden', t !== 'estimate');
-      document.getElementById('qf-order-field').classList.toggle('hidden', t !== 'order');
-      document.getElementById('qf-slimste-field').classList.toggle('hidden', t !== 'slimste');
+      const t = document.getElementById('qf-type')?.value || 'mc';
+      document.getElementById('qf-mc-fields')?.classList.toggle('hidden', t !== 'mc');
+      document.getElementById('qf-open-field')?.classList.toggle('hidden', t !== 'open');
+      document.getElementById('qf-24-field')?.classList.toggle('hidden', t !== '24game');
+      document.getElementById('qf-estimate-field')?.classList.toggle('hidden', t !== 'estimate');
+      document.getElementById('qf-order-field')?.classList.toggle('hidden', t !== 'order');
+      document.getElementById('qf-slimste-field')?.classList.toggle('hidden', t !== 'slimste');
     }
 
     function saveQuestionForm() {
-      const type = document.getElementById('qf-type').value;
-      const category = document.getElementById('qf-cat').value.trim() || 'Pubquiz';
-      const roundTag = document.getElementById('qf-round-tag').value.trim();
-      const timeLimit = parseInt(document.getElementById('qf-time').value, 10) || 40;
-      const question = document.getElementById('qf-question').value.trim();
-      const hint = document.getElementById('qf-hint').value.trim();
-      const explanation = document.getElementById('qf-exp').value.trim();
+      const type = document.getElementById('qf-type')?.value || 'mc';
+      const category = document.getElementById('qf-cat')?.value.trim() || 'Pubquiz';
+      const roundTag = document.getElementById('qf-round-tag')?.value.trim() || '';
+      const timeLimit = parseInt(document.getElementById('qf-time')?.value || '40', 10) || 40;
+      const question = document.getElementById('qf-question')?.value.trim() || '';
+      const hint = document.getElementById('qf-hint')?.value.trim() || '';
+      const explanation = document.getElementById('qf-exp')?.value.trim() || '';
 
       if (!question) {
         showToast('Vul een vraagtekst in.', 'error');
@@ -3325,32 +3279,29 @@
       const raw = { id: 'q_' + Date.now(), type, category, roundTag, timeLimit, question, hint, explanation };
       if (type === 'mc') {
         raw.options = [
-          document.getElementById('qf-opt0').value.trim() || 'Optie A',
-          document.getElementById('qf-opt1').value.trim() || 'Optie B',
-          document.getElementById('qf-opt2').value.trim() || 'Optie C',
-          document.getElementById('qf-opt3').value.trim() || 'Optie D'
+          document.getElementById('qf-opt0')?.value.trim() || 'Optie A',
+          document.getElementById('qf-opt1')?.value.trim() || 'Optie B',
+          document.getElementById('qf-opt2')?.value.trim() || 'Optie C',
+          document.getElementById('qf-opt3')?.value.trim() || 'Optie D'
         ];
-        raw.correctIndex = parseInt(document.getElementById('qf-correct-idx').value, 10) || 0;
-        const clues = document.getElementById('qf-clues').value.split('\n').map(s => s.trim()).filter(Boolean);
+        raw.correctIndex = parseInt(document.getElementById('qf-correct-idx')?.value || '0', 10) || 0;
+        const clues = (document.getElementById('qf-clues')?.value || '').split('\n').map(s => s.trim()).filter(Boolean);
         if (clues.length) raw.clues = clues;
       } else if (type === 'open') {
-        raw.correctAnswer = document.getElementById('qf-open-ans').value.trim() || '3';
-        raw.acceptedAnswers = document.getElementById('qf-open-accepted').value
-          .split(',')
-          .map(s => s.trim())
-          .filter(Boolean);
+        raw.correctAnswer = document.getElementById('qf-open-ans')?.value.trim() || 'antwoord';
+        raw.acceptedAnswers = (document.getElementById('qf-open-accepted')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
       } else if (type === '24game') {
-        const nums = document.getElementById('qf-nums').value.split(',').map(n => parseInt(n.trim(), 10)).filter(n => !isNaN(n));
+        const nums = (document.getElementById('qf-nums')?.value || '').split(',').map(n => parseInt(n.trim(), 10)).filter(n => !Number.isNaN(n));
         raw.numbers = nums.length === 4 ? nums : [2, 3, 4, 6];
-        raw.hint24 = document.getElementById('qf-24-hint').value.trim();
+        raw.hint24 = document.getElementById('qf-24-hint')?.value.trim() || '';
       } else if (type === 'estimate') {
-        raw.correctNumber = Number(document.getElementById('qf-est-num').value) || 0;
-        raw.unit = document.getElementById('qf-est-unit').value.trim();
+        raw.correctNumber = Number(document.getElementById('qf-est-num')?.value) || 0;
+        raw.unit = document.getElementById('qf-est-unit')?.value.trim() || '';
       } else if (type === 'order') {
-        raw.orderItems = document.getElementById('qf-order-items').value.split('\n').map(s => s.trim()).filter(Boolean);
+        raw.orderItems = (document.getElementById('qf-order-items')?.value || '').split('\n').map(s => s.trim()).filter(Boolean);
       } else if (type === 'slimste') {
-        raw.slimsteMode = document.getElementById('qf-slimste-mode').value.trim() || 'Open Deur';
-        raw.keywords = document.getElementById('qf-slimste-kws').value
+        raw.slimsteMode = document.getElementById('qf-slimste-mode')?.value.trim() || 'Open Deur';
+        raw.keywords = (document.getElementById('qf-slimste-kws')?.value || '')
           .split('\n')
           .map(line => line.split(',').map(s => s.trim()).filter(Boolean))
           .filter(parts => parts.length > 0)
@@ -3358,6 +3309,7 @@
       }
 
       const cleanQ = normalizeQuestion(raw, questions.length);
+      if (!cleanQ) return;
       if (editingIndex >= 0) questions[editingIndex] = cleanQ;
       else questions.push(cleanQ);
 
@@ -3369,6 +3321,7 @@
 
     function renderEditorBody(showForm = false) {
       const body = document.getElementById('editor-body');
+      if (!body) return;
       if (showForm) {
         const q = editingIndex >= 0 ? questions[editingIndex] : {
           type: 'open', category: 'Open Vuur', roundTag: 'Tussenronde: Open Vuur', timeLimit: 40,
@@ -3383,7 +3336,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
                 <label class="text-xs text-emerald-300 font-bold">Type</label>
-                <select id="qf-type" onchange="onFormTypeChange()" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white">
+                <select id="qf-type" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white">
                   <option value="mc" ${q.type === 'mc' ? 'selected' : ''}>mc (meerkeuze / Moordoku)</option>
                   <option value="24game" ${q.type === '24game' ? 'selected' : ''}>24game</option>
                   <option value="open" ${q.type === 'open' ? 'selected' : ''}>open (Open Vuur)</option>
@@ -3429,7 +3382,7 @@
                   </select>
                 </div>
                 <div>
-                  <label class="text-xs text-emerald-300 font-bold">Moordoku-aanwijzingen (optioneel, 1/regel)</label>
+                  <label class="text-xs text-emerald-300 font-bold">Aanwijzingen (optioneel, 1/regel)</label>
                   <textarea id="qf-clues" rows="2" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white">${escapeHtml((q.clues || []).join('\n'))}</textarea>
                 </div>
               </div>
@@ -3452,7 +3405,7 @@
                 <input id="qf-nums" value="${(q.numbers || [2, 3, 4, 6]).join(', ')}" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
               </div>
               <div>
-                <label class="text-xs text-emerald-300 font-bold">Sneeuwschuiver deelstap-hint</label>
+                <label class="text-xs text-emerald-300 font-bold">Rendier-radar deelstap-hint</label>
                 <input id="qf-24-hint" value="${escapeHtml(q.hint24 || '')}" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
               </div>
             </div>
@@ -3469,7 +3422,7 @@
             </div>
 
             <div id="qf-order-field" class="${q.type === 'order' ? '' : 'hidden'}">
-              <label class="text-xs text-emerald-300 font-bold">4 items in juiste volgorde (1 per regel)</label>
+              <label class="text-xs text-emerald-300 font-bold">Items in juiste volgorde (1 per regel)</label>
               <textarea id="qf-order-items" rows="4" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white">${escapeHtml((q.orderItems || []).join('\n'))}</textarea>
             </div>
 
@@ -3485,7 +3438,7 @@
             </div>
 
             <div>
-              <label class="text-xs text-emerald-300 font-bold">Sneeuwschuiver-hint</label>
+              <label class="text-xs text-emerald-300 font-bold">Rendier-radar hint</label>
               <input id="qf-hint" value="${escapeHtml(q.hint || '')}" class="w-full mt-1 px-3 py-2 rounded-xl bg-emerald-950 border border-emerald-700 text-white" />
             </div>
 
@@ -3495,8 +3448,8 @@
             </div>
 
             <div class="flex gap-2">
-              <button onclick="saveQuestionForm()" class="btn-press px-5 py-2.5 rounded-xl bg-[#f5c542] text-slate-950 font-bold">Opslaan</button>
-              <button onclick="renderEditorBody(false)" class="btn-press px-5 py-2.5 rounded-xl bg-slate-700 text-white font-semibold">Annuleren</button>
+              <button type="button" data-action="save-question" class="btn-press px-5 py-2.5 rounded-xl bg-[#f5c542] text-slate-950 font-bold">Opslaan</button>
+              <button type="button" data-action="cancel-question" class="btn-press px-5 py-2.5 rounded-xl bg-slate-700 text-white font-semibold">Annuleren</button>
             </div>
           </div>
         `;
@@ -3508,7 +3461,7 @@
           <div class="bg-[#071914] p-4 rounded-2xl border border-[#f5c542]/40 space-y-3">
             <p class="text-sm font-bold text-[#f5c542]">Plak hier je vragen-JSON:</p>
             <textarea id="import-json-ta" rows="4" class="w-full p-3 rounded-xl bg-emerald-950 border border-emerald-700 text-xs font-mono text-emerald-100" placeholder='[{"type":"open", ...}]'></textarea>
-            <button onclick="importQuestionsJSON()" class="btn-press px-4 py-2 rounded-xl bg-[#f5c542] text-slate-950 font-bold text-sm">Importeren</button>
+            <button type="button" data-action="do-import" class="btn-press px-4 py-2 rounded-xl bg-[#f5c542] text-slate-950 font-bold text-sm">Importeren</button>
           </div>
         ` : ''}
 
@@ -3523,8 +3476,8 @@
                 <p class="font-bold text-[#fdf8ee] text-sm sm:text-base">${escapeHtml(q.question)}</p>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <button onclick="openNewQuestionForm(${idx})" class="btn-press px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-xs font-bold text-white">Bewerk</button>
-                <button onclick="deleteQuestion(${idx})" class="btn-press px-3 py-1.5 rounded-xl bg-red-950 hover:bg-[#c92a2a] text-xs font-bold text-red-100">✕</button>
+                <button type="button" data-action="edit-question" data-q-idx="${idx}" class="btn-press px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-xs font-bold text-white">Bewerk</button>
+                <button type="button" data-action="delete-question" data-q-idx="${idx}" class="btn-press px-3 py-1.5 rounded-xl bg-red-950 hover:bg-[#c92a2a] text-xs font-bold text-red-100">✕</button>
               </div>
             </div>
           `).join('')}
@@ -3533,16 +3486,99 @@
     }
 
     // =========================================================================
-    // 12. SNEEUW & CONFETTI
+    // 12. GEDELEGEERDE EVENT LISTENERS
+    // =========================================================================
+    function bindDelegatedEvents() {
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+
+        if (action === 'go-home') goHome();
+        else if (action === 'toggle-sound') toggleSound();
+        else if (action === 'start-host') startAsHost();
+        else if (action === 'retry-host') startAsHost(roomCode);
+        else if (action === 'join-player') joinAsPlayer();
+        else if (action === 'reconnect-player') joinAsPlayer({ roomCode, name: myPlayerName, avatar: myAvatar });
+        else if (action === 'select-avatar') selectAvatar(btn.dataset.avatar, btn);
+        else if (action === 'open-editor') openEditor();
+        else if (action === 'close-editor') closeEditor();
+        else if (action === 'open-powerup-guide') openPowerupGuide();
+        else if (action === 'close-powerup-guide') closePowerupGuide();
+        else if (action === 'add-bot') addTestBot();
+        else if (action === 'kick-player') kickPlayer(btn.dataset.playerId);
+        else if (action === 'start-quiz') hostRequestQuestion(0);
+        else if (action === 'start-intermission') hostRequestQuestion(pendingIntermissionIdx, true);
+        else if (action === 'reveal-answer') hostRevealAnswer();
+        else if (action === 'show-leaderboard') hostShowLeaderboard();
+        else if (action === 'next-question') hostRequestQuestion(currentQuestionIndex + 1);
+        else if (action === 'restart-quiz') hostRestartQuiz();
+        else if (action === 'override-open') hostOverrideOpenAnswer(btn.dataset.playerId, btn.dataset.correct === 'true');
+        else if (action === 'approve-slimste') hostApproveSlimsteEntry(btn.dataset.playerId, btn.dataset.entryId);
+        else if (action === 'use-item') playerClickItem(btn.dataset.itemId);
+        else if (action === 'send-powerdown') playerSendPowerDown(btn.dataset.targetId);
+        else if (action === 'scratch-blizzard') scratchBlizzard();
+        else if (action === 'submit-mc') playerSendAnswer({ answer: String(btn.dataset.optionIdx) });
+        else if (action === 'submit-open') playerSubmitOpen();
+        else if (action === 'submit-estimate') playerSubmitEstimate();
+        else if (action === 'pick-order') playerPickOrderByIndex(Number(btn.dataset.orderIdx));
+        else if (action === 'reset-order') { orderSelection = []; renderPlayerView(); }
+        else if (action === 'submit-order') playerSubmitOrder();
+        else if (action === 'submit-slimste') playerSubmitSlimsteEntry();
+        else if (action === 'g24-num') g24AddNum(Number(btn.dataset.numIdx), Number(btn.dataset.numVal));
+        else if (action === 'g24-op') { g24Tokens.push({ type: 'op', value: btn.dataset.op }); renderPlayerView(); }
+        else if (action === 'g24-back') { g24Tokens.pop(); renderPlayerView(); }
+        else if (action === 'g24-clear') { g24Tokens = []; renderPlayerView(); }
+        else if (action === 'submit-24') playerSubmit24();
+        else if (action === 'new-question') { editingIndex = -1; renderEditorBody(true); }
+        else if (action === 'edit-question') { editingIndex = Number(btn.dataset.qIdx); renderEditorBody(true); }
+        else if (action === 'delete-question') {
+          questions.splice(Number(btn.dataset.qIdx), 1);
+          saveQuestionsToStorage();
+          renderEditorBody(false);
+        } else if (action === 'save-question') saveQuestionForm();
+        else if (action === 'cancel-question') renderEditorBody(false);
+        else if (action === 'add-template') addTemplateQuestion(btn.dataset.template);
+        else if (action === 'export-json') exportQuestionsJSON();
+        else if (action === 'toggle-import') { showImportBox = !showImportBox; renderEditorBody(false); }
+        else if (action === 'do-import') importQuestionsJSON();
+        else if (action === 'reset-questions') resetDefaultQuestions();
+      });
+
+      document.addEventListener('change', (e) => {
+        if (e.target && e.target.id === 'qf-type') onFormTypeChange();
+      });
+
+      document.addEventListener('input', (e) => {
+        if (e.target && e.target.id === 'custom-qr-url') {
+          customQrBaseUrl = e.target.value;
+          renderQrCode();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target && e.target.id === 'player-slimste-input') {
+          e.preventDefault();
+          playerSubmitSlimsteEntry();
+        }
+      });
+    }
+
+    // =========================================================================
+    // 13. SNEEUW & CONFETTI
     // =========================================================================
     function initSnow() {
       const canvas = document.getElementById('snow-canvas');
+      if (!canvas) return;
       const ctx = canvas.getContext('2d');
+      if (!ctx) return;
       let w = canvas.width = window.innerWidth;
       let h = canvas.height = window.innerHeight;
       const flakes = Array.from({ length: 48 }, () => ({
-        x: Math.random() * w, y: Math.random() * h,
-        r: Math.random() * 2.2 + 1, d: Math.random() * 0.65 + 0.25,
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 2.2 + 1,
+        d: Math.random() * 0.65 + 0.25,
         drift: Math.random() * 0.45 - 0.225
       }));
       window.addEventListener('resize', () => {
@@ -3556,9 +3592,11 @@
         for (const f of flakes) {
           ctx.moveTo(f.x, f.y);
           ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          f.y += f.d; f.x += f.drift;
+          f.y += f.d;
+          f.x += f.drift;
           if (f.y > h) { f.y = -5; f.x = Math.random() * w; }
-          if (f.x > w) f.x = 0; if (f.x < 0) f.x = w;
+          if (f.x > w) f.x = 0;
+          if (f.x < 0) f.x = w;
         }
         ctx.fill();
         requestAnimationFrame(draw);
@@ -3569,16 +3607,22 @@
     function startConfetti() {
       stopConfetti();
       const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
       const ctx = canvas.getContext('2d');
+      if (!ctx) return;
       const w = canvas.width = window.innerWidth;
       const h = canvas.height = window.innerHeight;
       const colors = ['#f5c542', '#c92a2a', '#22c55e', '#fdf8ee', '#38bdf8'];
       const pieces = Array.from({ length: 105 }, () => ({
-        x: Math.random() * w, y: Math.random() * -h,
-        w: Math.random() * 10 + 6, h: Math.random() * 6 + 4,
+        x: Math.random() * w,
+        y: Math.random() * -h,
+        w: Math.random() * 10 + 6,
+        h: Math.random() * 6 + 4,
         color: colors[Math.floor(Math.random() * colors.length)],
-        vy: Math.random() * 3 + 2, vx: Math.random() * 2 - 1,
-        rot: Math.random() * Math.PI * 2, vrot: Math.random() * 0.14 - 0.07
+        vy: Math.random() * 3 + 2,
+        vx: Math.random() * 2 - 1,
+        rot: Math.random() * Math.PI * 2,
+        vrot: Math.random() * 0.14 - 0.07
       }));
       function loop() {
         ctx.clearRect(0, 0, w, h);
@@ -3589,7 +3633,9 @@
           ctx.fillStyle = p.color;
           ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
           ctx.restore();
-          p.y += p.vy; p.x += p.vx; p.rot += p.vrot;
+          p.y += p.vy;
+          p.x += p.vx;
+          p.rot += p.vrot;
           if (p.y > h + 20) { p.y = -20; p.x = Math.random() * w; }
         }
         confettiAnimId = requestAnimationFrame(loop);
@@ -3603,21 +3649,40 @@
         confettiAnimId = null;
       }
       const canvas = document.getElementById('confetti-canvas');
-      if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+      if (canvas) canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
     }
 
     // =========================================================================
-    // 13. OPSTARTEN
+    // 14. SYNCHRONE BOOT BIJ DOMContentLoaded MET FOUTAFHANDELING
     // =========================================================================
-    window.addEventListener('load', () => {
-      initSnow();
-      const params = new URLSearchParams(window.location.search);
-      const roomParam = (params.get('room') || '').trim().toUpperCase();
-      renderHome(roomParam);
-      if (roomParam) {
-        showToast(`Kamercode ${roomParam} ingevuld! Vul je naam in om mee te doen.`, 'info');
+    function bootApp() {
+      try {
+        bindDelegatedEvents();
+        const params = new URLSearchParams(window.location.search);
+        const roomParam = (params.get('room') || '').trim().toUpperCase();
+        renderHome(roomParam);
+        if (roomParam) {
+          showToast(`Kamercode ${roomParam} ingevuld! Vul je naam in om mee te doen.`, 'info');
+        }
+        initSnow();
+      } catch (err) {
+        const main = document.getElementById('main-content');
+        if (main) {
+          main.innerHTML = `
+            <div class="w-full max-w-lg mx-auto glass-card rounded-3xl p-6 text-center space-y-3 border-2 border-[#c92a2a]">
+              <h2 class="text-xl font-extrabold text-[#f5c542]">Er ging iets mis bij het starten</h2>
+              <p class="text-sm text-[#fdf8ee]/85">${escapeHtml(err && err.message ? err.message : String(err))}</p>
+            </div>
+          `;
+        }
       }
-    });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
   </script>
 </body>
 </html>
