@@ -15,10 +15,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet" />
   <style>
-    body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top, #12382c 0%, #091f18 55%, #05120e 100%);
+    /* Directe donkere basisstijl voorkomt wit scherm als CDN traag laadt */
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #071914;
+      background-image: radial-gradient(circle at top, #12382c 0%, #091f18 55%, #05120e 100%);
       color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
       overflow-x: hidden;
     }
     .font-festive {
@@ -53,7 +58,7 @@
           <span class="text-2xl sm:text-3xl" aria-hidden="true">🎄</span>
           <span>
             <span class="block font-festive text-2xl sm:text-3xl leading-none text-[#f5c542] tracking-wide">De Grote Kerst Breinbreker</span>
-            <span class="block text-[11px] sm:text-xs text-emerald-200/80 font-medium">Per categorie • Playlist • Mini-game • Kamelenrace</span>
+            <span class="block text-[11px] sm:text-xs text-emerald-200/80 font-medium">Editie dec 2026 • Lingo • Raad de Stad • Kamelenrace</span>
           </span>
         </button>
 
@@ -103,7 +108,11 @@
     </section>
 
     <!-- Hoofdinhoud -->
-    <main id="main-content" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 md:p-8 w-full max-w-6xl mx-auto"></main>
+    <main id="main-content" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 md:p-8 w-full max-w-6xl mx-auto">
+      <div class="rounded-3xl bg-[#09231b] border border-[#f5c542]/30 p-6 text-center text-sm text-emerald-100">
+        Quiz wordt geladen…
+      </div>
+    </main>
 
     <!-- Versienummer in de hoek van het hoofdscherm -->
     <div id="app-version-badge" aria-label="Versienummer" class="fixed bottom-3 right-3 z-20 pointer-events-none select-none px-2.5 py-1 rounded-lg bg-[#071914]/85 border border-[#f5c542]/30 text-[11px] font-mono font-bold text-[#f5c542]/85 backdrop-blur-sm"></div>
@@ -111,14 +120,14 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & 18 VRAGEN (v7)
+    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & DECEMBER-2026 VRAGENSET (v8)
     // =========================================================================
     const PEER_PREFIX = 'kerstquiz-';
-    const APP_VERSION = 'v5.8';
-    const DEFAULT_QUESTIONS_VERSION = 7;
-    const STORAGE_QUESTIONS_KEY = 'kerstquiz_questions_v7';
-    const STORAGE_DIRTY_KEY = 'kerstquiz_custom_dirty_v7';
-    const STORAGE_CAT_FACTS_KEY = 'kerstquiz_cat_facts_v7';
+    const APP_VERSION = 'v5.9';
+    const DEFAULT_QUESTIONS_VERSION = 8;
+    const STORAGE_QUESTIONS_KEY = 'kerstquiz_questions_v8';
+    const STORAGE_DIRTY_KEY = 'kerstquiz_custom_dirty_v8';
+    const STORAGE_CAT_FACTS_KEY = 'kerstquiz_cat_facts_v8';
     const PLAYLIST_STORAGE_KEY = 'kerstquiz_playlist_v1';
 
     // Pas deze lijst aan om eigen grappige deelnemers-icoontjes toe te voegen
@@ -130,8 +139,10 @@
       'YouTube',
       'Muziek',
       'Slimste Mens',
+      'Lingo',
+      'Raad de Stad',
       'Instinkers & Doordenkers',
-      'AD Quiz'
+      'AD & NU Nieuwsquiz'
     ];
 
     const EMBEDDED_CATEGORY_FACTS = /*__EMBEDDED_CAT_FACTS_START__*/{
@@ -140,8 +151,12 @@
       'YouTube': 'Elke minuut wordt er honderden uren aan video geüpload; de allereerste clip duurde maar 19 seconden.',
       'Muziek': 'Sommige kersthits staan elk jaar weer in de hitlijsten en leveren tientallen jaren na uitkomst nog miljoenen streams op.',
       'Slimste Mens': 'In De Slimste Mens win je zelden op één gok: rustig losse trefwoorden stapelen tikt het hardst aan.',
+      'Lingo': 'Een slimme openingsgok pakt veel klinkers en veelvoorkomende medeklinkers zoals R, S, T, N en L.',
+      'Raad de Stad': 'Rivieren, dakkleuren en spoorlijnen verraden in stadsraadsels vaak sneller het land dan losse straatnamen.',
       'Instinkers & Doordenkers': 'Ons brein kiest graag het eerste antwoord dat lekker klinkt — precies daar gaat het bij raadsels mis.',
-      'AD Quiz': 'Bij nieuws- en jaarquizzen onthoud je vaak de rel, maar vergeet je de plaatsnaam of het jaartal.'
+      'AD & NU Nieuwsquiz': 'Bij jaaroverzichten onthoud je meestal het gevoel van het moment, maar sneuvelen de stad, uitslag of telling.',
+      'Familie-feitjes': 'Iedereen denkt de familie te kennen — tot blijkt wie ooit iets geks heeft uitgespookt.',
+      'Familie-vragen': 'De maker van de vraag mag deze ronde alleen grijnzend toekijken en scoort niet mee.'
     }/*__EMBEDDED_CAT_FACTS_END__*/;
 
     const POWERUPS = {
@@ -184,7 +199,7 @@
         id: 'q1',
         type: '24game',
         category: '24-Game',
-        roundTag: 'Categorie 1 • 24-Game',
+        roundTag: '24-Game',
         prompt: 'Maak precies 24 door elk van deze vier getallen exact één keer te gebruiken (+, −, ×, ÷):',
         time: 55,
         numbers: [2, 3, 4, 6],
@@ -196,7 +211,7 @@
         id: 'q2',
         type: 'open',
         category: 'Film',
-        roundTag: 'Categorie 2 • Film (Open Vuur)',
+        roundTag: 'Film • Open Vuur',
         prompt: 'Verbeter de beroemde Star Wars-misquote "Luke, I am your father". Welk eerste woord zegt Darth Vader echt?',
         time: 30,
         acceptedAnswers: ['no', 'nee', 'no, i am your father', 'no i am your father'],
@@ -207,7 +222,7 @@
         id: 'q3',
         type: 'open_deur',
         category: 'Film',
-        roundTag: 'Categorie 2 • Film (Open Deur)',
+        roundTag: 'Film • Open Deur',
         prompt: 'Wat weet jij over de kerstfilm "Home Alone" (1990)? Typ zoveel mogelijk losse trefwoorden (gescheiden door komma’s).',
         time: 40,
         keywords: ['kevin', 'parijs', 'wet bandits', 'strijkijzer', 'verfblik', 'john williams', 'chicago', 'mccallister'],
@@ -218,7 +233,7 @@
         id: 'q4',
         type: 'order',
         category: 'Film',
-        roundTag: 'Categorie 2 • Film (Volgorde)',
+        roundTag: 'Film • Volgorde',
         prompt: 'Zet deze 4 films die rond kerst worden gekeken van oud naar nieuw:',
         time: 35,
         items: ['It’s a Wonderful Life', 'Die Hard', 'Home Alone', 'Love Actually'],
@@ -229,7 +244,7 @@
         id: 'q5',
         type: 'mc',
         category: 'YouTube',
-        roundTag: 'Categorie 3 • YouTube',
+        roundTag: 'YouTube',
         prompt: 'De allereerste YouTube-video ooit (23 april 2005) heet "Me at the zoo". Bij welk dierenverblijf staat medeoprichter Jawed Karim?',
         time: 30,
         options: ['Pinguïns', 'Olifanten', 'Leeuwen', 'Giraffen'],
@@ -242,7 +257,7 @@
         id: 'q6',
         type: 'mc',
         category: 'YouTube',
-        roundTag: 'Categorie 3 • YouTube',
+        roundTag: 'YouTube',
         prompt: 'Hoe heet de internetgrap waarbij je iemand nietsvermoedend naar Rick Astleys "Never Gonna Give You Up" stuurt?',
         time: 25,
         options: ['Astley-trolling', 'Rickrolling', 'VHS-baiting', 'Synth-pranking'],
@@ -255,7 +270,7 @@
         id: 'q7',
         type: 'mc',
         category: 'Muziek',
-        roundTag: 'Categorie 4 • Muziek',
+        roundTag: 'Muziek',
         prompt: 'Wham! haalde met "Last Christmas" in december 1984 net niet de Britse kerst-nummer 1. Welk nummer hield hen ervan af?',
         time: 30,
         options: [
@@ -272,7 +287,7 @@
         id: 'q8',
         type: 'open',
         category: 'Muziek',
-        roundTag: 'Categorie 4 • Muziek (Open Vuur)',
+        roundTag: 'Muziek • Open Vuur',
         prompt: 'Welk sprankelend toets-/slaginstrument opent Mariah Carey’s "All I Want for Christmas Is You" naast haar zang?',
         time: 30,
         acceptedAnswers: ['celesta', 'klokkenspel', 'belletjes', 'bellen'],
@@ -283,7 +298,7 @@
         id: 'q9',
         type: 'order',
         category: 'Muziek',
-        roundTag: 'Categorie 4 • Muziek (Volgorde)',
+        roundTag: 'Muziek • Volgorde',
         prompt: 'Zet deze 4 grote hits van oud naar nieuw (oorspronkelijk uitkomstjaar):',
         time: 35,
         items: ['Last Christmas', 'All I Want for Christmas Is You', 'Mr. Brightside', 'Blinding Lights'],
@@ -294,7 +309,7 @@
         id: 'q10',
         type: 'open_deur',
         category: 'Slimste Mens',
-        roundTag: 'Categorie 5 • Slimste Mens (Open Deur)',
+        roundTag: 'Slimste Mens • Open Deur',
         prompt: 'Wat weet je van de Elfstedentocht? Typ zoveel mogelijk losse trefwoorden (gescheiden door komma’s).',
         time: 40,
         keywords: ['friesland', 'leeuwarden', '1997', '200 km', 'dokkum', 'kruisje', 'henk angenent'],
@@ -305,7 +320,7 @@
         id: 'q11',
         type: 'collectief_geheugen',
         category: 'Slimste Mens',
-        roundTag: 'Categorie 5 • Slimste Mens (Collectief Geheugen)',
+        roundTag: 'Slimste Mens • Collectief Geheugen',
         prompt: 'Collectief Geheugen: de maanlanding van Apollo 11 (1969). Noem namen en begrippen die erbij horen:',
         time: 40,
         keywords: ['neil armstrong', 'buzz aldrin', 'michael collins', 'eagle', 'zee der stilte', 'sea of tranquility'],
@@ -316,7 +331,7 @@
         id: 'q12',
         type: 'puzzel',
         category: 'Slimste Mens',
-        roundTag: 'Categorie 5 • Slimste Mens (Puzzel)',
+        roundTag: 'Slimste Mens • Puzzel',
         prompt: 'Zoek de 3 verborgen verbanden in het 9-tegelraster en typ de 3 thema’s (gescheiden door komma’s):',
         time: 45,
         puzzleGroups: [
@@ -329,20 +344,39 @@
       },
       {
         id: 'q13',
-        type: 'collectief_geheugen',
-        category: 'Slimste Mens',
-        roundTag: 'Categorie 5 • Slimste Mens (Collectief Geheugen)',
-        prompt: 'Collectief Geheugen: het puzzelspel Tetris (1984). Welke trefwoorden horen hierbij?',
-        time: 40,
-        keywords: ['aleksej pazjitnov', 'pazjitnov', 'sovjet-unie', 'game boy', 'vier blokjes', 'korobeiniki'],
-        hint: 'Denk aan de bedenker, het land, de draagbare spelcomputer en het deuntje.',
-        explanation: 'Aleksej Pazjitnov maakte Tetris in de Sovjet-Unie; op de Game Boy werd het wereldberoemd.'
+        type: 'lingo',
+        category: 'Lingo',
+        roundTag: 'Lingo • 5 letters',
+        prompt: 'Raad het 5-letterige kerstwoord in maximaal 6 pogingen op je telefoon.',
+        time: 65,
+        targetWord: 'KRANS',
+        hint: 'Hangt vaak aan de voordeur of ligt met kaarsen op tafel.',
+        explanation: 'Het woord was KRANS. Op de TV zag je alleen de kleurvakjes zodat niemand meelas.'
       },
       {
         id: 'q14',
+        type: 'city_guess',
+        category: 'Raad de Stad',
+        roundTag: 'Raad de Stad • Europa',
+        prompt: 'Welke Europese hoofdstad zoeken we? Zet een prikker op de kaart of typ de naam.',
+        time: 50,
+        cityName: 'Praag',
+        cityAliases: ['praag', 'prague', 'praha'],
+        mapX: 54,
+        mapY: 54,
+        clues: [
+          'De rivier de Moldau kronkelt dwars door het centrum.',
+          'Een beroemde astronomische klok trekt elk uur publiek.',
+          'Stenen voetgangersbrug met beelden verbindt de burchtzijde met de Oude Stad.'
+        ],
+        hint: 'Hoofdstad van Tsjechië.',
+        explanation: 'Praag! Bekend van de Karelsbrug, de Moldau en de astronomische klok.'
+      },
+      {
+        id: 'q15',
         type: 'open',
         category: 'Instinkers & Doordenkers',
-        roundTag: 'Categorie 6 • Instinkers & Doordenkers',
+        roundTag: 'Instinkers & Doordenkers',
         prompt: 'In het donker liggen 10 blauwe en 10 rode sokken los door elkaar. Hoeveel sokken moet je blind pakken om zeker 2 dezelfde te hebben?',
         time: 30,
         acceptedAnswers: ['3', 'drie'],
@@ -350,21 +384,10 @@
         explanation: 'Duivenhokprincipe: zijn de eerste 2 verschillend (rood + blauw), dan maakt sok 3 altijd een paar.'
       },
       {
-        id: 'q15',
-        type: 'open',
-        category: 'Instinkers & Doordenkers',
-        roundTag: 'Categorie 6 • Instinkers & Doordenkers',
-        prompt: 'Tijdens een kerstloop haal je de nummer 2 in. Op welke plek lig je nu?',
-        time: 25,
-        acceptedAnswers: ['2', '2e', 'tweede'],
-        hint: 'Je haalt niet de koploper in.',
-        explanation: 'Je neemt de plek over van degene die je voorbijgaat: plek 2.'
-      },
-      {
         id: 'q16',
         type: 'open',
         category: 'Instinkers & Doordenkers',
-        roundTag: 'Categorie 6 • Instinkers & Doordenkers',
+        roundTag: 'Instinkers & Doordenkers',
         prompt: 'Een kerstmuts en een kerstbal kosten samen € 1,10. De muts kost € 1,00 meer dan de bal. Hoeveel cent kost de bal?',
         time: 30,
         acceptedAnswers: ['5', '5 cent', '0,05', '0.05'],
@@ -374,26 +397,50 @@
       {
         id: 'q17',
         type: 'estimate',
-        category: 'AD Quiz',
-        roundTag: 'Categorie 7 • AD Quiz (Schatting)',
-        prompt: 'Ongeveer hoeveel kilometer kustlijn heeft Nederland (inclusief Waddeneilanden en zeearmen)?',
+        category: 'AD & NU Nieuwsquiz',
+        roundTag: 'AD & NU Nieuwsquiz • Winterspelen 2026',
+        prompt: 'Hoeveel gouden medailles pakte TeamNL in februari 2026 op de Olympische Winterspelen van Milaan Cortina?',
         time: 30,
-        target: 523,
-        tolerance: 80,
-        hint: 'Reken op iets meer dan 500 km.',
-        explanation: 'Een gangbare richtwaarde is circa 523 km; binnen ±80 km pak je de punten.'
+        target: 10,
+        tolerance: 1,
+        hint: 'Het werd een Nederlands Winterspelen-record, net in de dubbele cijfers.',
+        explanation: 'TeamNL won 10× goud (en 20 medailles in totaal: 10 goud, 7 zilver, 3 brons).'
       },
       {
         id: 'q18',
         type: 'mc',
-        category: 'AD Quiz',
-        roundTag: 'Categorie 7 • AD Quiz (Jaaroverzicht)',
-        prompt: 'In welke Nederlandse stad stond in december 2024 het Glazen Huis van 3FM Serious Request?',
+        category: 'AD & NU Nieuwsquiz',
+        roundTag: 'AD & NU Nieuwsquiz • December 2026',
+        prompt: 'In welke stad staat van 18 t/m 24 december 2026 het Glazen Huis van 3FM Serious Request?',
         time: 25,
-        options: ['Apeldoorn', 'Zwolle', 'Nijmegen', 'Amersfoort'],
+        options: ['Den Bosch', 'Arnhem', 'Zwolle', 'Apeldoorn'],
         correctIndex: 1,
-        hint: 'Overijsselse hoofdstad met het Rodetorenplein.',
-        explanation: 'In december 2024 stond het Glazen Huis op het Rodetorenplein in Zwolle.'
+        hint: 'Gelderse hoofdstad; het huis staat op de Markt.',
+        explanation: 'In december 2026 staat het Glazen Huis in Arnhem voor de Nederlandse Brandwonden Stichting.'
+      },
+      {
+        id: 'q19',
+        type: 'mc',
+        category: 'AD & NU Nieuwsquiz',
+        roundTag: 'AD & NU Nieuwsquiz • Sportjaar 2026',
+        prompt: 'Welk land won in juli 2026 de WK-finale voetbal door Argentinië na verlenging met 1–0 te verslaan?',
+        time: 25,
+        options: ['Frankrijk', 'Engeland', 'Spanje', 'Brazilië'],
+        correctIndex: 2,
+        hint: 'Ferran Torres maakte de winnende treffer in de verlenging.',
+        explanation: 'Spanje won op 19 juli 2026 in MetLife Stadium met 1–0 na verlenging van Argentinië.'
+      },
+      {
+        id: 'q20',
+        type: 'mc',
+        category: 'AD & NU Nieuwsquiz',
+        roundTag: 'AD & NU Nieuwsquiz • Muziekjaar 2026',
+        prompt: 'Welk land won in 2026 het Eurovisie Songfestival met het nummer "Bangaranga" van Dara?',
+        time: 25,
+        options: ['Bulgarije', 'Oostenrijk', 'Griekenland', 'Finland'],
+        correctIndex: 0,
+        hint: 'Balkanland dat met 516 punten bovenaan eindigde.',
+        explanation: 'Bulgarije won het Eurovisie Songfestival 2026 met "Bangaranga" van Dara.'
       }
     ]/*__EMBEDDED_QUESTIONS_END__*/;
 
@@ -405,18 +452,21 @@
     let hostConn = null;
     let roomCode = '';
     let questions = [];
+    let activeQuestions = [];
     let categoryFacts = {};
     let isCustomQuestions = false;
 
     let players = {}; // id -> player object
     let hostPhase = 'lobby'; // 'lobby' | 'category_intro' | 'question' | 'reveal' | 'minigame' | 'podium'
     let qIndex = 0;
+    let qTotalTime = 30;
     let timeLeft = 0;
     let timerInterval = null;
     let currentCategoryIntro = '';
     let lastAnnouncedCategory = '';
     let miniGameReturnIndex = 0;
     let triggeredMiniGames = {};
+    let categoryStats = {};
     let feed = [];
 
     // Spelerstatus
@@ -429,7 +479,9 @@
     let calcTokens = [];
     let calcUsedIndices = [];
     let orderDraft = [];
-    let orderQuestionKey = '';
+    let questionDraftKey = '';
+    let lingoDraft = '';
+    let cityPin = null;
     let frostUntil = 0;
     let frostTimer = null;
 
@@ -466,6 +518,26 @@
         .replace(/[^a-z0-9.,\s-]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
+    }
+
+    function cleanFiveLetterWord(value) {
+      const letters = String(value ?? '')
+        .toUpperCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^A-Z]/g, '');
+      return letters.length === 5 ? letters : '';
+    }
+
+    function shuffleArray(list) {
+      const copy = [...list];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
     }
 
     function showToast(message, tone = 'info') {
@@ -562,7 +634,7 @@
           }
         }
       } catch (_) {
-        // Valt terug op ingebouwde v7-set
+        // Valt terug op ingebouwde v8-set
       }
 
       questions = cloneDeep(EMBEDDED_QUESTIONS);
@@ -590,9 +662,7 @@
         localStorage.removeItem(STORAGE_QUESTIONS_KEY);
         localStorage.removeItem(STORAGE_DIRTY_KEY);
         localStorage.removeItem(STORAGE_CAT_FACTS_KEY);
-      } catch (_) {
-        // negeer
-      }
+      } catch (_) {}
       updateVersionBadge();
       showToast(`Standaardset v${DEFAULT_QUESTIONS_VERSION} (${questions.length} vragen) hersteld.`, 'ok');
       renderEditor();
@@ -637,9 +707,7 @@
           osc.start(now);
           osc.stop(now + 2.45);
         });
-      } catch (_) {
-        // Audio is optioneel
-      }
+      } catch (_) {}
     }
 
     function toggleMusic() {
@@ -675,9 +743,7 @@
             return parts[i + 1];
           }
         }
-      } catch (_) {
-        // negeer
-      }
+      } catch (_) {}
       return '';
     }
 
@@ -788,7 +854,7 @@
     }
 
     // =========================================================================
-    // 5. VEILIGE 24-GAME REKENPARSER (GEEN eval / new Function)
+    // 5. VEILIGE 24-GAME REKENPARSER & LINGO-BEOORDELING
     // =========================================================================
     function tokenizeExpression(expr) {
       const tokens = [];
@@ -893,8 +959,38 @@
       return { ok: false, reason: `Komt uit op ${Number(parsed.result.toFixed(2))}, niet 24` };
     }
 
+    // Exacte dubbele-lettertelling voor Lingo (groen eerst, daarna geel)
+    function evaluateLingoGuess(guessRaw, targetRaw) {
+      const guess = cleanFiveLetterWord(guessRaw);
+      const target = cleanFiveLetterWord(targetRaw) || 'KRANS';
+      if (!guess) return null;
+      const statuses = Array(5).fill('absent');
+      const remaining = {};
+
+      for (let i = 0; i < 5; i++) {
+        if (guess[i] === target[i]) {
+          statuses[i] = 'exact';
+        } else {
+          remaining[target[i]] = (remaining[target[i]] || 0) + 1;
+        }
+      }
+
+      for (let i = 0; i < 5; i++) {
+        if (statuses[i] !== 'exact' && remaining[guess[i]] > 0) {
+          statuses[i] = 'present';
+          remaining[guess[i]] -= 1;
+        }
+      }
+
+      return {
+        word: guess,
+        statuses,
+        solved: statuses.every((s) => s === 'exact')
+      };
+    }
+
     // =========================================================================
-    // 6. KAMELENRACE, POWER-UPS & SCORING (< 100 PUNTEN)
+    // 6. KAMELENRACE, RAAD DE STAD KAART, POWER-UPS & SCORING (< 100 PUNTEN)
     // =========================================================================
     function getUnderdogId() {
       const list = Object.values(players);
@@ -903,6 +999,35 @@
       if (sorted[0].score === sorted[sorted.length - 1].score) return '';
       if (sorted[0].score === sorted[1].score) return '';
       return sorted[0].id;
+    }
+
+    function renderEuropeMapSvg(pins = [], interactive = false) {
+      return `
+        <div ${interactive ? 'data-action="city-map-pick"' : ''} class="relative w-full aspect-[4/3] rounded-2xl overflow-hidden border border-white/15 bg-[#082433] select-none ${interactive ? 'cursor-crosshair' : ''}">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="w-full h-full block" role="img" aria-label="Kaart van Europa">
+            <rect x="0" y="0" width="100" height="100" fill="#0b2d3f" />
+            <!-- Subtiele breedte- en lengtelijnen -->
+            <line x1="25" y1="0" x2="25" y2="100" stroke="rgba(255,255,255,0.06)" stroke-width="0.4" />
+            <line x1="50" y1="0" x2="50" y2="100" stroke="rgba(255,255,255,0.06)" stroke-width="0.4" />
+            <line x1="75" y1="0" x2="75" y2="100" stroke="rgba(255,255,255,0.06)" stroke-width="0.4" />
+            <line x1="0" y1="25" x2="100" y2="25" stroke="rgba(255,255,255,0.06)" stroke-width="0.4" />
+            <line x1="0" y1="50" x2="100" y2="50" stroke="rgba(255,255,255,0.06)" stroke-width="0.4" />
+            <line x1="0" y1="75" x2="100" y2="75" stroke="rgba(255,255,255,0.06)" stroke-width="0.4" />
+            <!-- Vereenvoudigd Europa -->
+            <polygon points="41,6 54,4 61,15 56,28 45,29 39,19" fill="#1b4d3e" stroke="#4ea688" stroke-width="0.5" />
+            <polygon points="22,28 31,26 33,43 21,45" fill="#1b4d3e" stroke="#4ea688" stroke-width="0.5" />
+            <polygon points="15,35 20,34 20,42 15,41" fill="#1b4d3e" stroke="#4ea688" stroke-width="0.5" />
+            <polygon points="10,67 27,65 28,83 9,84" fill="#1b4d3e" stroke="#4ea688" stroke-width="0.5" />
+            <polygon points="26,46 86,28 92,76 68,85 57,72 48,84 44,68 25,66" fill="#1d5645" stroke="#5ec29f" stroke-width="0.6" />
+          </svg>
+          ${pins.map((pin) => `
+            <div class="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none flex flex-col items-center" style="left:${pin.x}%; top:${pin.y}%">
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold shadow ${pin.isTarget ? 'bg-[#f5c542] text-[#071914]' : 'bg-white text-[#071914]'}">${escapeHtml(pin.label)}</span>
+              <span class="w-2.5 h-2.5 rounded-full border-2 border-white ${pin.isTarget ? 'bg-rose-500' : 'bg-emerald-400'}"></span>
+            </div>
+          `).join('')}
+        </div>
+      `;
     }
 
     function renderCamelRaceBoard(compact = false) {
@@ -939,7 +1064,17 @@
       `;
     }
 
-    function evaluatePlayerAnswer(q, answer) {
+    function evaluatePlayerAnswer(q, answer, player) {
+      if (q.type === 'lingo') {
+        const rows = (player && player.lingoRows) || [];
+        if (player && player.lingoSolved) {
+          const attempts = rows.length;
+          const pts = attempts <= 2 ? 4 : attempts <= 4 ? 3 : 2;
+          return { hits: pts, correct: true, detail: `Geraden in ${attempts}/6` };
+        }
+        return { hits: 0, correct: false, detail: `${rows.length}/6 pogingen` };
+      }
+
       if (!answer) return { hits: 0, correct: false, detail: 'Geen invoer' };
 
       if (q.type === 'mc') {
@@ -972,6 +1107,25 @@
         const got = Array.isArray(answer.order) ? answer.order.map(normalizeText) : [];
         const correct = expected.length === got.length && expected.every((v, i) => v === got[i]);
         return { hits: correct ? 3 : 0, correct, detail: correct ? 'Volgorde klopt' : 'Net niet op volgorde' };
+      }
+
+      if (q.type === 'city_guess') {
+        const typed = normalizeText(answer.text || '');
+        const aliases = [q.cityName, ...(q.cityAliases || [])].map(normalizeText).filter(Boolean);
+        const textHit = Boolean(typed) && aliases.some((a) => typed === a || (a.length >= 4 && typed.includes(a)));
+        let dist = Infinity;
+        if (answer.pin && Number.isFinite(Number(answer.pin.x)) && Number.isFinite(Number(answer.pin.y))) {
+          const dx = Number(answer.pin.x) - Number(q.mapX ?? 50);
+          const dy = Number(answer.pin.y) - Number(q.mapY ?? 50);
+          dist = Math.hypot(dx, dy);
+        }
+        if (textHit || dist <= 7) {
+          return { hits: 4, correct: true, detail: textHit ? `${answer.text} (raak)` : 'Prikker pal raak' };
+        }
+        if (dist <= 15) {
+          return { hits: 2, correct: true, detail: 'Prikker dichtbij' };
+        }
+        return { hits: 0, correct: false, detail: answer.text || 'Mis geprikt' };
       }
 
       if (q.type === 'open_deur' || q.type === 'collectief_geheugen') {
@@ -1016,15 +1170,26 @@
     }
 
     function scoreCurrentQuestion() {
-      const q = questions[qIndex];
+      const q = activeQuestions[qIndex];
       if (!q) return;
       const is369 = (qIndex + 1) % 3 === 0;
       let fastestId = '';
       let fastestTime = Infinity;
 
+      if (!categoryStats[q.category]) {
+        categoryStats[q.category] = { attempts: 0, correct: 0, points: 0, byPlayer: {} };
+      }
+      const stat = categoryStats[q.category];
+
       Object.values(players).forEach((p) => {
+        if (q.authorId && p.id === q.authorId) {
+          p.lastDelta = 0;
+          p.lastEvalDetail = 'Eigen inbreng (scoort niet mee)';
+          return;
+        }
+
         const ans = p.lastAnswer;
-        const evalRes = evaluatePlayerAnswer(q, ans);
+        const evalRes = evaluatePlayerAnswer(q, ans, p);
         let gained = evalRes.hits;
         if (evalRes.correct && is369) {
           gained += 2;
@@ -1040,15 +1205,22 @@
         p.lastEvalDetail = evalRes.detail;
         p.score += gained;
 
+        stat.attempts += 1;
+        if (evalRes.correct) stat.correct += 1;
+        stat.points += gained;
+        stat.byPlayer[p.id] = (stat.byPlayer[p.id] || 0) + gained;
+
         if (evalRes.correct && ans && typeof ans.submittedAt === 'number' && ans.submittedAt < fastestTime) {
           fastestTime = ans.submittedAt;
           fastestId = p.id;
         }
       });
 
-      if (fastestId && q.type !== 'open_deur' && q.type !== 'collectief_geheugen' && q.type !== 'puzzel') {
+      if (fastestId && !['open_deur', 'collectief_geheugen', 'puzzel', 'lingo'].includes(q.type)) {
         players[fastestId].score += 1;
         players[fastestId].lastDelta += 1;
+        stat.points += 1;
+        stat.byPlayer[fastestId] = (stat.byPlayer[fastestId] || 0) + 1;
         pushFeed(`⚡ ${players[fastestId].name} was het snelst (+1 pt).`);
       }
       if (is369) {
@@ -1057,13 +1229,103 @@
     }
 
     // =========================================================================
-    // 7. HOST FLOW, MINI-GAME & BOTS
+    // 7. FAMILIE-INBRENG, HOST FLOW, MINI-GAME & BOTS
     // =========================================================================
+    function buildRunQuestions() {
+      const base = sortQuestionsByCategory(cloneDeep(questions));
+      const playerList = Object.values(players);
+
+      // Speler-Lingo-woorden toevoegen
+      playerList.forEach((p) => {
+        if (!p.submittedLingo) return;
+        base.push({
+          id: `fam-lingo-${p.id}`,
+          type: 'lingo',
+          category: 'Lingo',
+          roundTag: `Lingo • Woord van ${p.name}`,
+          prompt: `Raad het 5-letterwoord ingestuurd door ${p.name} (max. 6 pogingen).`,
+          time: 65,
+          targetWord: p.submittedLingo,
+          authorId: p.id,
+          hint: `Begint met ${p.submittedLingo[0]}.`,
+          explanation: `Het woord van ${p.name} was ${p.submittedLingo}.`
+        });
+      });
+
+      // Familie-feitjes ("Wie hoort bij dit feitje?")
+      if (playerList.length >= 2) {
+        playerList.forEach((p) => {
+          if (!p.personalFact) return;
+          const distractors = shuffleArray(
+            playerList.filter((other) => other.id !== p.id).map((other) => other.name)
+          ).slice(0, 3);
+          const options = shuffleArray([p.name, ...distractors]);
+          const correctIndex = options.indexOf(p.name);
+          base.push({
+            id: `fam-fact-${p.id}`,
+            type: 'mc',
+            category: 'Familie-feitjes',
+            roundTag: 'Familie-feitjes',
+            prompt: `Wie hoort bij dit feitje: "${p.personalFact}"?`,
+            time: 25,
+            options,
+            correctIndex,
+            authorId: p.id,
+            hint: 'Kijk wie er ineens te onschuldig kijkt.',
+            explanation: `Dit feitje hoort bij ${p.avatar} ${p.name}.`
+          });
+        });
+      }
+
+      // Zelfverzonnen vragen van deelnemers
+      playerList.forEach((p) => {
+        const cq = p.customQuestion;
+        if (!cq || !cq.prompt || !cq.correct) return;
+        const wrongs = String(cq.wrongs || '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .slice(0, 3);
+        while (wrongs.length < 3) {
+          wrongs.push(`Gokje ${wrongs.length + 1}`);
+        }
+        const options = shuffleArray([cq.correct, ...wrongs]);
+        base.push({
+          id: `fam-q-${p.id}`,
+          type: 'mc',
+          category: 'Familie-vragen',
+          roundTag: `Familie-vragen • Door ${p.name}`,
+          prompt: cq.prompt,
+          time: 30,
+          options,
+          correctIndex: options.indexOf(cq.correct),
+          authorId: p.id,
+          hint: cq.hint || `Verzonnen door ${p.name}.`,
+          explanation: `Juiste antwoord: ${cq.correct} (ingezonden door ${p.name}).`
+        });
+      });
+
+      return base;
+    }
+
     function clearQuestionTimer() {
       if (timerInterval) {
         clearInterval(timerInterval);
         timerInterval = null;
       }
+    }
+
+    function startQuizRun() {
+      activeQuestions = buildRunQuestions();
+      categoryStats = {};
+      lastAnnouncedCategory = '';
+      triggeredMiniGames = {};
+      Object.values(players).forEach((p) => {
+        p.score = 0;
+        p.miniGameScore = 0;
+        p.inventory = { double: 1, clear: 1, blizzard: 1, gluhwein: 1 };
+      });
+      goToQuestionOrCategoryIntro(0, false);
     }
 
     function goToQuestionOrCategoryIntro(index, allowMiniGame = true) {
@@ -1074,7 +1336,7 @@
         startMiniGame();
         return;
       }
-      if (index >= questions.length) {
+      if (index >= activeQuestions.length) {
         hostPhase = 'podium';
         launchConfetti();
         broadcastState();
@@ -1083,7 +1345,7 @@
       }
 
       qIndex = index;
-      const q = questions[qIndex];
+      const q = activeQuestions[qIndex];
       if (q.category !== lastAnnouncedCategory) {
         lastAnnouncedCategory = q.category;
         currentCategoryIntro = q.category;
@@ -1098,14 +1360,17 @@
 
     function beginActiveQuestion() {
       clearQuestionTimer();
-      const q = questions[qIndex];
+      const q = activeQuestions[qIndex];
       if (!q) return;
       hostPhase = 'question';
-      timeLeft = Number(q.time) || 30;
+      qTotalTime = Number(q.time) || 30;
+      timeLeft = qTotalTime;
       Object.values(players).forEach((p) => {
         p.lastAnswer = null;
         p.lastDelta = 0;
         p.lastEvalDetail = '';
+        p.lingoRows = [];
+        p.lingoSolved = false;
       });
       broadcastState();
       renderHost();
@@ -1179,7 +1444,7 @@
         pushFeed(`🪨 ${last.name} eindigt onderaan in Pakjes-Sprint (−2 pt).`);
       }
       const nextIdx = typeof miniGameReturnIndex === 'number' ? miniGameReturnIndex : qIndex + 1;
-      if (nextIdx < questions.length) {
+      if (nextIdx < activeQuestions.length) {
         goToQuestionOrCategoryIntro(nextIdx, false);
       } else {
         hostPhase = 'podium';
@@ -1189,9 +1454,17 @@
       }
     }
 
-    // Voegt een test-bot toe zodat je solo alle rondes kunt nalopen
+    // Voegt een test-bot toe (met voorbeeld-feitje zodat solo testen alles raakt)
     function addTestBot() {
       const botNames = ['Tante Truus', 'Oom Wim', 'Neef Bram', 'Nicht Lotte', 'Opa Henk', 'Oma Nel'];
+      const botFacts = [
+        'Heeft ooit de kerstkalkoen laten aanbranden door een potje Rummikub',
+        'Zingt in juni al stiekem kerstliedjes onder de douche',
+        'Verzamelt foute kersttruien met knipperende lampjes',
+        'Won ooit een pubquiz door één gok op de laatste vraag',
+        'Kan alle namen van de rendieren achterstevoren opzeggen',
+        'Zet de thermostaat op 23 graden zodra het buiten 12 graden is'
+      ];
       const count = Object.keys(players).length;
       const id = `bot-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
       const name = botNames[count % botNames.length];
@@ -1203,10 +1476,15 @@
         miniGameScore: 0,
         isBot: true,
         conn: null,
+        personalFact: count < 2 ? botFacts[count % botFacts.length] : '',
+        submittedLingo: '',
+        customQuestion: null,
         inventory: { double: 1, clear: 1, blizzard: 1, gluhwein: 1 },
         lastAnswer: null,
         lastDelta: 0,
-        lastEvalDetail: ''
+        lastEvalDetail: '',
+        lingoRows: [],
+        lingoSolved: false
       };
       pushFeed(`🤖 ${name} schuift aan als testspeler.`);
       broadcastState();
@@ -1214,10 +1492,10 @@
     }
 
     function simulateBotAnswers() {
-      const q = questions[qIndex];
+      const q = activeQuestions[qIndex];
       if (!q) return;
       Object.values(players).forEach((p) => {
-        if (!p.isBot) return;
+        if (!p.isBot || (q.authorId && p.id === q.authorId)) return;
         const delay = 600 + Math.floor(Math.random() * 1400);
         setTimeout(() => {
           if (hostPhase !== 'question' || !players[p.id] || players[p.id].lastAnswer) return;
@@ -1229,25 +1507,41 @@
           } else if (q.type === 'open') {
             answer.text = Math.random() > 0.45 ? (q.acceptedAnswers || [''])[0] : 'gokje';
           } else if (q.type === 'estimate') {
-            answer.text = String(Number(q.target || 100) + Math.floor((Math.random() - 0.5) * 140));
+            answer.text = String(Number(q.target || 10) + (Math.random() > 0.5 ? 0 : 3));
           } else if (q.type === 'order') {
             answer.order = Math.random() > 0.45 ? [...(q.items || [])] : [...(q.items || [])].reverse();
           } else if (q.type === 'open_deur' || q.type === 'collectief_geheugen') {
             answer.text = (q.keywords || []).slice(0, 2).join(', ');
           } else if (q.type === 'puzzel') {
             answer.text = (q.puzzleGroups || []).slice(0, 2).map((g) => g.theme).join(', ');
+          } else if (q.type === 'lingo') {
+            const first = evaluateLingoGuess('STERN', q.targetWord);
+            const second = evaluateLingoGuess(Math.random() > 0.45 ? q.targetWord : 'KAARS', q.targetWord);
+            p.lingoRows = [first, second].filter(Boolean);
+            p.lingoSolved = Boolean(second && second.solved);
+          } else if (q.type === 'city_guess') {
+            answer.pin = {
+              x: Number(q.mapX ?? 54) + Math.round((Math.random() - 0.5) * 16),
+              y: Number(q.mapY ?? 54) + Math.round((Math.random() - 0.5) * 16)
+            };
           }
           players[p.id].lastAnswer = answer;
-          const allDone = Object.values(players).length > 0 && Object.values(players).every((pl) => Boolean(pl.lastAnswer));
-          broadcastState();
-          renderHost();
-          if (allDone) {
-            setTimeout(() => {
-              if (hostPhase === 'question') revealCurrentQuestion();
-            }, 500);
-          }
+          checkAllPlayersFinished();
         }, delay);
       });
+    }
+
+    function checkAllPlayersFinished() {
+      const q = activeQuestions[qIndex];
+      const eligible = Object.values(players).filter((pl) => !(q && q.authorId && pl.id === q.authorId));
+      const allDone = eligible.length > 0 && eligible.every((pl) => Boolean(pl.lastAnswer));
+      broadcastState();
+      renderHost();
+      if (allDone) {
+        setTimeout(() => {
+          if (hostPhase === 'question') revealCurrentQuestion();
+        }, 500);
+      }
     }
 
     function kickPlayer(id) {
@@ -1274,18 +1568,29 @@
       }
     }
 
+    function getVisibleCityClues(q) {
+      const clues = Array.isArray(q.clues) ? q.clues : [];
+      if (clues.length === 0) return [];
+      const total = Math.max(1, qTotalTime || Number(q.time) || 50);
+      const elapsedRatio = (total - timeLeft) / total;
+      const unlocked = elapsedRatio >= 0.66 ? 3 : elapsedRatio >= 0.33 ? 2 : 1;
+      return clues.slice(0, Math.min(clues.length, unlocked));
+    }
+
     function buildPublicState() {
-      const q = questions[qIndex] || null;
+      const q = activeQuestions[qIndex] || null;
       const sanitizedQuestion = q ? {
         id: q.id,
         type: q.type,
         category: q.category,
         roundTag: q.roundTag,
         prompt: q.prompt,
+        authorId: q.authorId || '',
         numbers: q.numbers || [],
         options: q.options || [],
         items: q.items || [],
         puzzleTiles: (q.puzzleGroups || []).flatMap((g) => g.tiles || []),
+        clues: q.type === 'city_guess' ? getVisibleCityClues(q) : [],
         hint: q.hint || ''
       } : null;
 
@@ -1293,7 +1598,7 @@
         hostPhase,
         roomCode,
         qIndex,
-        totalQuestions: questions.length,
+        totalQuestions: activeQuestions.length || questions.length,
         timeLeft,
         categoryIntro: currentCategoryIntro,
         categoryFact: getCategoryFact(currentCategoryIntro),
@@ -1308,6 +1613,8 @@
           miniGameScore: p.miniGameScore || 0,
           answered: Boolean(p.lastAnswer),
           lastDelta: p.lastDelta || 0,
+          lingoRows: p.lingoRows || [],
+          lingoSolved: Boolean(p.lingoSolved),
           inventory: p.inventory || { double: 0, clear: 0, blizzard: 0, gluhwein: 0 }
         }))
       };
@@ -1324,6 +1631,19 @@
       });
     }
 
+    function applyPowerupTarget(attacker, powerupId, targetId) {
+      if (!powerupId || !targetId || (powerupId !== 'blizzard' && powerupId !== 'gluhwein')) return;
+      if (!attacker.inventory || attacker.inventory[powerupId] <= 0) return;
+      const underdog = getUnderdogId();
+      if (targetId === underdog || !players[targetId]) return;
+      attacker.inventory[powerupId] -= 1;
+      const target = players[targetId];
+      pushFeed(`${POWERUPS[powerupId].icon} ${attacker.name} gebruikt ${POWERUPS[powerupId].name} op ${target.name}.`);
+      if (target.conn && target.conn.open) {
+        try { target.conn.send({ type: 'effect', effect: powerupId, from: attacker.name }); } catch (_) {}
+      }
+    }
+
     function handleHostMessage(conn, msg) {
       if (!msg || typeof msg !== 'object') return;
       if (msg.type === 'join') {
@@ -1332,8 +1652,26 @@
           (p) => normalizeText(p.name) === normalizeText(cleanName)
         );
         const playerId = existing ? existing.id : `pl-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+        const fact = String(msg.personalFact || '').trim().slice(0, 140);
+        const lingoWord = cleanFiveLetterWord(msg.submittedLingo || '');
+        const cq = msg.customQuestion && msg.customQuestion.prompt && msg.customQuestion.correct
+          ? {
+              prompt: String(msg.customQuestion.prompt).trim().slice(0, 160),
+              correct: String(msg.customQuestion.correct).trim().slice(0, 60),
+              wrongs: String(msg.customQuestion.wrongs || '').trim().slice(0, 160),
+              hint: String(msg.customQuestion.hint || '').trim().slice(0, 120)
+            }
+          : null;
+
         players[playerId] = existing
-          ? { ...existing, avatar: msg.avatar || existing.avatar, conn }
+          ? {
+              ...existing,
+              avatar: msg.avatar || existing.avatar,
+              personalFact: fact || existing.personalFact || '',
+              submittedLingo: lingoWord || existing.submittedLingo || '',
+              customQuestion: cq || existing.customQuestion || null,
+              conn
+            }
           : {
               id: playerId,
               name: cleanName,
@@ -1342,10 +1680,15 @@
               miniGameScore: 0,
               isBot: false,
               conn,
+              personalFact: fact,
+              submittedLingo: lingoWord,
+              customQuestion: cq,
               inventory: { double: 1, clear: 1, blizzard: 1, gluhwein: 1 },
               lastAnswer: null,
               lastDelta: 0,
-              lastEvalDetail: ''
+              lastEvalDetail: '',
+              lingoRows: [],
+              lingoSolved: false
             };
         try { conn.send({ type: 'joined', playerId }); } catch (_) {}
         pushFeed(`${players[playerId].avatar} ${cleanName} doet mee.`);
@@ -1354,25 +1697,30 @@
         return;
       }
 
+      if (msg.type === 'lingo_guess') {
+        const p = players[msg.playerId];
+        const q = activeQuestions[qIndex];
+        if (!p || !q || q.type !== 'lingo' || hostPhase !== 'question') return;
+        if (q.authorId && p.id === q.authorId) return;
+        if (p.lingoSolved || (p.lingoRows && p.lingoRows.length >= 6)) return;
+        const row = evaluateLingoGuess(msg.word, q.targetWord);
+        if (!row) return;
+        p.lingoRows = [...(p.lingoRows || []), row];
+        if (row.solved) p.lingoSolved = true;
+        if (p.lingoSolved || p.lingoRows.length >= 6) {
+          p.lastAnswer = { submittedAt: Date.now(), powerup: msg.powerup || null };
+        }
+        applyPowerupTarget(p, msg.powerup, msg.targetId);
+        checkAllPlayersFinished();
+        return;
+      }
+
       if (msg.type === 'answer') {
         const p = players[msg.playerId];
         if (!p || hostPhase !== 'question') return;
-        p.lastAnswer = { ...(msg.answer || {}), submittedAt: Date.now() };
-        if (msg.powerup && msg.targetId && (msg.powerup === 'blizzard' || msg.powerup === 'gluhwein')) {
-          if (p.inventory && p.inventory[msg.powerup] > 0) {
-            const underdog = getUnderdogId();
-            if (msg.targetId !== underdog && players[msg.targetId]) {
-              p.inventory[msg.powerup] -= 1;
-              const target = players[msg.targetId];
-              pushFeed(`${POWERUPS[msg.powerup].icon} ${p.name} gebruikt ${POWERUPS[msg.powerup].name} op ${target.name}.`);
-              if (target.conn && target.conn.open) {
-                try { target.conn.send({ type: 'effect', effect: msg.powerup, from: p.name }); } catch (_) {}
-              }
-            }
-          }
-        }
-        broadcastState();
-        renderHost();
+        p.lastAnswer = { ...(msg.answer || {}), powerup: msg.powerup || null, submittedAt: Date.now() };
+        applyPowerupTarget(p, msg.powerup, msg.targetId);
+        checkAllPlayersFinished();
         return;
       }
 
@@ -1392,6 +1740,8 @@
       updateVersionBadge();
       roomCode = generateRoomCode();
       players = {};
+      activeQuestions = sortQuestionsByCategory(cloneDeep(questions));
+      categoryStats = {};
       hostPhase = 'lobby';
       qIndex = 0;
       lastAnnouncedCategory = '';
@@ -1425,7 +1775,7 @@
       }
     }
 
-    function joinAsPlayer(codeInput, nameInput, avatarInput) {
+    function joinAsPlayer(codeInput, nameInput, avatarInput, extras = {}) {
       const cleanCode = String(codeInput || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
       const cleanName = String(nameInput || '').trim().slice(0, 20);
       if (cleanCode.length !== 4 || !cleanName) {
@@ -1459,7 +1809,14 @@
           hostConn = peer.connect(`${PEER_PREFIX}${roomCode}`);
           hostConn.on('open', () => {
             setConnStatus('ok', `In ${roomCode}`);
-            hostConn.send({ type: 'join', name: myName, avatar: myAvatar });
+            hostConn.send({
+              type: 'join',
+              name: myName,
+              avatar: myAvatar,
+              personalFact: extras.personalFact || '',
+              submittedLingo: extras.submittedLingo || '',
+              customQuestion: extras.customQuestion || null
+            });
           });
           hostConn.on('data', (msg) => {
             if (!msg || typeof msg !== 'object') return;
@@ -1510,9 +1867,7 @@
             colorLight: '#ffffff'
           });
           return;
-        } catch (_) {
-          // Valt terug op SVG
-        }
+        } catch (_) {}
       }
       el.innerHTML = `
         <svg viewBox="0 0 120 120" class="w-36 h-36 bg-white rounded-xl p-2" role="img" aria-label="Kamercode">
@@ -1582,13 +1937,13 @@
       } catch (_) {}
 
       main.innerHTML = `
-        <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-5">
           <section class="rounded-3xl bg-[#09231b]/90 border border-[#f5c542]/35 p-6 sm:p-7 flex flex-col justify-between gap-5 shadow-2xl">
             <div class="space-y-2.5">
               <span class="inline-block px-3 py-1 rounded-full bg-[#f5c542]/15 text-[#f5c542] text-xs font-extrabold">TV / Cast-scherm</span>
               <h1 class="text-2xl sm:text-3xl font-extrabold text-white">Host de Kerstquiz</h1>
               <p class="text-sm text-emerald-100/80">
-                ${questions.length} vragen gerangschikt in ${CATEGORY_ORDER.length} categorieën, met overgangsfeitjes, Pakjes-Sprint na vraag 10 en kamelenrace.
+                ${questions.length} vragen in ${CATEGORY_ORDER.length} categorieën: december-2026-nieuws, Lingo, Raad de Stad, Slimste Mens, 24-Game en familie-inbreng.
               </p>
             </div>
             <div class="space-y-2.5">
@@ -1606,23 +1961,47 @@
               <span class="inline-block px-3 py-1 rounded-full bg-emerald-400/15 text-emerald-200 text-xs font-extrabold">Telefoon</span>
               <h2 class="text-2xl font-extrabold text-white">Doe mee met de familie</h2>
             </div>
-            <form id="join-form" class="space-y-3.5">
-              <div>
-                <label class="block text-xs font-bold text-emerald-200/85 mb-1" for="join-room">Kamercode (4 letters)</label>
-                <input id="join-room" type="text" maxlength="4" value="${escapeHtml(savedRoom)}" placeholder="ABCD" class="w-full px-4 py-3 rounded-2xl bg-[#061812] border border-white/15 text-lg font-mono font-extrabold tracking-widest uppercase text-white focus:outline-none focus:border-[#f5c542]" />
+            <form id="join-form" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-emerald-200/85 mb-1" for="join-room">Kamercode (4 letters)</label>
+                  <input id="join-room" type="text" maxlength="4" value="${escapeHtml(savedRoom)}" placeholder="ABCD" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#061812] border border-white/15 text-lg font-mono font-extrabold tracking-widest uppercase text-white focus:outline-none focus:border-[#f5c542]" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-emerald-200/85 mb-1" for="join-name">Jouw naam</label>
+                  <input id="join-name" type="text" maxlength="20" value="${escapeHtml(savedName)}" placeholder="Bijv. Tante Joke" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#061812] border border-white/15 text-base font-semibold text-white focus:outline-none focus:border-[#f5c542]" />
+                </div>
               </div>
-              <div>
-                <label class="block text-xs font-bold text-emerald-200/85 mb-1" for="join-name">Jouw naam</label>
-                <input id="join-name" type="text" maxlength="20" value="${escapeHtml(savedName)}" placeholder="Bijv. Tante Joke" class="w-full px-4 py-3 rounded-2xl bg-[#061812] border border-white/15 text-base font-semibold text-white focus:outline-none focus:border-[#f5c542]" />
-              </div>
+
               <div>
                 <span class="block text-xs font-bold text-emerald-200/85 mb-1.5">Kies je icoontje</span>
                 <div class="grid grid-cols-6 gap-2">
                   ${AVATARS.map((av) => `
-                    <button type="button" data-action="pick-avatar" data-avatar="${escapeHtml(av)}" class="p-2.5 rounded-xl border text-xl transition ${av === myAvatar ? 'bg-[#f5c542]/25 border-[#f5c542]' : 'bg-white/5 border-white/10 hover:bg-white/10'}">${av}</button>
+                    <button type="button" data-action="pick-avatar" data-avatar="${escapeHtml(av)}" class="p-2 rounded-xl border text-xl transition ${av === myAvatar ? 'bg-[#f5c542]/25 border-[#f5c542]' : 'bg-white/5 border-white/10 hover:bg-white/10'}">${av}</button>
                   `).join('')}
                 </div>
               </div>
+
+              <div>
+                <label class="block text-xs font-bold text-emerald-200/85 mb-1" for="join-fact">Leuk feitje over jezelf (optioneel)</label>
+                <input id="join-fact" type="text" maxlength="140" placeholder="Bijv. Ooit een kerstboom omver gefietst" class="w-full px-3.5 py-2 rounded-xl bg-[#061812] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-[#f5c542]" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-emerald-200/85 mb-1" for="join-lingo">Lingo-woord van 5 letters (optioneel)</label>
+                <input id="join-lingo" type="text" maxlength="5" placeholder="ENGEL" class="w-full px-3.5 py-2 rounded-xl bg-[#061812] border border-white/15 text-xs sm:text-sm font-mono uppercase tracking-widest text-white focus:outline-none focus:border-[#f5c542]" />
+              </div>
+
+              <details class="rounded-2xl bg-white/5 border border-white/10 p-3 text-xs">
+                <summary class="cursor-pointer font-bold text-[#f5c542]">+ Eigen quizvraag meesturen (optioneel)</summary>
+                <div class="mt-2.5 space-y-2">
+                  <input id="join-custom-q" type="text" maxlength="160" placeholder="Jouw vraag voor de familie…" class="w-full px-3 py-2 rounded-xl bg-[#061812] border border-white/15 text-xs text-white" />
+                  <input id="join-custom-correct" type="text" maxlength="60" placeholder="Juiste antwoord" class="w-full px-3 py-2 rounded-xl bg-[#061812] border border-white/15 text-xs text-white" />
+                  <input id="join-custom-wrong" type="text" maxlength="160" placeholder="3 foute opties, gescheiden door komma’s" class="w-full px-3 py-2 rounded-xl bg-[#061812] border border-white/15 text-xs text-white" />
+                  <input id="join-custom-hint" type="text" maxlength="120" placeholder="Korte hint (optioneel)" class="w-full px-3 py-2 rounded-xl bg-[#061812] border border-white/15 text-xs text-white" />
+                </div>
+              </details>
+
               <button type="submit" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-[#062018] font-extrabold text-base transition">
                 Verbind met TV →
               </button>
@@ -1666,6 +2045,90 @@
       return '';
     }
 
+    function renderPodiumAndCategoryStats(list) {
+      const first = list[0] || null;
+      const second = list[1] || null;
+      const third = list[2] || null;
+      const cats = Object.keys(categoryStats);
+
+      return `
+        <div class="w-full max-w-5xl space-y-5">
+          <div class="rounded-3xl bg-[#09231b]/95 border border-[#f5c542]/45 p-6 sm:p-8 text-center space-y-6 shadow-2xl">
+            <div class="space-y-1">
+              <span class="text-xs font-extrabold uppercase tracking-widest text-[#f5c542]">Podiumceremonie</span>
+              <h2 class="font-festive text-5xl sm:text-6xl text-[#f5c542]">Eindstand Kerstquiz</h2>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 items-end max-w-2xl mx-auto pt-4">
+              <div class="rounded-t-2xl bg-slate-300/15 border border-slate-300/35 p-3 h-36 flex flex-col justify-between">
+                <div class="text-2xl">🥈</div>
+                <div>
+                  <div class="text-2xl">${second ? escapeHtml(second.avatar) : '—'}</div>
+                  <div class="font-extrabold text-xs sm:text-sm truncate">${second ? escapeHtml(second.name) : 'Geen #2'}</div>
+                  <div class="font-mono text-xs text-[#f5c542]">${second ? `${second.score} pt` : ''}</div>
+                </div>
+              </div>
+
+              <div class="rounded-t-2xl bg-[#f5c542]/20 border-2 border-[#f5c542] p-3.5 h-48 flex flex-col justify-between shadow-xl">
+                <div class="text-3xl">👑</div>
+                <div>
+                  <div class="text-3xl">${first ? escapeHtml(first.avatar) : '—'}</div>
+                  <div class="font-extrabold text-sm sm:text-base truncate">${first ? escapeHtml(first.name) : 'Geen winnaar'}</div>
+                  <div class="font-mono text-sm font-extrabold text-[#f5c542]">${first ? `${first.score} pt` : ''}</div>
+                </div>
+              </div>
+
+              <div class="rounded-t-2xl bg-amber-600/20 border border-amber-400/35 p-3 h-28 flex flex-col justify-between">
+                <div class="text-2xl">🥉</div>
+                <div>
+                  <div class="text-2xl">${third ? escapeHtml(third.avatar) : '—'}</div>
+                  <div class="font-extrabold text-xs sm:text-sm truncate">${third ? escapeHtml(third.name) : 'Geen #3'}</div>
+                  <div class="font-mono text-xs text-[#f5c542]">${third ? `${third.score} pt` : ''}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          ${renderCamelRaceBoard(false)}
+
+          ${cats.length > 0 ? `
+            <section class="rounded-3xl bg-[#09231b]/95 border border-white/15 p-5 sm:p-6 space-y-4">
+              <h3 class="text-xl font-extrabold text-[#f5c542]">Feiten &amp; statistieken per categorie</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${cats.map((cat) => {
+                  const st = categoryStats[cat];
+                  const hitPct = st.attempts > 0 ? Math.round((st.correct / st.attempts) * 100) : 0;
+                  let topName = '—';
+                  let topPts = -1;
+                  Object.entries(st.byPlayer || {}).forEach(([pid, pts]) => {
+                    if (pts > topPts && players[pid]) {
+                      topPts = pts;
+                      topName = `${players[pid].avatar} ${players[pid].name} (${pts} pt)`;
+                    }
+                  });
+                  return `
+                    <div class="rounded-2xl bg-white/5 border border-white/10 p-4 space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="font-extrabold text-sm text-white">${escapeHtml(cat)}</span>
+                        <span class="font-mono text-xs font-bold text-[#f5c542]">${hitPct}% raak • ${st.points} pt</span>
+                      </div>
+                      <div class="text-xs text-emerald-200/85">Uitblinker: ${escapeHtml(topName)}</div>
+                      <p class="text-xs text-emerald-100/75">${escapeHtml(getCategoryFact(cat))}</p>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+          ` : ''}
+
+          <div class="flex justify-center gap-3">
+            <button type="button" data-action="start-host" class="px-6 py-3 rounded-2xl bg-[#f5c542] text-[#071914] font-extrabold">Nieuwe kamer</button>
+            <button type="button" data-action="go-home" class="px-6 py-3 rounded-2xl bg-white/10 font-bold">Naar start</button>
+          </div>
+        </div>
+      `;
+    }
+
     function renderHost() {
       const main = document.getElementById('main-content');
       if (!main) return;
@@ -1674,6 +2137,7 @@
       if (hostPhase === 'lobby') {
         const baseUrl = `${window.location.origin}${window.location.pathname}`;
         const joinUrl = `${baseUrl}?room=${encodeURIComponent(roomCode)}`;
+        const previewCount = buildRunQuestions().length;
         main.innerHTML = `
           <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-3 gap-5">
             <section class="rounded-3xl bg-[#09231b]/90 border border-[#f5c542]/35 p-6 flex flex-col items-center text-center gap-4">
@@ -1695,14 +2159,23 @@
                     <button type="button" data-action="test-minigame" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold">Test Mini-Game</button>
                   </div>
                 </div>
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   ${list.length === 0 ? `
                     <div class="col-span-full p-5 rounded-2xl bg-white/5 text-sm text-emerald-100/75">
                       Scan de QR-code op een telefoon of voeg een paar Test-Bots toe om solo te oefenen.
                     </div>
                   ` : list.map((p) => `
                     <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-white/5 border border-white/10">
-                      <span class="font-bold text-sm truncate">${escapeHtml(p.avatar)} ${escapeHtml(p.name)}</span>
+                      <div class="min-w-0">
+                        <div class="font-bold text-sm truncate">${escapeHtml(p.avatar)} ${escapeHtml(p.name)}</div>
+                        <div class="text-[11px] text-emerald-200/75">
+                          ${[
+                            p.personalFact ? 'Feitje ✓' : '',
+                            p.submittedLingo ? 'Lingo ✓' : '',
+                            p.customQuestion ? 'Eigen vraag ✓' : ''
+                          ].filter(Boolean).join(' • ') || 'Klaar om te spelen'}
+                        </div>
+                      </div>
                       <button type="button" data-action="kick-player" data-id="${escapeHtml(p.id)}" class="text-xs text-rose-300 hover:text-rose-200 font-bold px-1.5 py-0.5 rounded">✕</button>
                     </div>
                   `).join('')}
@@ -1710,7 +2183,7 @@
               </div>
 
               <button type="button" data-action="start-quiz" class="w-full py-4 px-5 rounded-2xl bg-[#f5c542] hover:bg-[#ffd666] text-[#071914] font-extrabold text-lg transition">
-                Start quiz (${questions.length} vragen) →
+                Start quiz (${previewCount} vragen incl. familie-inbreng) →
               </button>
             </section>
           </div>
@@ -1767,33 +2240,30 @@
       }
 
       if (hostPhase === 'podium') {
-        main.innerHTML = `
-          <div class="w-full max-w-4xl space-y-5">
-            <div class="rounded-3xl bg-[#09231b]/95 border border-[#f5c542]/45 p-7 text-center space-y-3">
-              <h2 class="font-festive text-5xl sm:text-6xl text-[#f5c542]">Eindstand Kerstquiz</h2>
-              ${list[0] ? `<p class="text-xl font-extrabold text-white">🏆 ${escapeHtml(list[0].avatar)} ${escapeHtml(list[0].name)} wint met ${list[0].score} punten</p>` : ''}
-            </div>
-            ${renderCamelRaceBoard(false)}
-            <div class="flex justify-center gap-3">
-              <button type="button" data-action="start-host" class="px-6 py-3 rounded-2xl bg-[#f5c542] text-[#071914] font-extrabold">Nieuwe kamer</button>
-              <button type="button" data-action="go-home" class="px-6 py-3 rounded-2xl bg-white/10 font-bold">Naar start</button>
-            </div>
-          </div>
-        `;
+        main.innerHTML = renderPodiumAndCategoryStats(list);
         return;
       }
 
-      const q = questions[qIndex];
+      const q = activeQuestions[qIndex];
       const answeredCount = list.filter((p) => Boolean(p.lastAnswer)).length;
       const isRevealed = hostPhase === 'reveal';
-      const isSlimsteMulti = q && (q.type === 'open_deur' || q.type === 'collectief_geheugen' || q.type === 'puzzel');
+      const isSlimsteMulti = q && ['open_deur', 'collectief_geheugen', 'puzzel'].includes(q.type);
+      const cityPins = [];
+      if (q && q.type === 'city_guess' && isRevealed) {
+        cityPins.push({ x: Number(q.mapX ?? 54), y: Number(q.mapY ?? 54), label: q.cityName, isTarget: true });
+        list.forEach((p) => {
+          if (p.lastAnswer && p.lastAnswer.pin) {
+            cityPins.push({ x: p.lastAnswer.pin.x, y: p.lastAnswer.pin.y, label: p.name, isTarget: false });
+          }
+        });
+      }
 
       main.innerHTML = `
         <div class="w-full max-w-5xl space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
               <span class="px-3 py-1 rounded-full bg-rose-700/80 text-white text-xs font-extrabold">${escapeHtml(q.roundTag || q.category)}</span>
-              <span class="text-sm font-bold text-emerald-100/90">Vraag ${qIndex + 1} van ${questions.length}</span>
+              <span class="text-sm font-bold text-emerald-100/90">Vraag ${qIndex + 1} van ${activeQuestions.length}</span>
               ${(qIndex + 1) % 3 === 0 ? '<span class="px-2.5 py-1 rounded-full bg-[#f5c542]/20 text-[#f5c542] text-xs font-extrabold">3-6-9 (+2 bonus)</span>' : ''}
             </div>
             <div class="flex items-center gap-2.5">
@@ -1838,6 +2308,44 @@
                     }">${escapeHtml(tile)}</div>
                   `)
                 ).join('')}
+              </div>
+            ` : ''}
+
+            ${q.type === 'lingo' ? `
+              <div class="space-y-3">
+                <p class="text-xs text-emerald-200/80">TV toont alleen kleurvakjes zodat niemand meeleest.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${list.map((p) => `
+                    <div class="p-3 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+                      <div class="flex justify-between text-xs font-bold">
+                        <span>${escapeHtml(p.avatar)} ${escapeHtml(p.name)}</span>
+                        <span class="text-[#f5c542]">${(p.lingoRows || []).length}/6</span>
+                      </div>
+                      <div class="space-y-1">
+                        ${(p.lingoRows || []).map((row) => `
+                          <div class="grid grid-cols-5 gap-1">
+                            ${(row.statuses || []).map((st) => `
+                              <div class="h-4 rounded ${st === 'exact' ? 'bg-emerald-400' : st === 'present' ? 'bg-[#f5c542]' : 'bg-white/15'}"></div>
+                            `).join('')}
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            ${q.type === 'city_guess' ? `
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+                <div class="space-y-2">
+                  ${getVisibleCityClues(q).map((clue, i) => `
+                    <div class="p-3 rounded-2xl bg-white/5 border border-white/10 text-sm text-emerald-50">
+                      <span class="font-extrabold text-[#f5c542] mr-1.5">Aanwijzing ${i + 1}:</span>${escapeHtml(clue)}
+                    </div>
+                  `).join('')}
+                </div>
+                ${renderEuropeMapSvg(cityPins, false)}
               </div>
             ` : ''}
 
@@ -1886,13 +2394,99 @@
           <div class="flex justify-end">
             ${isRevealed ? `
               <button type="button" data-action="next-question" class="px-6 py-3.5 rounded-2xl bg-[#f5c542] hover:bg-[#ffd666] text-[#071914] font-extrabold text-base">
-                ${qIndex + 1 < questions.length ? 'Volgende →' : 'Naar eindstand →'}
+                ${qIndex + 1 < activeQuestions.length ? 'Volgende →' : 'Naar podium →'}
               </button>
             ` : `
               <button type="button" data-action="reveal-now" class="px-6 py-3.5 rounded-2xl bg-[#f5c542] hover:bg-[#ffd666] text-[#071914] font-extrabold text-base">
                 Vroeg afsluiten / Toon antwoord →
               </button>
             `}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLingoPad(me) {
+      const rows = (me && me.lingoRows) || [];
+      const keyStatus = {};
+      const rank = { absent: 1, present: 2, exact: 3 };
+      rows.forEach((row) => {
+        for (let i = 0; i < 5; i++) {
+          const ch = row.word[i];
+          const st = row.statuses[i];
+          if (!keyStatus[ch] || rank[st] > rank[keyStatus[ch]]) {
+            keyStatus[ch] = st;
+          }
+        }
+      });
+
+      const gridRows = [];
+      for (let r = 0; r < 6; r++) {
+        if (r < rows.length) {
+          gridRows.push(
+            Array.from({ length: 5 }, (_, c) => ({
+              ch: rows[r].word[c],
+              st: rows[r].statuses[c]
+            }))
+          );
+        } else if (r === rows.length && !(me && me.lingoSolved)) {
+          gridRows.push(
+            Array.from({ length: 5 }, (_, c) => ({
+              ch: lingoDraft[c] || '',
+              st: 'active'
+            }))
+          );
+        } else {
+          gridRows.push(Array.from({ length: 5 }, () => ({ ch: '', st: 'empty' })));
+        }
+      }
+
+      const cellClass = (st) => {
+        if (st === 'exact') return 'bg-emerald-500 border-emerald-300 text-[#051a13]';
+        if (st === 'present') return 'bg-[#f5c542] border-amber-200 text-[#071914]';
+        if (st === 'absent') return 'bg-white/10 border-white/15 text-white/65';
+        if (st === 'active') return 'bg-[#061812] border-[#f5c542]/70 text-white';
+        return 'bg-[#061812]/60 border-white/10 text-white/30';
+      };
+
+      const kbColor = (ch) => {
+        const st = keyStatus[ch];
+        if (st === 'exact') return 'bg-emerald-500 text-[#051a13]';
+        if (st === 'present') return 'bg-[#f5c542] text-[#071914]';
+        if (st === 'absent') return 'bg-white/5 text-white/40';
+        return 'bg-white/15 text-white';
+      };
+
+      return `
+        <div class="space-y-3">
+          <div class="space-y-1.5 max-w-[16rem] mx-auto">
+            ${gridRows.map((row) => `
+              <div class="grid grid-cols-5 gap-1.5">
+                ${row.map((cell) => `
+                  <div class="aspect-square rounded-lg border flex items-center justify-center font-mono font-extrabold text-lg ${cellClass(cell.st)}">${escapeHtml(cell.ch)}</div>
+                `).join('')}
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="grid grid-cols-10 gap-1">
+              ${'QWERTYUIOP'.split('').map((ch) => `
+                <button type="button" data-action="lingo-key" data-char="${ch}" class="py-2.5 rounded-lg font-mono font-extrabold text-xs ${kbColor(ch)}">${ch}</button>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-10 gap-1">
+              ${'ASDFGHJKL'.split('').map((ch) => `
+                <button type="button" data-action="lingo-key" data-char="${ch}" class="py-2.5 rounded-lg font-mono font-extrabold text-xs ${kbColor(ch)}">${ch}</button>
+              `).join('')}
+              <button type="button" data-action="lingo-back" class="py-2.5 rounded-lg bg-white/15 font-extrabold text-xs">⌫</button>
+            </div>
+            <div class="grid grid-cols-10 gap-1">
+              ${'ZXCVBNM'.split('').map((ch) => `
+                <button type="button" data-action="lingo-key" data-char="${ch}" class="py-2.5 rounded-lg font-mono font-extrabold text-xs ${kbColor(ch)}">${ch}</button>
+              `).join('')}
+              <button type="button" data-action="lingo-enter" class="col-span-3 py-2.5 rounded-lg bg-emerald-400 text-[#062018] font-extrabold text-xs">ENTER</button>
+            </div>
           </div>
         </div>
       `;
@@ -1968,6 +2562,17 @@
       }
 
       const q = playerView.question;
+      if (q.authorId && q.authorId === myPlayerId) {
+        main.innerHTML = `
+          <div class="w-full max-w-md rounded-3xl bg-[#09231b]/95 border border-[#f5c542]/35 p-6 text-center space-y-2">
+            <div class="text-4xl">🤫</div>
+            <h2 class="text-xl font-extrabold text-[#f5c542]">Jouw eigen inbreng!</h2>
+            <p class="text-sm text-emerald-100/85">Stil houden — jij scoort deze ronde niet mee.</p>
+          </div>
+        `;
+        return;
+      }
+
       if (me && me.answered) {
         main.innerHTML = `
           <div class="w-full max-w-md rounded-3xl bg-[#09231b]/95 border border-emerald-400/35 p-6 text-center space-y-2">
@@ -1979,14 +2584,13 @@
         return;
       }
 
-      if (q.type === 'order' && orderQuestionKey !== q.id) {
-        orderQuestionKey = q.id;
+      if (questionDraftKey !== q.id) {
+        questionDraftKey = q.id;
         orderDraft = [...(q.items || [])].reverse();
-      }
-      if (q.type === '24game' && orderQuestionKey !== q.id) {
-        orderQuestionKey = q.id;
         calcTokens = [];
         calcUsedIndices = [];
+        lingoDraft = '';
+        cityPin = null;
       }
 
       const inv = (me && me.inventory) || { double: 0, clear: 0, blizzard: 0, gluhwein: 0 };
@@ -2050,6 +2654,16 @@
                 </button>
               `).join('')}
             </div>
+          ` : ''}
+
+          ${q.type === 'lingo' ? renderLingoPad(me) : ''}
+
+          ${q.type === 'city_guess' ? `
+            <form id="player-city-form" class="space-y-3">
+              ${renderEuropeMapSvg(cityPin ? [{ x: cityPin.x, y: cityPin.y, label: 'Jouw prik', isTarget: false }] : [], true)}
+              <input id="player-city-input" type="text" placeholder="Of typ de stadsnaam (bijv. Praag)…" class="w-full px-3.5 py-2.5 rounded-2xl bg-[#061812] border border-white/15 text-sm text-white focus:outline-none focus:border-[#f5c542]" />
+              <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald-400 text-[#062018] font-extrabold text-sm">Prik / stad insturen →</button>
+            </form>
           ` : ''}
 
           ${q.type === '24game' ? `
@@ -2122,6 +2736,28 @@
       renderPlayer();
     }
 
+    function submitLingoDraft() {
+      if (lingoDraft.length !== 5) {
+        showToast('Vul eerst 5 letters in.', 'warn');
+        return;
+      }
+      if (!hostConn || !hostConn.open) {
+        showToast('Geen verbinding met de TV.', 'err');
+        return;
+      }
+      hostConn.send({
+        type: 'lingo_guess',
+        playerId: myPlayerId,
+        word: lingoDraft,
+        powerup: selectedPowerup,
+        targetId: selectedTargetId
+      });
+      lingoDraft = '';
+      selectedPowerup = null;
+      selectedTargetId = '';
+      renderPlayer();
+    }
+
     function renderEditor() {
       role = 'editor';
       updateVersionBadge();
@@ -2182,7 +2818,7 @@
                   <div>
                     <label class="block text-[11px] font-bold text-emerald-200/80 mb-1">Vraagtype</label>
                     <select data-editor-field="type" class="w-full p-2.5 rounded-xl bg-[#061812] border border-white/15 text-xs font-bold">
-                      ${['mc', 'open', 'estimate', 'order', 'open_deur', 'collectief_geheugen', '24game'].map((t) => `
+                      ${['mc', 'open', 'estimate', 'order', 'open_deur', 'collectief_geheugen', '24game', 'lingo', 'city_guess'].map((t) => `
                         <option value="${t}" ${q.type === t ? 'selected' : ''}>${t}</option>
                       `).join('')}
                     </select>
@@ -2213,6 +2849,34 @@
                       <label class="block text-[11px] font-bold text-emerald-200/80 mb-1">Juiste optie (0 = A, 1 = B…)</label>
                       <input type="number" min="0" max="5" data-editor-field="correctIndex" value="${Number(q.correctIndex) || 0}" class="w-full p-2.5 rounded-xl bg-[#061812] border border-white/15 text-xs font-bold" />
                     </div>
+                  </div>
+                ` : ''}
+
+                ${q.type === 'lingo' ? `
+                  <div>
+                    <label class="block text-[11px] font-bold text-emerald-200/80 mb-1">Lingo-doelwoord (5 letters)</label>
+                    <input type="text" maxlength="5" data-editor-field="targetWord" value="${escapeHtml(q.targetWord || 'KRANS')}" class="w-full p-2.5 rounded-xl bg-[#061812] border border-white/15 text-xs font-mono uppercase" />
+                  </div>
+                ` : ''}
+
+                ${q.type === 'city_guess' ? `
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <label class="block text-[11px] font-bold text-emerald-200/80 mb-1">Stad</label>
+                      <input type="text" data-editor-field="cityName" value="${escapeHtml(q.cityName || 'Praag')}" class="w-full p-2.5 rounded-xl bg-[#061812] border border-white/15 text-xs" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-emerald-200/80 mb-1">Kaart X (0–100)</label>
+                      <input type="number" min="0" max="100" data-editor-field="mapX" value="${Number(q.mapX ?? 54)}" class="w-full p-2.5 rounded-xl bg-[#061812] border border-white/15 text-xs" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-bold text-emerald-200/80 mb-1">Kaart Y (0–100)</label>
+                      <input type="number" min="0" max="100" data-editor-field="mapY" value="${Number(q.mapY ?? 54)}" class="w-full p-2.5 rounded-xl bg-[#061812] border border-white/15 text-xs" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-emerald-200/80 mb-1">Aanwijzingen (1 per regel)</label>
+                    <textarea rows="3" data-editor-field="clues" class="w-full p-2.5 rounded-xl bg-[#061812] border border-white/15 text-xs">${escapeHtml((q.clues || []).join('\n'))}</textarea>
                   </div>
                 ` : ''}
 
@@ -2383,7 +3047,7 @@
         } else if (action === 'kick-player') {
           kickPlayer(target.dataset.id);
         } else if (action === 'start-quiz') {
-          goToQuestionOrCategoryIntro(0, false);
+          startQuizRun();
         } else if (action === 'begin-question') {
           beginActiveQuestion();
         } else if (action === 'reveal-now') {
@@ -2418,6 +3082,24 @@
           renderPlayer();
         } else if (action === 'submit-mc') {
           sendPlayerAnswer({ choice: Number(target.dataset.choice) });
+        } else if (action === 'lingo-key') {
+          if (lingoDraft.length < 5) {
+            lingoDraft += String(target.dataset.char || '').toUpperCase().slice(0, 1);
+            renderPlayer();
+          }
+        } else if (action === 'lingo-back') {
+          lingoDraft = lingoDraft.slice(0, -1);
+          renderPlayer();
+        } else if (action === 'lingo-enter') {
+          submitLingoDraft();
+        } else if (action === 'city-map-pick') {
+          const rect = target.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            const x = Math.max(2, Math.min(98, Math.round(((ev.clientX - rect.left) / rect.width) * 100)));
+            const y = Math.max(2, Math.min(98, Math.round(((ev.clientY - rect.top) / rect.height) * 100)));
+            cityPin = { x, y };
+            renderPlayer();
+          }
         } else if (action === 'calc-num') {
           const idx = Number(target.dataset.idx);
           if (!calcUsedIndices.includes(idx)) {
@@ -2497,11 +3179,33 @@
           ev.preventDefault();
           const codeEl = document.getElementById('join-room');
           const nameEl = document.getElementById('join-name');
-          joinAsPlayer(codeEl ? codeEl.value : '', nameEl ? nameEl.value : '', myAvatar);
+          const factEl = document.getElementById('join-fact');
+          const lingoEl = document.getElementById('join-lingo');
+          const customPrompt = document.getElementById('join-custom-q');
+          const customCorrect = document.getElementById('join-custom-correct');
+          const customWrong = document.getElementById('join-custom-wrong');
+          const customHint = document.getElementById('join-custom-hint');
+
+          joinAsPlayer(codeEl ? codeEl.value : '', nameEl ? nameEl.value : '', myAvatar, {
+            personalFact: factEl ? factEl.value : '',
+            submittedLingo: lingoEl ? lingoEl.value : '',
+            customQuestion: customPrompt && customPrompt.value.trim() && customCorrect && customCorrect.value.trim()
+              ? {
+                  prompt: customPrompt.value,
+                  correct: customCorrect.value,
+                  wrongs: customWrong ? customWrong.value : '',
+                  hint: customHint ? customHint.value : ''
+                }
+              : null
+          });
         } else if (ev.target.id === 'player-text-form') {
           ev.preventDefault();
           const txtEl = document.getElementById('player-text-input');
           sendPlayerAnswer({ text: txtEl ? txtEl.value : '' });
+        } else if (ev.target.id === 'player-city-form') {
+          ev.preventDefault();
+          const cityEl = document.getElementById('player-city-input');
+          sendPlayerAnswer({ text: cityEl ? cityEl.value : '', pin: cityPin });
         }
       });
 
@@ -2516,13 +3220,15 @@
         const q = questions[editorSelectedIdx];
         if (!field || !q) return;
 
-        if (field === 'prompt' || field === 'hint' || field === 'explanation') {
+        if (['prompt', 'hint', 'explanation', 'cityName'].includes(field)) {
           q[field] = ev.target.value;
-        } else if (field === 'time' || field === 'correctIndex') {
+        } else if (field === 'targetWord') {
+          q.targetWord = ev.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+        } else if (['time', 'correctIndex', 'mapX', 'mapY'].includes(field)) {
           q[field] = Number(ev.target.value) || 0;
-        } else if (field === 'options' || field === 'items') {
+        } else if (['options', 'items', 'clues'].includes(field)) {
           q[field] = ev.target.value.split('\n').map((s) => s.trim()).filter(Boolean);
-        } else if (field === 'acceptedAnswers' || field === 'keywords') {
+        } else if (['acceptedAnswers', 'keywords'].includes(field)) {
           q[field] = ev.target.value.split(',').map((s) => s.trim()).filter(Boolean);
         }
         saveCustomQuestions();
@@ -2542,6 +3248,20 @@
           q.roundTag = `${q.category} • ${q.type}`;
           saveCustomQuestions();
           renderEditor();
+        }
+      });
+
+      document.addEventListener('keydown', (ev) => {
+        if (role !== 'player' || !playerView || playerView.hostPhase !== 'question') return;
+        if (!playerView.question || playerView.question.type !== 'lingo') return;
+        if (ev.key === 'Backspace') {
+          lingoDraft = lingoDraft.slice(0, -1);
+          renderPlayer();
+        } else if (ev.key === 'Enter') {
+          submitLingoDraft();
+        } else if (/^[a-zA-Z]$/.test(ev.key) && lingoDraft.length < 5) {
+          lingoDraft += ev.key.toUpperCase();
+          renderPlayer();
         }
       });
     }
