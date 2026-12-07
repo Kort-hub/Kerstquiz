@@ -42,29 +42,34 @@
   <!-- Toast-meldingen (vervangt alert/confirm) -->
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
 
-  <!-- Modaal venster voor uitleg power-ups en bevestigingen -->
+  <!-- Modaal venster voor uitleg power-ups -->
   <div id="modal-root" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"></div>
 
   <div class="relative z-10 min-h-screen flex flex-col">
-    <!-- Bovenbalk met titel, muziekbediening, editor en verbindingsstatus -->
+    <!-- Bovenbalk met titel, playlist, akkoorden, editor en verbindingsstatus -->
     <header class="w-full border-b border-[#f5c542]/20 bg-[#071914]/85 backdrop-blur-md sticky top-0 z-30">
       <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <button type="button" data-action="go-home" class="flex items-center gap-2.5 text-left rounded-xl p-1 hover:bg-white/5 transition">
           <span class="text-2xl sm:text-3xl" aria-hidden="true">🎄</span>
           <span>
             <span class="block font-festive text-2xl sm:text-3xl leading-none text-[#f5c542] tracking-wide">De Grote Kerst Breinbreker</span>
-            <span class="block text-[11px] sm:text-xs text-emerald-200/80 font-medium">Pubquiz • Tussenronde • Power-ups • Kamelenrace</span>
+            <span class="block text-[11px] sm:text-xs text-emerald-200/80 font-medium">Per categorie • Playlist • Mini-game • Kamelenrace</span>
           </span>
         </button>
 
         <div class="flex flex-wrap items-center gap-2">
-          <!-- Muziekbediening -->
+          <!-- Optionele achtergrond-akkoorden (standaard uit) -->
           <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/5 border border-white/10">
             <button type="button" id="btn-music-toggle" data-action="toggle-music" class="text-xs font-semibold text-emerald-100 hover:text-[#f5c542] px-1.5 py-1 rounded-lg transition">
-              🎵 Muziek: Uit
+              🎵 Akkoorden: Uit
             </button>
-            <input id="music-volume" type="range" min="0" max="100" value="35" aria-label="Muziekvolume" class="w-16 sm:w-20 accent-[#f5c542] cursor-pointer" />
+            <input id="music-volume" type="range" min="0" max="100" value="25" aria-label="Akkoordenvolume" class="w-16 sm:w-20 accent-[#f5c542] cursor-pointer" />
           </div>
+
+          <!-- YouTube / Spotify playlistbalk -->
+          <button type="button" id="btn-playlist-toggle" data-action="toggle-playlist-dock" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs sm:text-sm font-semibold text-white transition">
+            🎧 Playlist
+          </button>
 
           <!-- Vragen Editor -->
           <button type="button" id="btn-open-editor" data-action="open-editor" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs sm:text-sm font-semibold text-white transition">
@@ -80,6 +85,23 @@
       </div>
     </header>
 
+    <!-- Blijvende playlist-dock buiten #main-content zodat muziek doorloopt tussen vragen -->
+    <section id="playlist-dock" class="hidden w-full border-b border-white/10 bg-[#061611]/95 backdrop-blur-md">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 space-y-3">
+        <form id="playlist-form" class="flex flex-col sm:flex-row gap-2">
+          <input id="playlist-url-input" type="url" placeholder="Plak YouTube-playlist/video of Spotify-playlist link…" class="flex-1 px-3.5 py-2.5 rounded-xl bg-[#0a221b] border border-white/15 text-xs sm:text-sm text-white focus:outline-none focus:border-[#f5c542]" />
+          <div class="flex gap-2">
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#f5c542] text-[#071914] font-extrabold text-xs sm:text-sm">Koppel</button>
+            <button type="button" data-action="clear-playlist" class="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs sm:text-sm font-bold">Wis</button>
+          </div>
+        </form>
+        <div id="playlist-embed-slot" class="text-xs text-emerald-100/80"></div>
+        <p class="text-[11px] text-emerald-200/70">
+          Tip: YouTube Premium speelt reclamevrij als de cast-browser is ingelogd op jouw account. Spotify geeft ingebed soms 30s-previews; open Spotify Premium anders in een tweede tabblad.
+        </p>
+      </div>
+    </section>
+
     <!-- Hoofdinhoud -->
     <main id="main-content" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 md:p-8 w-full max-w-6xl mx-auto"></main>
 
@@ -89,14 +111,27 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTEN, POWER-UPS & INGEBOUWDE 16 VRAGEN (v5)
+    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & 18 VRAGEN (v6)
     // =========================================================================
     const PEER_PREFIX = 'kerstquiz-';
-    const APP_VERSION = 'v5.2';
-    const DEFAULT_QUESTIONS_VERSION = 5;
-    const STORAGE_QUESTIONS_KEY = 'kerstquiz_questions_v5';
-    const STORAGE_DIRTY_KEY = 'kerstquiz_custom_dirty_v5';
+    const APP_VERSION = 'v5.4';
+    const DEFAULT_QUESTIONS_VERSION = 6;
+    const STORAGE_QUESTIONS_KEY = 'kerstquiz_questions_v6';
+    const STORAGE_DIRTY_KEY = 'kerstquiz_custom_dirty_v6';
     const CLIENT_ID_KEY = 'kerstquiz_client_id_v5';
+    const PLAYLIST_STORAGE_KEY = 'kerstquiz_playlist_v1';
+    const MINI_GAME_EVERY = 10;
+    const MINI_GAME_SECONDS = 15;
+
+    const CATEGORY_ORDER = [
+      '24-Game',
+      'Film',
+      'YouTube',
+      'Muziek',
+      'Slimste Mens',
+      'Instinkers & Doordenkers',
+      'AD Quiz'
+    ];
 
     const AVATARS = ['🎅', '🤶', '🦌', '⛄', '🧝', '🎁', '🔔', '🍪', '🌟', '🐧'];
 
@@ -146,25 +181,13 @@
       puzzel: 'Slimste Mens: De Puzzel (9 tegels)'
     };
 
-    // Embedded vragenset — wordt bij HTML-export automatisch bijgewerkt
+    // Embedded vragenset — gerangschikt per categorie
     const EMBEDDED_QUESTIONS = /*__EMBEDDED_QUESTIONS_START__*/[
       {
         id: 'q1',
-        type: 'mc',
-        category: 'Instinker',
-        roundTag: 'Pubquiz',
-        prompt: 'In een donkere la liggen 10 blauwe en 10 rode sokken los door elkaar. Hoeveel sokken moet je blind pakken om zeker 2 dezelfde te hebben?',
-        time: 25,
-        options: ['2 sokken', '3 sokken', '11 sokken', '12 sokken'],
-        correctIndex: 1,
-        hint: 'Denk aan kleuren, niet aan linker- of rechtersokken.',
-        explanation: 'Er zijn maar 2 kleuren. De eerste 2 sokken kunnen blauw en rood zijn; de 3e sok maakt altijd een paar.'
-      },
-      {
-        id: 'q2',
         type: '24game',
         category: '24-Game',
-        roundTag: 'Rekenbreker',
+        roundTag: 'Categorie 1 · 24-Game',
         prompt: 'Maak precies 24 door elk van deze vier getallen exact één keer te gebruiken (+, −, ×, ÷):',
         time: 55,
         numbers: [2, 3, 4, 6],
@@ -173,11 +196,106 @@
         explanation: 'Bijvoorbeeld 6 × 4 × (3 − 2) = 24, of (6 − 3) × 2 × 4 = 24.'
       },
       {
+        id: 'q2',
+        type: 'open',
+        category: 'Film',
+        roundTag: 'Categorie 2 · Film (Open Vuur)',
+        prompt: 'Verbeter de beroemde Star Wars-misquote "Luke, I am your father". Welk eerste woord zegt Darth Vader echt?',
+        time: 30,
+        acceptedAnswers: ['no', 'nee'],
+        hint: 'Hij reageert direct op Luke die zegt dat Vader zijn vader heeft gedood.',
+        explanation: 'De echte zin in The Empire Strikes Back (1980) is: "No, I am your father."'
+      },
+      {
         id: 'q3',
+        type: 'open_deur',
+        category: 'Film',
+        roundTag: 'Categorie 2 · Film (Open Deur)',
+        prompt: 'Wat weet jij over de kerstfilm "Home Alone" (1990)? Typ zoveel mogelijk losse trefwoorden (gescheiden door komma’s).',
+        time: 40,
+        keywords: ['kevin', 'parijs', 'wet bandits', 'strijkbout', 'verfblik', 'john williams', 'chicago'],
+        hint: 'Denk aan de hoofdpersoon, de bestemming van het gezin en de inbrekers.',
+        explanation: 'Sterke trefwoorden zijn o.a. Kevin, Parijs, Wet Bandits, strijkbout en verfblik.'
+      },
+      {
+        id: 'q4',
+        type: 'order',
+        category: 'Film',
+        roundTag: 'Categorie 2 · Film (Volgorde)',
+        prompt: 'Zet deze 4 films die rond kerst worden gekeken van oud naar nieuw:',
+        time: 35,
+        items: ['It’s a Wonderful Life', 'Die Hard', 'Home Alone', 'Love Actually'],
+        hint: 'Zwart-wit eerst, daarna Nakatomi Plaza, dan Kevin, dan Londen.',
+        explanation: 'It’s a Wonderful Life (1946) → Die Hard (1988) → Home Alone (1990) → Love Actually (2003).'
+      },
+      {
+        id: 'q5',
+        type: 'mc',
+        category: 'YouTube',
+        roundTag: 'Categorie 3 · YouTube',
+        prompt: 'De allereerste YouTube-video ooit (23 april 2005) heet "Me at the zoo". Bij welk dierenverblijf staat medeoprichter Jawed Karim?',
+        time: 30,
+        options: ['Pinguïns', 'Olifanten', 'Leeuwen', 'Giraffen'],
+        correctIndex: 1,
+        hint: 'Luister naar zijn opmerking over lange slurven.',
+        explanation: 'In de 19 seconden durende clip in San Diego Zoo wijst hij op de olifanten achter zich.',
+        media: {
+          type: 'youtube',
+          src: 'https://www.youtube.com/watch?v=jNQXAC9IVRw',
+          start: 0,
+          end: 19,
+          hideVisual: false
+        }
+      },
+      {
+        id: 'q6',
+        type: 'mc',
+        category: 'YouTube',
+        roundTag: 'Categorie 3 · YouTube',
+        prompt: 'Je wordt gerickrolld! Uit welk jaar komt Rick Astley’s "Never Gonna Give You Up", de bekendste fop-link van het internet?',
+        time: 30,
+        options: ['1984', '1987', '1990', '1993'],
+        correctIndex: 1,
+        hint: 'Eind jaren tachtig, geproduceerd door Stock Aitken Waterman.',
+        explanation: 'De single verscheen in 1987 en groeide vanaf 2007 uit tot de klassieke Rickroll.',
+        media: {
+          type: 'youtube',
+          src: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          start: 0,
+          end: 20,
+          hideVisual: true
+        }
+      },
+      {
+        id: 'q7',
+        type: 'mc',
+        category: 'Muziek',
+        roundTag: 'Categorie 4 · Muziek',
+        prompt: 'George Michael schreef "Last Christmas" (1984) van Wham! eigenlijk met een ander jaargetijde in gedachten. Welk feest stond eerst op papier?',
+        time: 25,
+        options: ['Pasen', 'Halloween', 'Oud & Nieuw', 'Valentijnsdag'],
+        correctIndex: 0,
+        hint: 'Lente, chocolade-eieren en geen sneeuw.',
+        explanation: 'Volgens producer Chris Hughes begon het nummer als "Last Easter", maar werd het omgezet naar kerst.'
+      },
+      {
+        id: 'q8',
+        type: 'mc',
+        category: 'Muziek',
+        roundTag: 'Categorie 4 · Muziek',
+        prompt: 'In welk jaar verscheen Mariah Carey’s "All I Want for Christmas Is You" voor het eerst op haar album "Merry Christmas"?',
+        time: 25,
+        options: ['1991', '1994', '1998', '2001'],
+        correctIndex: 1,
+        hint: 'Het jaar van The Lion King en Pulp Fiction.',
+        explanation: 'Het nummer kwam uit in het najaar van 1994 en keert sindsdien elk jaar terug in de hitlijsten.'
+      },
+      {
+        id: 'q9',
         type: 'puzzel',
         category: 'Slimste Mens',
-        roundTag: 'De Puzzel',
-        prompt: 'Zoek de 3 verborgen verbanden tussen deze 9 begrippen. Noem of typ de 3 thema’s!',
+        roundTag: 'Categorie 5 · Slimste Mens (De Puzzel)',
+        prompt: 'Zoek de 3 verborgen verbanden tussen deze 9 begrippen. Typ de 3 thema’s!',
         time: 50,
         puzzleGroups: [
           { label: 'Kerstfilms', items: ['Home Alone', 'Elf', 'The Polar Express'] },
@@ -188,90 +306,10 @@
         explanation: 'De 3 groepen zijn Kerstfilms, Bordspellen en Spelconsoles.'
       },
       {
-        id: 'q4',
-        type: 'mc',
-        category: 'Muziek',
-        roundTag: 'Pubquiz',
-        prompt: 'George Michael schreef "Last Christmas" (1984) van Wham! eigenlijk met een ander jaargetijde in gedachten. Welk feest stond eerst op papier?',
-        time: 25,
-        options: ['Pasen', 'Halloween', 'Oud & Nieuw', 'Valentijnsdag'],
-        correctIndex: 0,
-        hint: 'Lente, chocolade-eieren en geen sneeuw.',
-        explanation: 'Volgens producer Chris Hughes begon het nummer als "Last Easter", maar werd het omgezet naar kerst.'
-      },
-      {
-        id: 'q5',
-        type: 'open',
-        category: 'Instinker',
-        roundTag: 'Tussenronde: Open Vuur',
-        prompt: 'Geen opties! Hoeveel maanden van het jaar hebben 28 dagen?',
-        time: 25,
-        acceptedAnswers: ['12', 'twaalf', 'alle 12', 'allemaal'],
-        hint: 'Er staat niet "precies 28 dagen".',
-        explanation: 'Alle 12 maanden hebben minstens 28 dagen — niet alleen februari.'
-      },
-      {
-        id: 'q6',
-        type: 'open',
-        category: 'Games',
-        roundTag: 'Tussenronde: Open Vuur',
-        prompt: 'Onder welke naam kennen we de held die in Donkey Kong (1981) nog "Jumpman" heette?',
-        time: 25,
-        acceptedAnswers: ['mario', 'super mario'],
-        hint: 'Rode pet, snor en broer Luigi.',
-        explanation: 'Jumpman kreeg later de naam Mario, vernoemd naar verhuurder Mario Segale.'
-      },
-      {
-        id: 'q7',
-        type: 'open',
-        category: 'Film',
-        roundTag: 'Tussenronde: Open Vuur',
-        prompt: 'Verbeter de beroemde Star Wars-misquote "Luke, I am your father". Welk eerste woord zegt Darth Vader echt?',
-        time: 30,
-        acceptedAnswers: ['no', 'nee'],
-        hint: 'Hij reageert direct op Luke die zegt dat Vader zijn vader heeft gedood.',
-        explanation: 'De echte zin in The Empire Strikes Back (1980) is: "No, I am your father."'
-      },
-      {
-        id: 'q8',
-        type: 'open_deur',
-        category: 'Slimste Mens',
-        roundTag: 'Open Deur',
-        prompt: 'Wat weet jij over de kerstfilm "Home Alone" (1990)? Typ zoveel mogelijk losse trefwoorden (gescheiden door komma’s).',
-        time: 40,
-        keywords: ['kevin', 'parijs', 'wet bandits', 'strijkbout', 'verfblik', 'john williams', 'chicago'],
-        hint: 'Denk aan de hoofdpersoon, de bestemming van het gezin en de inbrekers.',
-        explanation: 'Sterke trefwoorden zijn o.a. Kevin, Parijs, Wet Bandits, strijkbout en verfblik.'
-      },
-      {
-        id: 'q9',
-        type: 'estimate',
-        category: 'AD Jaarquiz',
-        roundTag: 'Schattingsvraag',
-        prompt: 'Ongeveer hoeveel echte kerstbomen worden er in Nederland jaarlijks verkocht? (Vul een heel getal in)',
-        time: 30,
-        targetValue: 2500000,
-        tolerancePct: 30,
-        unit: 'kerstbomen',
-        hint: 'Denk in miljoenen: tussen 2 en 3 miljoen.',
-        explanation: 'Brancheorganisaties rekenen jaarlijks op ruwweg 2,5 miljoen verkochte kerstbomen in Nederland.'
-      },
-      {
         id: 'q10',
-        type: 'order',
-        category: 'Games',
-        roundTag: 'AD Volgorde',
-        prompt: 'Zet deze 4 games van oudste naar nieuwste release:',
-        time: 35,
-        items: ['Tetris', 'Super Mario 64', 'Minecraft', 'Elden Ring'],
-        hint: 'Begin bij het Sovjet-puzzelblokje uit de jaren 80.',
-        explanation: 'Juiste volgorde: Tetris (1984) → Super Mario 64 (1996) → Minecraft (2009/2011) → Elden Ring (2022).'
-      },
-      {
-        id: 'q11',
         type: 'collectief_geheugen',
         category: 'Slimste Mens',
-        roundTag: 'Collectief Geheugen',
+        roundTag: 'Categorie 5 · Slimste Mens (Collectief Geheugen)',
         prompt: 'Live Aid (13 juli 1985). Welke 5 trefwoorden horen bij dit legendarische benefietconcert? (Gescheiden door komma’s)',
         time: 40,
         keywords: ['wembley', 'queen', 'freddie mercury', 'bob geldof', 'ethiopie'],
@@ -279,22 +317,21 @@
         explanation: 'De 5 gezochte ankers: Wembley, Queen, Freddie Mercury, Bob Geldof en Ethiopië.'
       },
       {
-        id: 'q12',
-        type: 'mc',
-        category: 'Doordenker',
-        roundTag: 'Pubquiz',
-        prompt: 'Hoeveel rendieren trekken de slee in het beroemde kerstgedicht uit 1823 ("A Visit from St. Nicholas")?',
-        time: 25,
-        options: ['6 rendieren', '8 rendieren', '9 rendieren', '12 rendieren'],
-        correctIndex: 1,
-        hint: 'Rudolph met zijn rode neus bestond in 1823 nog niet.',
-        explanation: 'Het gedicht noemt er 8 (Dasher t/m Blitzen). Rudolph werd pas in 1939 bedacht.'
+        id: 'q11',
+        type: 'open_deur',
+        category: 'Slimste Mens',
+        roundTag: 'Categorie 5 · Slimste Mens (Open Deur)',
+        prompt: 'Wat weet jij over De Efteling? Typ zoveel mogelijk trefwoorden (gescheiden door komma’s).',
+        time: 40,
+        keywords: ['kaatsheuvel', 'anton pieck', 'sprookjesbos', 'holle bolle gijs', 'python', 'droomvlucht'],
+        hint: 'Brabants dorp, tekenaar en beroemde papierverslinder.',
+        explanation: 'Bekende trefwoorden: Kaatsheuvel, Anton Pieck, Sprookjesbos, Holle Bolle Gijs, Python en Droomvlucht.'
       },
       {
-        id: 'q13',
+        id: 'q12',
         type: 'puzzel',
         category: 'Slimste Mens',
-        roundTag: 'De Puzzel',
+        roundTag: 'Categorie 5 · Slimste Mens (De Puzzel)',
         prompt: 'Nog één 3×3-puzzel! Welke 3 groepen zitten verstopt in deze 9 termen?',
         time: 50,
         puzzleGroups: [
@@ -306,45 +343,76 @@
         explanation: 'Beatles-nummers, Pixar-films en Mario Kart-items.'
       },
       {
-        id: 'q14',
+        id: 'q13',
         type: 'mc',
-        category: 'Muziek',
-        roundTag: 'Pubquiz',
-        prompt: 'In welk jaar verscheen Mariah Carey’s "All I Want for Christmas Is You" voor het eerst op haar album "Merry Christmas"?',
+        category: 'Instinkers & Doordenkers',
+        roundTag: 'Categorie 6 · Instinker',
+        prompt: 'In een donkere la liggen 10 blauwe en 10 rode sokken los door elkaar. Hoeveel sokken moet je blind pakken om zeker 2 dezelfde te hebben?',
         time: 25,
-        options: ['1991', '1994', '1998', '2001'],
+        options: ['2 sokken', '3 sokken', '11 sokken', '12 sokken'],
         correctIndex: 1,
-        hint: 'Het jaar van The Lion King en Pulp Fiction.',
-        explanation: 'Het nummer kwam uit in het najaar van 1994 en keert sindsdien elk jaar terug in de hitlijsten.',
-        media: {
-          type: 'none',
-          src: '',
-          start: 0,
-          end: 25,
-          hideVisual: false
-        }
+        hint: 'Denk aan kleuren, niet aan linker- of rechtersokken.',
+        explanation: 'Er zijn maar 2 kleuren. De eerste 2 sokken kunnen blauw en rood zijn; de 3e sok maakt altijd een paar.'
+      },
+      {
+        id: 'q14',
+        type: 'open',
+        category: 'Instinkers & Doordenkers',
+        roundTag: 'Categorie 6 · Open Vuur',
+        prompt: 'Geen opties! Hoeveel maanden van het jaar hebben 28 dagen?',
+        time: 25,
+        acceptedAnswers: ['12', 'twaalf', 'alle 12', 'allemaal'],
+        hint: 'Er staat niet "precies 28 dagen".',
+        explanation: 'Alle 12 maanden hebben minstens 28 dagen — niet alleen februari.'
       },
       {
         id: 'q15',
-        type: 'open_deur',
-        category: 'Slimste Mens',
-        roundTag: 'Open Deur',
-        prompt: 'Wat weet jij over De Efteling? Typ zoveel mogelijk trefwoorden (gescheiden door komma’s).',
-        time: 40,
-        keywords: ['kaatsheuvel', 'anton pieck', 'sprookjesbos', 'holle bolle gijs', 'python', 'droomvlucht'],
-        hint: 'Brabants dorp, tekenaar en beroemde papierverslinder.',
-        explanation: 'Bekende trefwoorden: Kaatsheuvel, Anton Pieck, Sprookjesbos, Holle Bolle Gijs, Python en Droomvlucht.'
+        type: 'mc',
+        category: 'Instinkers & Doordenkers',
+        roundTag: 'Categorie 6 · Doordenker',
+        prompt: 'Hoeveel rendieren trekken de slee in het beroemde kerstgedicht uit 1823 ("A Visit from St. Nicholas")?',
+        time: 25,
+        options: ['6 rendieren', '8 rendieren', '9 rendieren', '12 rendieren'],
+        correctIndex: 1,
+        hint: 'Rudolph met zijn rode neus bestond in 1823 nog niet.',
+        explanation: 'Het gedicht noemt er 8 (Dasher t/m Blitzen). Rudolph werd pas in 1939 bedacht.'
       },
       {
         id: 'q16',
+        type: 'estimate',
+        category: 'AD Quiz',
+        roundTag: 'Categorie 7 · AD Schatting',
+        prompt: 'Ongeveer hoeveel echte kerstbomen worden er in Nederland jaarlijks verkocht? (Vul een heel getal in)',
+        time: 30,
+        targetValue: 2500000,
+        tolerancePct: 30,
+        unit: 'kerstbomen',
+        hint: 'Denk in miljoenen: tussen 2 en 3 miljoen.',
+        explanation: 'Brancheorganisaties rekenen jaarlijks op ruwweg 2,5 miljoen verkochte kerstbomen in Nederland.'
+      },
+      {
+        id: 'q17',
         type: 'order',
-        category: 'Film',
-        roundTag: 'AD Volgorde Finale',
-        prompt: 'Finale! Zet deze 4 films die rond kerst worden gekeken van oud naar nieuw:',
+        category: 'AD Quiz',
+        roundTag: 'Categorie 7 · AD Volgorde',
+        prompt: 'Zet deze 4 games van oudste naar nieuwste release:',
         time: 35,
-        items: ['It’s a Wonderful Life', 'Die Hard', 'Home Alone', 'Love Actually'],
-        hint: 'Zwart-wit eerst, daarna Nakatomi Plaza, dan Kevin, dan Londen.',
-        explanation: 'It’s a Wonderful Life (1946) → Die Hard (1988) → Home Alone (1990) → Love Actually (2003).'
+        items: ['Tetris', 'Super Mario 64', 'Minecraft', 'Elden Ring'],
+        hint: 'Begin bij het Sovjet-puzzelblokje uit de jaren 80.',
+        explanation: 'Juiste volgorde: Tetris (1984) → Super Mario 64 (1996) → Minecraft (2009/2011) → Elden Ring (2022).'
+      },
+      {
+        id: 'q18',
+        type: 'estimate',
+        category: 'AD Quiz',
+        roundTag: 'Categorie 7 · AD Jaarafsluiter',
+        prompt: 'Hoeveel genoteerde platen telt de reguliere NPO Radio 2 Top 2000 tussen kerst en oudjaar?',
+        time: 25,
+        targetValue: 2000,
+        tolerancePct: 10,
+        unit: 'platen',
+        hint: 'Geen instinker: de titel zegt het al.',
+        explanation: 'Precies 2.000 nummers, aftellend tot de nummer 1 vlak voor middernacht op oudejaarsavond.'
       }
     ]/*__EMBEDDED_QUESTIONS_END__*/;
 
@@ -358,13 +426,25 @@
     let hostConn = null;
 
     // Host state
-    let hostPhase = 'lobby'; // 'lobby' | 'question' | 'reveal' | 'podium'
+    let hostPhase = 'lobby'; // 'lobby' | 'question' | 'reveal' | 'minigame' | 'podium'
     let qIndex = 0;
     let timeLeft = 0;
     let timerInterval = null;
-    let players = {}; // playerId -> { id, clientId, name, avatar, score, streak, isBot, conn, online, powerups, activePowerup, debuffs, answered, lastSubmission, lastPoints, lastCorrect, lastHits, lastDetail }
+    let players = {};
     let activityFeed = [];
     let showPowerupHelp = false;
+
+    // Mini-game state (Pakjes-Sprint)
+    let miniGameTimeLeft = MINI_GAME_SECONDS;
+    let miniGameNextIndex = 0;
+    let miniGameReturnToLobby = false;
+    let miniGameScores = {};
+    let myMiniGameScore = 0;
+    let miniGameTargets = [];
+
+    // Playlist state
+    let playlistDockOpen = false;
+    let playlistUrl = loadPlaylistUrl();
 
     // Player state
     let myClientId = getOrCreateClientId();
@@ -376,15 +456,14 @@
     let calcUsedIndices = [];
     let orderDraft = [];
     let selectedDebuffId = '';
-    let selectedTargetId = '';
     let blizzardFrost = 0;
     let editorSelectedIdx = 0;
     let editorLocalBlobUrl = '';
 
-    // Audio engine state
+    // Optionele Web Audio akkoorden (standaard uit)
     const musicState = {
       enabled: false,
-      volume: 0.35,
+      volume: 0.25,
       scene: 'lobby',
       ducked: false,
       ctx: null,
@@ -394,7 +473,7 @@
     };
 
     // =========================================================================
-    // 3. HULPFUNCTIES: OPSLAG, TEKST, NORMALISATIE & 24-GAME PARSER
+    // 3. HULPFUNCTIES: OPSLAG, CATEGORIEËN, PLAYLIST & 24-GAME PARSER
     // =========================================================================
     function getOrCreateClientId() {
       try {
@@ -447,8 +526,124 @@
       questions = deepClone(EMBEDDED_QUESTIONS);
       saveQuestionsToStorage(false);
       editorSelectedIdx = 0;
-      showToast('Standaardset v5 (16 vragen) hersteld.', 'ok');
+      showToast(`Standaardset v${DEFAULT_QUESTIONS_VERSION} (${questions.length} vragen) hersteld.`, 'ok');
       renderEditor();
+    }
+
+    function categoryRank(cat) {
+      const idx = CATEGORY_ORDER.indexOf(String(cat || '').trim());
+      return idx === -1 ? CATEGORY_ORDER.length : idx;
+    }
+
+    function sortQuestionsByCategory() {
+      questions = questions
+        .map((q, origIdx) => ({ q, origIdx }))
+        .sort((a, b) => {
+          const diff = categoryRank(a.q.category) - categoryRank(b.q.category);
+          if (diff !== 0) return diff;
+          const catCmp = String(a.q.category || '').localeCompare(String(b.q.category || ''), 'nl');
+          return catCmp !== 0 ? catCmp : a.origIdx - b.origIdx;
+        })
+        .map((entry) => entry.q);
+      editorSelectedIdx = 0;
+      saveQuestionsToStorage(true);
+      showToast('Vragen gegroepeerd per categorie.', 'ok');
+      renderEditor();
+    }
+
+    function loadPlaylistUrl() {
+      try {
+        return localStorage.getItem(PLAYLIST_STORAGE_KEY) || '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function savePlaylistUrl(url) {
+      playlistUrl = String(url || '').trim();
+      try {
+        if (playlistUrl) localStorage.setItem(PLAYLIST_STORAGE_KEY, playlistUrl);
+        else localStorage.removeItem(PLAYLIST_STORAGE_KEY);
+      } catch (e) {}
+      renderPlaylistDock();
+    }
+
+    function parsePlaylistEmbed(rawUrl) {
+      const raw = String(rawUrl || '').trim();
+      if (!raw) return null;
+
+      try {
+        const u = new URL(raw);
+        const host = u.hostname.replace(/^www\./, '');
+
+        if (host.includes('youtube.com') || host === 'youtu.be') {
+          const listId = u.searchParams.get('list');
+          if (listId && /^[a-zA-Z0-9_-]+$/.test(listId)) {
+            return {
+              provider: 'YouTube-playlist',
+              embedUrl: `https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(listId)}`,
+              openUrl: raw,
+              height: 180
+            };
+          }
+          const ytId = extractYouTubeId(raw);
+          if (ytId) {
+            return {
+              provider: 'YouTube',
+              embedUrl: `https://www.youtube.com/embed/${ytId}?rel=0`,
+              openUrl: raw,
+              height: 180
+            };
+          }
+        }
+
+        if (host.includes('spotify.com')) {
+          const m = u.pathname.match(/\/(playlist|album|track)\/([a-zA-Z0-9]+)/);
+          if (m) {
+            return {
+              provider: 'Spotify',
+              embedUrl: `https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator&theme=0`,
+              openUrl: raw,
+              height: 152
+            };
+          }
+        }
+      } catch (e) {}
+
+      return null;
+    }
+
+    function renderPlaylistDock() {
+      const dock = document.getElementById('playlist-dock');
+      const input = document.getElementById('playlist-url-input');
+      const slot = document.getElementById('playlist-embed-slot');
+      if (!dock || !slot) return;
+
+      dock.classList.toggle('hidden', !playlistDockOpen);
+      if (input && input.value !== playlistUrl) {
+        input.value = playlistUrl;
+      }
+
+      if (!playlistUrl) {
+        slot.innerHTML = 'Nog geen playlist gekoppeld.';
+        return;
+      }
+
+      const parsed = parsePlaylistEmbed(playlistUrl);
+      if (!parsed) {
+        slot.innerHTML = '<span class="text-rose-200">Herken deze link niet. Gebruik een YouTube-playlist/video of open.spotify.com/playlist/…</span>';
+        return;
+      }
+
+      slot.innerHTML = `
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold text-[#f5c542]">${escHtml(parsed.provider)} gekoppeld</span>
+            <a href="${escHtml(parsed.openUrl)}" target="_blank" rel="noopener noreferrer" class="underline text-emerald-200 hover:text-[#f5c542]">Open in nieuw tabblad ↗</a>
+          </div>
+          <iframe src="${escHtml(parsed.embedUrl)}" height="${parsed.height}" title="${escHtml(parsed.provider)}" class="w-full rounded-xl bg-black border border-white/10" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+        </div>
+      `;
     }
 
     function escHtml(val) {
@@ -512,7 +707,6 @@
         };
       }
 
-      // Tokenize
       const tokens = [];
       let pos = 0;
       while (pos < normalized.length) {
@@ -634,7 +828,7 @@
     }
 
     // =========================================================================
-    // 4. WEB AUDIO ACHTERGRONDMUZIEK & GELUIDSEFFECTEN
+    // 4. OPTIONELE ZACHTE AKKOORDEN & EFFECTEN
     // =========================================================================
     function ensureAudioContext() {
       try {
@@ -657,9 +851,9 @@
 
     function applyMusicGain() {
       if (!musicState.ctx || !musicState.masterGain) return;
-      const duckFactor = musicState.ducked ? 0.22 : 1;
-      const target = musicState.enabled ? Math.max(0.0001, musicState.volume * 0.16 * duckFactor) : 0.0001;
-      musicState.masterGain.gain.setTargetAtTime(target, musicState.ctx.currentTime, 0.12);
+      const duckFactor = musicState.ducked ? 0.25 : 1;
+      const target = musicState.enabled ? Math.max(0.0001, musicState.volume * 0.07 * duckFactor) : 0.0001;
+      musicState.masterGain.gain.setTargetAtTime(target, musicState.ctx.currentTime, 0.2);
     }
 
     function setMediaDucking(active) {
@@ -667,20 +861,22 @@
       applyMusicGain();
     }
 
-    function playMusicNote(freq, duration = 0.45, type = 'triangle') {
+    function playWarmChord(freqs) {
       if (!musicState.enabled || !musicState.ctx || !musicState.masterGain) return;
       const now = musicState.ctx.currentTime;
-      const osc = musicState.ctx.createOscillator();
-      const env = musicState.ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-      env.gain.setValueAtTime(0.0001, now);
-      env.gain.linearRampToValueAtTime(0.35, now + 0.03);
-      env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-      osc.connect(env);
-      env.connect(musicState.masterGain);
-      osc.start(now);
-      osc.stop(now + duration + 0.04);
+      freqs.forEach((freq) => {
+        const osc = musicState.ctx.createOscillator();
+        const env = musicState.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(0.18, now + 0.35);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+        osc.connect(env);
+        env.connect(musicState.masterGain);
+        osc.start(now);
+        osc.stop(now + 2.3);
+      });
     }
 
     function setMusicScene(scene) {
@@ -698,21 +894,19 @@
       if (!ctx || !musicState.enabled) return;
       applyMusicGain();
 
-      const patterns = {
-        lobby: [261.63, 329.63, 392.0, 523.25, 392.0, 329.63, 293.66, 392.0],
-        question: [220.0, 261.63, 329.63, 293.66, 220.0, 329.63, 246.94, 293.66],
-        reveal: [261.63, 329.63, 392.0, 493.88, 523.25, 392.0, 329.63, 392.0],
-        podium: [392.0, 493.88, 587.33, 783.99, 659.25, 587.33, 493.88, 587.33]
-      };
-      const intervalMs = musicState.scene === 'question' ? 420 : 520;
-
+      const chords = [
+        [261.63, 329.63, 392.0],
+        [220.0, 261.63, 329.63],
+        [174.61, 220.0, 261.63],
+        [196.0, 246.94, 293.66]
+      ];
+      playWarmChord(chords[musicState.step % chords.length]);
+      musicState.step++;
       musicState.stepTimer = setInterval(() => {
         if (!musicState.enabled) return;
-        const notes = patterns[musicState.scene] || patterns.lobby;
-        const freq = notes[musicState.step % notes.length];
-        playMusicNote(freq, intervalMs / 900, musicState.scene === 'podium' ? 'sine' : 'triangle');
+        playWarmChord(chords[musicState.step % chords.length]);
         musicState.step++;
-      }, intervalMs);
+      }, 2400);
     }
 
     function toggleMusic(forceOn = null) {
@@ -733,7 +927,7 @@
       const btn = document.getElementById('btn-music-toggle');
       const slider = document.getElementById('music-volume');
       if (btn) {
-        btn.textContent = musicState.enabled ? '🎵 Muziek: Aan' : '🎵 Muziek: Uit';
+        btn.textContent = musicState.enabled ? '🎵 Akkoorden: Aan' : '🎵 Akkoorden: Uit';
       }
       if (slider) {
         slider.value = String(Math.round(musicState.volume * 100));
@@ -746,23 +940,23 @@
         if (!ctx) return;
         const now = ctx.currentTime;
         const seqs = {
-          correct: [523.25, 659.25, 783.99],
-          wrong: [240, 195],
-          powerup: [440, 587.33, 880],
-          fanfare: [523.25, 659.25, 783.99, 1046.5]
+          correct: [523.25, 659.25],
+          wrong: [220, 185],
+          powerup: [440, 659.25],
+          fanfare: [523.25, 659.25, 783.99]
         };
         const freqs = seqs[kind] || [440];
         freqs.forEach((f, idx) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
-          osc.type = kind === 'wrong' ? 'sawtooth' : 'triangle';
+          osc.type = 'sine';
           osc.frequency.setValueAtTime(f, now + idx * 0.08);
-          gain.gain.setValueAtTime(0.08, now + idx * 0.08);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.24);
+          gain.gain.setValueAtTime(0.05, now + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.22);
           osc.connect(gain);
           gain.connect(ctx.destination);
           osc.start(now + idx * 0.08);
-          osc.stop(now + idx * 0.08 + 0.26);
+          osc.stop(now + idx * 0.08 + 0.24);
         });
       } catch (e) {}
     }
@@ -800,10 +994,6 @@
       if (txt) txt.textContent = text;
     }
 
-    /**
-     * Toont het app- en vragenset-versienummer rechtsonder op het hoofdscherm
-     * en verbergt de badge tijdens het spelen zodat mobiele knoppen vrij blijven.
-     */
     function updateAppVersionBadge() {
       try {
         const badge = document.getElementById('app-version-badge');
@@ -892,7 +1082,6 @@
       timeLeft = 0;
       players = {};
       activityFeed = [];
-      toggleMusic(true);
       setMusicScene('lobby');
       updateConnBadge('warn', `Kamer ${roomCode} starten…`);
       renderHost();
@@ -991,6 +1180,12 @@
 
       if (msg.type === 'answer' && hostPhase === 'question') {
         recordAnswer(player, msg.payload);
+        return;
+      }
+
+      if (msg.type === 'minigame_score' && hostPhase === 'minigame') {
+        miniGameScores[player.id] = Math.max(0, Math.min(300, Number(msg.score || 0)));
+        renderHost();
       }
     }
 
@@ -1036,17 +1231,21 @@
         });
         hostConn.on('data', (msg) => {
           if (msg && msg.type === 'state') {
-            const prevQuestionKey = playerView && playerView.question ? `${playerView.qIndex}:${playerView.phase}` : '';
+            const prevKey = playerView ? `${playerView.qIndex}:${playerView.phase}` : '';
             playerView = msg.state;
             myPlayerId = playerView.me.id;
-            const nextQuestionKey = playerView && playerView.question ? `${playerView.qIndex}:${playerView.phase}` : '';
-            if (prevQuestionKey !== nextQuestionKey) {
+            const nextKey = `${playerView.qIndex}:${playerView.phase}`;
+            if (prevKey !== nextKey) {
               calcExpr = '';
               calcUsedIndices = [];
               orderDraft = playerView.question && playerView.question.type === 'order'
                 ? seededShuffle(playerView.question.items || [], `${playerView.question.id}-draft`).map((x) => x.item)
                 : [];
               blizzardFrost = (playerView.me.debuffs || []).includes('blizzard') ? 100 : 0;
+              if (playerView.phase === 'minigame') {
+                myMiniGameScore = 0;
+                spawnPlayerMiniGameTargets();
+              }
             }
             renderPlayer();
           }
@@ -1071,7 +1270,83 @@
     }
 
     // =========================================================================
-    // 7. SPELREGELS: POWER-UPS, NAKIJKEN & KAMELENRACE
+    // 7. MINI-GAME OM DE 10 VRAGEN: PAKJES-SPRINT
+    // =========================================================================
+    function spawnPlayerMiniGameTargets() {
+      const pool = [
+        { icon: '🎁', delta: 10, label: '+10' },
+        { icon: '🎁', delta: 10, label: '+10' },
+        { icon: '🌟', delta: 25, label: '+25' },
+        { icon: '🪨', delta: -15, label: '-15' }
+      ];
+      miniGameTargets = Array.from({ length: 6 }, (_, idx) => {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        return { id: idx, icon: pick.icon, delta: pick.delta, label: pick.label };
+      });
+    }
+
+    function startMiniGame(nextIdx, returnToLobby = false) {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      hostPhase = 'minigame';
+      miniGameNextIndex = nextIdx;
+      miniGameReturnToLobby = returnToLobby;
+      miniGameTimeLeft = MINI_GAME_SECONDS;
+      miniGameScores = {};
+      Object.values(players).forEach((p) => {
+        miniGameScores[p.id] = 0;
+      });
+      pushFeed('🕹️ Mini-game Pakjes-Sprint! Pak 🎁 en 🌟, ontwijk 🪨.');
+      setMediaDucking(false);
+      broadcastState();
+      renderHost();
+
+      timerInterval = setInterval(() => {
+        miniGameTimeLeft--;
+        Object.values(players).forEach((p) => {
+          if (p.isBot) {
+            const step = Math.random() < 0.72 ? 10 : (Math.random() < 0.85 ? 25 : -10);
+            miniGameScores[p.id] = Math.max(0, (miniGameScores[p.id] || 0) + step);
+          }
+        });
+        if (miniGameTimeLeft <= 0) {
+          finishMiniGame();
+        } else {
+          renderHost();
+        }
+      }, 1000);
+    }
+
+    function finishMiniGame() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      Object.values(players).forEach((p) => {
+        const bonus = Math.max(0, Number(miniGameScores[p.id] || 0)) * 4;
+        p.score += bonus;
+      });
+      playSound('fanfare');
+      showToast('Pakjes-Sprint afgerond! Kamelen schuiven op.', 'ok');
+
+      if (miniGameReturnToLobby) {
+        hostPhase = 'lobby';
+        broadcastState();
+        renderHost();
+        return;
+      }
+
+      if (miniGameNextIndex < questions.length) {
+        startQuestion(miniGameNextIndex);
+      } else {
+        showPodium();
+      }
+    }
+
+    // =========================================================================
+    // 8. SPELREGELS: POWER-UPS, NAKIJKEN & KAMELENRACE
     // =========================================================================
     function pushFeed(text) {
       activityFeed.unshift({ text, ts: Date.now() });
@@ -1419,6 +1694,7 @@
           qIndex,
           totalQuestions: questions.length,
           is369: is369Question(qIndex),
+          miniGameTimeLeft,
           question: q ? {
             id: q.id,
             type: q.type,
@@ -1456,7 +1732,7 @@
     }
 
     // =========================================================================
-    // 8. KAMELENRACE, QR-CODE & TV MEDIA
+    // 9. KAMELENRACE, QR-CODE & TV MEDIA
     // =========================================================================
     function renderCamelRaceBoard(compact = false) {
       const list = getSortedPlayers();
@@ -1513,7 +1789,6 @@
           return;
         } catch (e) {}
       }
-      // Ingebouwde SVG-fallback wanneer QRCode.js offline is
       box.innerHTML = `
         <svg viewBox="0 0 120 120" class="w-36 h-36" role="img" aria-label="Kamercode ${escHtml(code)}">
           <rect width="120" height="120" rx="10" fill="#ffffff" />
@@ -1619,7 +1894,7 @@
     }
 
     // =========================================================================
-    // 9. SCHERMEN: HOME, HOST (TV), PLAYER (TELEFOON), EDITOR
+    // 10. SCHERMEN: HOME, HOST (TV), PLAYER (TELEFOON), EDITOR
     // =========================================================================
     function renderHome(prefillRoom = '') {
       const main = document.getElementById('main-content');
@@ -1644,7 +1919,7 @@
               </span>
               <h1 class="font-festive text-4xl sm:text-5xl text-white leading-tight">Host de Kerstquiz</h1>
               <p class="text-sm text-emerald-100/80 leading-relaxed">
-                Start een kamer met QR-code, 16 pubquiz- en Slimste Mens-vragen, Open Vuur-tussenronde, power-ups en de Kamelenrace.
+                ${questions.length} vragen gerangschikt per categorie, koppelbare YouTube/Spotify-playlist, power-ups en elke ${MINI_GAME_EVERY} vragen Pakjes-Sprint.
               </p>
             </div>
             <div class="space-y-3">
@@ -1701,6 +1976,7 @@
       const sorted = getSortedPlayers();
 
       if (hostPhase === 'lobby') {
+        const categories = [...new Set(questions.map((q) => q.category).filter(Boolean))];
         main.innerHTML = `
           <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-6">
             <section class="lg:col-span-5 rounded-3xl bg-[#0a221b]/95 border border-[#f5c542]/35 p-6 shadow-2xl flex flex-col items-center text-center space-y-4">
@@ -1708,9 +1984,10 @@
               <div class="font-mono text-5xl sm:text-6xl font-extrabold tracking-[0.2em] text-white">${escHtml(roomCode)}</div>
               <div id="lobby-qr-box" class="p-3 rounded-2xl bg-white shadow-lg"></div>
               <p class="text-xs text-emerald-100/75 break-all">${escHtml(getJoinUrl(roomCode))}</p>
-              <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
-                <button type="button" data-action="open-powerup-help" class="py-3 px-3 rounded-2xl bg-white/10 hover:bg-white/15 text-xs sm:text-sm font-bold">🎁 Uitleg Power-ups</button>
-                <button type="button" data-action="add-bot" class="py-3 px-3 rounded-2xl bg-white/10 hover:bg-white/15 text-xs sm:text-sm font-bold">🤖 + Voeg Test-Bot toe</button>
+              <div class="w-full grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2">
+                <button type="button" data-action="open-powerup-help" class="py-2.5 px-2.5 rounded-2xl bg-white/10 hover:bg-white/15 text-xs font-bold">🎁 Power-ups</button>
+                <button type="button" data-action="test-minigame" class="py-2.5 px-2.5 rounded-2xl bg-white/10 hover:bg-white/15 text-xs font-bold">🕹️ Mini-Game</button>
+                <button type="button" data-action="add-bot" class="py-2.5 px-2.5 rounded-2xl bg-white/10 hover:bg-white/15 text-xs font-bold">🤖 + Test-Bot</button>
               </div>
             </section>
 
@@ -1718,7 +1995,11 @@
               <div class="space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <h2 class="font-festive text-4xl text-[#f5c542]">Lobby (${sorted.length})</h2>
-                  <span class="text-xs font-semibold px-3 py-1 rounded-full bg-white/10 text-emerald-100">${questions.length} vragen klaar</span>
+                  <span class="text-xs font-semibold px-3 py-1 rounded-full bg-white/10 text-emerald-100">${questions.length} vragen · mini-game na #${MINI_GAME_EVERY}</span>
+                </div>
+
+                <div class="flex flex-wrap gap-1.5">
+                  ${categories.map((cat) => `<span class="px-2.5 py-1 rounded-full bg-[#061611] border border-white/10 text-[11px] font-semibold text-emerald-100">${escHtml(cat)}</span>`).join('')}
                 </div>
 
                 ${sorted.length === 0 ? `
@@ -1744,6 +2025,34 @@
           </div>
         `;
         renderQrCode(roomCode);
+        return;
+      }
+
+      if (hostPhase === 'minigame') {
+        const ranked = Object.values(players).sort((a, b) => (miniGameScores[b.id] || 0) - (miniGameScores[a.id] || 0));
+        main.innerHTML = `
+          <div class="w-full max-w-4xl rounded-3xl bg-[#0a221b]/95 border border-[#f5c542]/45 p-6 sm:p-8 shadow-2xl space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span class="px-3 py-1 rounded-full bg-[#f5c542]/20 text-[#f5c542] text-xs font-extrabold uppercase">Tussen-minigame</span>
+                <h1 class="font-festive text-4xl sm:text-5xl text-white mt-1">🕹️ Pakjes-Sprint</h1>
+              </div>
+              <span class="px-4 py-2 rounded-2xl bg-[#f5c542] text-[#071914] font-mono font-extrabold text-2xl">${miniGameTimeLeft}s</span>
+            </div>
+            <p class="text-sm text-emerald-100/85">Tik op je telefoon zo snel mogelijk op 🎁 (+10) en 🌟 (+25) en blijf van 🪨 (−15) af. Elke punt geeft ×4 bonus voor de Kamelenrace.</p>
+            <div class="space-y-2.5">
+              ${ranked.length ? ranked.map((p, idx) => `
+                <div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-[#061611] border border-white/10">
+                  <span class="font-bold text-sm">#${idx + 1} ${p.avatar} ${escHtml(p.name)}</span>
+                  <span class="font-mono font-extrabold text-[#f5c542]">${miniGameScores[p.id] || 0} sprint-pt (+${(miniGameScores[p.id] || 0) * 4})</span>
+                </div>
+              `).join('') : '<p class="text-xs text-emerald-200/70">Voeg in de lobby een Test-Bot of telefoon toe om mee te sprinten.</p>'}
+            </div>
+            <div class="flex justify-end">
+              <button type="button" data-action="finish-minigame" class="px-5 py-3 rounded-2xl bg-[#f5c542] text-[#071914] font-extrabold text-sm">Verwerk bonus &amp; ga verder →</button>
+            </div>
+          </div>
+        `;
         return;
       }
 
@@ -1773,6 +2082,7 @@
       const isReveal = hostPhase === 'reveal';
       const answeredCount = Object.values(players).filter((p) => p.answered).length;
       const totalPlayers = Object.keys(players).length;
+      const triggersMiniGame = (qIndex + 1) % MINI_GAME_EVERY === 0 && qIndex + 1 < questions.length;
 
       main.innerHTML = `
         <div class="w-full space-y-5">
@@ -1845,7 +2155,7 @@
             <div class="flex flex-wrap justify-end gap-3 pt-2">
               ${isReveal ? `
                 <button type="button" data-action="next-question" class="px-6 py-3.5 rounded-2xl bg-[#f5c542] text-[#071914] font-extrabold text-sm sm:text-base shadow-lg">
-                  ${qIndex + 1 < questions.length ? 'Volgende vraag →' : 'Bekijk eindpodium 🏆'}
+                  ${triggersMiniGame ? 'Start Mini-Game: Pakjes-Sprint 🕹️' : (qIndex + 1 < questions.length ? 'Volgende vraag →' : 'Bekijk eindpodium 🏆')}
                 </button>
               ` : `
                 <button type="button" data-action="reveal-now" class="px-6 py-3.5 rounded-2xl bg-[#f5c542] text-[#071914] font-extrabold text-sm sm:text-base shadow-lg">
@@ -1917,6 +2227,28 @@
             <h1 class="font-festive text-4xl text-[#f5c542]">Je staat erin, ${escHtml(me.name)}!</h1>
             <p class="text-sm text-emerald-100/80">Kamer <strong class="font-mono text-white">${escHtml(roomCode)}</strong> · Wacht tot de Host start.</p>
             <button type="button" data-action="open-powerup-help" class="w-full py-3 rounded-2xl bg-white/10 hover:bg-white/15 text-xs font-bold">Bekijk uitleg Power-ups</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (playerView.phase === 'minigame') {
+        if (!miniGameTargets.length) spawnPlayerMiniGameTargets();
+        main.innerHTML = `
+          <div class="w-full max-w-md rounded-3xl bg-[#0a221b]/95 border border-[#f5c542]/45 p-5 space-y-4 shadow-2xl text-center">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-[#f5c542]">🕹️ Pakjes-Sprint</span>
+              <span class="font-mono text-emerald-200">${myMiniGameScore} sprint-pt</span>
+            </div>
+            <p class="text-xs text-emerald-100/80">Tik op 🎁 (+10) en 🌟 (+25), ontwijk 🪨 (−15)!</p>
+            <div class="grid grid-cols-3 gap-2.5">
+              ${miniGameTargets.map((t) => `
+                <button type="button" data-action="tap-minigame" data-delta="${t.delta}" class="p-4 rounded-2xl bg-[#061611] active:scale-95 border border-white/15 flex flex-col items-center justify-center gap-1">
+                  <span class="text-3xl">${t.icon}</span>
+                  <span class="text-[11px] font-bold text-[#f5c542]">${t.label}</span>
+                </button>
+              `).join('')}
+            </div>
           </div>
         `;
         return;
@@ -2084,8 +2416,8 @@
         questions.push({
           id: 'q_' + Date.now(),
           type: 'mc',
-          category: 'Pubquiz',
-          roundTag: 'Pubquiz',
+          category: 'AD Quiz',
+          roundTag: 'AD Quiz',
           prompt: 'Nieuwe vraag',
           time: 25,
           options: ['Optie A', 'Optie B', 'Optie C', 'Optie D'],
@@ -2106,8 +2438,9 @@
               <span id="editor-version-badge" class="text-xs font-semibold text-emerald-200/80"></span>
             </div>
             <div class="flex flex-wrap gap-2">
+              <button type="button" data-action="sort-categories" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 font-bold text-xs sm:text-sm">Groepeer per categorie</button>
               <button type="button" data-action="export-html" class="px-4 py-2.5 rounded-xl bg-[#f5c542] text-[#071914] font-extrabold text-xs sm:text-sm">⬇️ Download index.html voor GitHub Pages</button>
-              <button type="button" data-action="reset-questions" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 font-bold text-xs sm:text-sm">Herstel v5</button>
+              <button type="button" data-action="reset-questions" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 font-bold text-xs sm:text-sm">Herstel v${DEFAULT_QUESTIONS_VERSION}</button>
               <button type="button" data-action="go-home" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 font-bold text-xs sm:text-sm">Terug</button>
             </div>
           </div>
@@ -2149,7 +2482,10 @@
                 </div>
                 <div>
                   <label class="block text-xs font-bold mb-1">Categorie</label>
-                  <input data-field="category" type="text" value="${escHtml(q.category || '')}" class="w-full px-3 py-2.5 rounded-xl bg-[#061611] border border-white/15 text-sm" />
+                  <input data-field="category" list="category-suggestions" type="text" value="${escHtml(q.category || '')}" class="w-full px-3 py-2.5 rounded-xl bg-[#061611] border border-white/15 text-sm" />
+                  <datalist id="category-suggestions">
+                    ${CATEGORY_ORDER.map((cat) => `<option value="${escHtml(cat)}"></option>`).join('')}
+                  </datalist>
                 </div>
                 <div>
                   <label class="block text-xs font-bold mb-1">Tijd (sec)</label>
@@ -2317,7 +2653,7 @@
     }
 
     // =========================================================================
-    // 10. CANVAS-ANIMATIES (SNEEUW & CONFETTI)
+    // 11. CANVAS-ANIMATIES (SNEEUW & CONFETTI)
     // =========================================================================
     let confettiParticles = [];
 
@@ -2393,7 +2729,7 @@
     }
 
     // =========================================================================
-    // 11. GEDELEGEERDE EVENT LISTENERS & OPSTARTEN
+    // 12. GEDELEGEERDE EVENT LISTENERS & OPSTARTEN
     // =========================================================================
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-action]');
@@ -2407,6 +2743,11 @@
         renderHome();
       } else if (action === 'toggle-music') {
         toggleMusic();
+      } else if (action === 'toggle-playlist-dock') {
+        playlistDockOpen = !playlistDockOpen;
+        renderPlaylistDock();
+      } else if (action === 'clear-playlist') {
+        savePlaylistUrl('');
       } else if (action === 'open-editor') {
         cleanupNetworking();
         mode = 'editor';
@@ -2424,6 +2765,16 @@
         renderModal();
       } else if (action === 'add-bot') {
         addTestBot();
+      } else if (action === 'test-minigame') {
+        startMiniGame(0, true);
+      } else if (action === 'finish-minigame') {
+        finishMiniGame();
+      } else if (action === 'tap-minigame') {
+        const delta = Number(btn.dataset.delta || 0);
+        myMiniGameScore = Math.max(0, Math.min(300, myMiniGameScore + delta));
+        spawnPlayerMiniGameTargets();
+        sendToHost({ type: 'minigame_score', playerId: myPlayerId, score: myMiniGameScore });
+        renderPlayer();
       } else if (action === 'kick-player') {
         kickPlayer(btn.dataset.playerId);
       } else if (action === 'start-quiz') {
@@ -2431,8 +2782,13 @@
       } else if (action === 'reveal-now') {
         revealQuestion();
       } else if (action === 'next-question') {
-        if (qIndex + 1 < questions.length) startQuestion(qIndex + 1);
-        else showPodium();
+        if ((qIndex + 1) % MINI_GAME_EVERY === 0 && qIndex + 1 < questions.length) {
+          startMiniGame(qIndex + 1, false);
+        } else if (qIndex + 1 < questions.length) {
+          startQuestion(qIndex + 1);
+        } else {
+          showPodium();
+        }
       } else if (action === 'restart-same-room') {
         startAsHost(roomCode);
       } else if (action === 'score-delta') {
@@ -2504,13 +2860,15 @@
       } else if (action === 'select-edit-q') {
         editorSelectedIdx = Number(btn.dataset.idx || 0);
         renderEditor();
+      } else if (action === 'sort-categories') {
+        sortQuestionsByCategory();
       } else if (action === 'add-template') {
         const tpl = btn.dataset.tpl;
         const base = { id: 'q_' + Date.now(), time: 35, hint: '', explanation: '' };
         if (tpl === 'estimate') {
-          questions.push({ ...base, type: 'estimate', category: 'AD Schatting', roundTag: 'Schattingsvraag', prompt: 'Nieuwe schattingsvraag', targetValue: 1000, tolerancePct: 25, unit: 'stuks' });
+          questions.push({ ...base, type: 'estimate', category: 'AD Quiz', roundTag: 'AD Schatting', prompt: 'Nieuwe schattingsvraag', targetValue: 1000, tolerancePct: 25, unit: 'stuks' });
         } else if (tpl === 'order') {
-          questions.push({ ...base, type: 'order', category: 'AD Volgorde', roundTag: 'AD Volgorde', prompt: 'Zet van oud naar nieuw:', items: ['Eerste', 'Tweede', 'Derde', 'Vierde'] });
+          questions.push({ ...base, type: 'order', category: 'AD Quiz', roundTag: 'AD Volgorde', prompt: 'Zet van oud naar nieuw:', items: ['Eerste', 'Tweede', 'Derde', 'Vierde'] });
         } else if (tpl === 'open_deur') {
           questions.push({ ...base, type: 'open_deur', category: 'Slimste Mens', roundTag: 'Open Deur', prompt: 'Wat weet jij over…?', keywords: ['woord1', 'woord2', 'woord3', 'woord4'] });
         } else {
@@ -2574,6 +2932,9 @@
         e.preventDefault();
         const val = document.getElementById('player-text-input')?.value || '';
         sendToHost({ type: 'answer', playerId: myPlayerId, payload: val });
+      } else if (e.target.id === 'playlist-form') {
+        e.preventDefault();
+        savePlaylistUrl(document.getElementById('playlist-url-input')?.value || '');
       }
     });
 
@@ -2656,6 +3017,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       initCanvases();
       updateMusicControlsUI();
+      renderPlaylistDock();
       updateEditorVersionBadge();
       updateAppVersionBadge();
       const params = new URLSearchParams(window.location.search);
