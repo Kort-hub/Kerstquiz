@@ -58,7 +58,7 @@
         <button type="button" id="btn-music-toggle" data-action="toggle-music" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold cursor-pointer">
           🎵 Akkoorden: Uit
         </button>
-        <button type="button" data-action="toggle-playlist-dock" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold cursor-pointer">
+        <button type="button" id="btn-playlist-toggle" data-action="toggle-playlist-dock" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold cursor-pointer">
           🎧 Playlist
         </button>
         <button type="button" id="btn-open-editor" data-action="open-editor" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold cursor-pointer">
@@ -68,6 +68,56 @@
           <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
           <span id="conn-text">Klaar</span>
         </div>
+      </div>
+    </div>
+
+    <!-- Uitklapbare YouTube / YouTube Music / Spotify playlistbalk (alleen Host) -->
+    <div id="playlist-dock" class="hidden border-t border-white/10 bg-[#05130f]/95">
+      <div class="max-w-6xl mx-auto px-3 sm:px-5 py-3 space-y-2.5">
+        <form id="playlist-form" class="flex flex-wrap items-center gap-2">
+          <input
+            id="playlist-url-input"
+            type="url"
+            placeholder="Plak YouTube / YouTube Music (?list= of ?v=) of Spotify-link…"
+            class="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder:text-emerald-200/50"
+          />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#f5c542] text-[#071914] font-extrabold text-xs cursor-pointer">
+            Koppel
+          </button>
+          <button type="button" data-action="clear-playlist" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 font-bold text-xs cursor-pointer">
+            Wis
+          </button>
+        </form>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xs font-bold text-emerald-200/85">🔊 Volume:</span>
+            <input id="playlist-volume-slider" type="range" min="0" max="100" value="80" class="w-40 sm:w-52 accent-[#f5c542] cursor-pointer" />
+            <span id="playlist-volume-label" class="font-mono text-xs font-bold text-[#f5c542] w-10">80%</span>
+          </div>
+          <div id="playlist-note" class="text-xs text-emerald-200/80">
+            Tip: YouTube Music werkt met een afspeellijst (<code>?list=...</code>) of los nummer (<code>?v=...</code>). Een artiestpagina zoals <code>@justice</code> laat zich niet insluiten.
+          </div>
+        </div>
+        <div id="playlist-embed" class="hidden rounded-2xl overflow-hidden border border-white/15 bg-black/50"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Meldingenbalk (vervangt alert/confirm) -->
+  <div id="toast-box" class="fixed top-20 right-4 z-50 space-y-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Zichtbare foutmelding mocht er ooit iets misgaan -->
+  <div id="fatal-banner" class="hidden relative z-30 max-w-4xl mx-auto mt-4 px-4">
+    <div class="rounded-2xl bg-rose-950/90 border border-rose-400/50 p-4 text-xs text-rose-100 space-y-1"></div>
+  </div>
+
+  <!-- Hoofdinhoud -->
+  <main id="main-content" class="relative z-10 max-w-6xl mx-auto px-3 sm:px-5 py-6 sm:py-8 flex flex-col items-center"></main>
+
+  <!-- Versiebadge rechtsonder op het startscherm -->
+  <div id="version-badge" class="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-[#061611]/90 border border-[#f5c542]/30 text-[11px] font-mono font-bold text-[#f5c542]/90">
+    v7.2 • set v12
+  </div>
       </div>
     </div>
 
@@ -109,7 +159,7 @@
 
   <!-- Versiebadge rechtsonder op het startscherm -->
   <div id="version-badge" class="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-[#061611]/90 border border-[#f5c542]/30 text-[11px] font-mono font-bold text-[#f5c542]/90">
-    v7.1 • set v12
+    v7.3 • set v12
   </div>
 
   <!-- Modaal venster -->
@@ -122,7 +172,7 @@
     // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & DECEMBER-2026 VRAGENSET (v12)
     // =========================================================================
     const PEER_PREFIX = 'kerstquiz-';
-    const APP_VERSION = 'v7.1';
+    const APP_VERSION = 'v7.3';
     const DEFAULT_QUESTIONS_VERSION = 12;
     const STORAGE_QUESTIONS_KEY = 'kerstquiz_questions_v12';
     const STORAGE_DIRTY_KEY = 'kerstquiz_custom_dirty_v12';
@@ -176,6 +226,7 @@
         icon: '🌟',
         name: 'Kerstster ×2',
         kind: 'self',
+        cost: 3,
         short: 'Verdubbelt je punten op deze vraag.',
         detail: 'Zet vóór het antwoorden in. Heb je de vraag goed, dan telt hij dubbel.'
       },
@@ -184,24 +235,63 @@
         icon: '🕯️',
         name: 'Kaarslicht',
         kind: 'self',
+        cost: 2,
         short: 'Streept 2 foute meerkeuze-opties weg.',
         detail: 'Werkt bij meerkeuzevragen en haalt meteen de helft van de ruis weg.'
+      },
+      hint: {
+        id: 'hint',
+        icon: '💡',
+        name: 'Kersthint',
+        kind: 'self',
+        cost: 2,
+        short: 'Toont de geheime hint exclusief op jouw telefoon.',
+        detail: 'Geeft je meteen een extra duwtje in de goede richting op je eigen scherm.'
+      },
+      shield: {
+        id: 'shield',
+        icon: '🛡️',
+        name: 'Sneeuwschild',
+        kind: 'self',
+        cost: 2,
+        short: 'Kaatst alle power-downs deze vraag af.',
+        detail: 'Beschermt je tegen Sneeuwstorm, Glühwein, Tijdbom en Kameel-strik.'
       },
       blizzard: {
         id: 'blizzard',
         icon: '❄️',
         name: 'Sneeuwstorm',
         kind: 'target',
-        short: 'Legt ijs over het scherm van een koploper.',
-        detail: 'Vertraagt het lezen bij één gekozen speler. De hekkensluiter is beschermd.'
+        cost: 3,
+        short: 'Legt ijs over de vraagtekst van een koploper.',
+        detail: 'Vertraagt het lezen bij één gekozen speler. Hekkensluiter en Sneeuwschild zijn beschermd.'
       },
       gluhwein: {
         id: 'gluhwein',
         icon: '🍷',
         name: 'Glühwein',
         kind: 'target',
+        cost: 2,
         short: 'Husselt meerkeuze-knoppen bij een tegenstander.',
-        detail: 'Maakt snel klikken lastig bij een gekozen speler. De hekkensluiter is beschermd.'
+        detail: 'Maakt snel klikken lastig bij een gekozen speler. Hekkensluiter is beschermd.'
+      },
+      timebomb: {
+        id: 'timebomb',
+        icon: '⏳',
+        name: 'Tijdbom',
+        kind: 'target',
+        cost: 3,
+        short: 'Bevriest de knoppen van een tegenstander 6 sec.',
+        detail: 'Legt het antwoordscherm van één gekozen speler 6 seconden stil.'
+      },
+      camelhook: {
+        id: 'camelhook',
+        icon: '🐪',
+        name: 'Kameel-strik',
+        kind: 'target',
+        cost: 4,
+        short: 'Trekt de kameel van een tegenstander 1 punt terug.',
+        detail: 'Snoept 1 punt af van een koploper (minimaal 0 pt). Hekkensluiter is beschermd.'
       }
     };
 
@@ -671,7 +761,7 @@
 
       // --- LINGO (10 × 120s) ---
       { id: 'lingo-1', type: 'lingo', category: 'Lingo', roundTag: 'Lingo • Woord 1', prompt: 'Raad het 5-letterwoord binnen 6 beurten.', time: 120, targetWord: 'KRANS', hint: 'Hangt vaak aan de voordeur.', explanation: 'Het woord was KRANS.' },
-      { id: 'lingo-2', type: 'lingo', category: 'Lingo', roundTag: 'Lingo • Woord 2', prompt: 'Raad het 5-letterwoord binnen 6 beurten.', time: 120, targetWord: 'STERR', hint: 'Fonkelend — let op dubbele R.', explanation: 'Het woord was STERR.' },
+      { id: 'lingo-2', type: 'lingo', category: 'Lingo', roundTag: 'Lingo • Woord 2', prompt: 'Raad het 5-letterwoord binnen 6 beurten.', time: 120, targetWord: 'LICHT', hint: 'Brandt in de boom en voor het raam.', explanation: 'Het woord was LICHT.' },
       { id: 'lingo-3', type: 'lingo', category: 'Lingo', roundTag: 'Lingo • Woord 3', prompt: 'Raad het 5-letterwoord binnen 6 beurten.', time: 120, targetWord: 'KAARS', hint: 'Geeft warm licht op tafel.', explanation: 'Het woord was KAARS.' },
       { id: 'lingo-4', type: 'lingo', category: 'Lingo', roundTag: 'Lingo • Woord 4', prompt: 'Raad het 5-letterwoord binnen 6 beurten.', time: 120, targetWord: 'STOOF', hint: 'Pruttelt uren op laag vuur.', explanation: 'Het woord was STOOF.' },
       { id: 'lingo-5', type: 'lingo', category: 'Lingo', roundTag: 'Lingo • Woord 5', prompt: 'Raad het 5-letterwoord binnen 6 beurten.', time: 120, targetWord: 'VORST', hint: 'Witte aanslag op de ruit.', explanation: 'Het woord was VORST.' },
@@ -1075,15 +1165,15 @@
     let musicEnabled = false;
     let musicTimer = null;
     let chordStep = 0;
+    let playlistVolume = 80;
 
     let snowFlakes = [];
     let confettiPieces = [];
     let swipeGame = null;
     let swipeRaf = null;
-
-    // =========================================================================
-    // 3. HULPFUNCTIES
-    // =========================================================================
+    let unlockedHintText = '';
+    let timebombUntil = 0;
+    let lastTimebombId = '';
     function getOrCreateClientId() {
       try {
         const existing = localStorage.getItem(CLIENT_ID_KEY);
@@ -1255,10 +1345,15 @@
     }
 
     function updateHeaderChrome() {
-      const editorBtn = document.getElementById('btn-open-editor');
-      if (!editorBtn) return;
       const hideForParticipant = role === 'player' || (role === 'home' && hasJoinParam());
-      editorBtn.classList.toggle('hidden', hideForParticipant);
+      const editorBtn = document.getElementById('btn-open-editor');
+      const playlistBtn = document.getElementById('btn-playlist-toggle');
+      const musicBtn = document.getElementById('btn-music-toggle');
+      const playlistDock = document.getElementById('playlist-dock');
+      if (editorBtn) editorBtn.classList.toggle('hidden', hideForParticipant);
+      if (playlistBtn) playlistBtn.classList.toggle('hidden', hideForParticipant);
+      if (musicBtn) musicBtn.classList.toggle('hidden', hideForParticipant);
+      if (playlistDock && hideForParticipant) playlistDock.classList.add('hidden');
     }
 
     function requestOpenEditor() {
@@ -1367,20 +1462,39 @@
       ];
       const freqs = chords[chordStep % chords.length];
       chordStep += 1;
-      playFanfareNote(freqs, 2.2, 0.02);
+      const volScale = Math.max(0.05, playlistVolume / 100);
+      playFanfareNote(freqs, 2.2, 0.025 * volScale);
     }
 
     function toggleMusic() {
       musicEnabled = !musicEnabled;
       const btn = document.getElementById('btn-music-toggle');
-      if (btn) btn.textContent = musicEnabled ? '🎵 Akkoorden: Aan' : '🎵 Akkoorden: Uit';
+      if (btn) {
+        btn.textContent = musicEnabled ? '🎵 Akkoorden: Aan' : '🎵 Akkoorden: Uit';
+      }
       if (musicTimer) {
         clearInterval(musicTimer);
         musicTimer = null;
       }
       if (musicEnabled) {
         playSoftChord();
-        musicTimer = setInterval(playSoftChord, 2600);
+        musicTimer = setInterval(playSoftChord, 3200);
+      }
+    }
+
+    function setPlaylistVolume(val) {
+      playlistVolume = Math.max(0, Math.min(100, Number(val) || 0));
+      const label = document.getElementById('playlist-volume-label');
+      if (label) label.textContent = `${playlistVolume}%`;
+      const embed = document.getElementById('playlist-embed');
+      const iframe = embed ? embed.querySelector('iframe') : null;
+      if (iframe && iframe.contentWindow) {
+        try {
+          iframe.contentWindow.postMessage(
+            JSON.stringify({ event: 'command', func: 'setVolume', args: [playlistVolume] }),
+            '*'
+          );
+        } catch (_) {}
       }
     }
 
@@ -1484,16 +1598,18 @@
           const vidId = extractYoutubeId(urlStr);
           if (listId) {
             if (embed) {
-              embed.innerHTML = `<iframe class="w-full h-36" src="https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(listId)}" allow="autoplay; encrypted-media" allowfullscreen title="YouTube afspeellijst"></iframe>`;
+              embed.innerHTML = `<iframe id="playlist-yt-frame" class="w-full h-52" src="https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(listId)}&enablejsapi=1" allow="autoplay; encrypted-media" allowfullscreen title="YouTube afspeellijst"></iframe>`;
               embed.classList.remove('hidden');
+              setTimeout(() => setPlaylistVolume(playlistVolume), 900);
             }
             if (note) note.textContent = 'YouTube-afspeellijst gekoppeld. Reclamevrij als deze cast-browser is ingelogd op YouTube Premium.';
             return;
           }
           if (vidId) {
             if (embed) {
-              embed.innerHTML = `<iframe class="w-full h-36" src="https://www.youtube.com/embed/${encodeURIComponent(vidId)}" allow="autoplay; encrypted-media" allowfullscreen title="YouTube nummer"></iframe>`;
+              embed.innerHTML = `<iframe id="playlist-yt-frame" class="w-full h-52" src="https://www.youtube.com/embed/${encodeURIComponent(vidId)}?enablejsapi=1" allow="autoplay; encrypted-media" allowfullscreen title="YouTube nummer"></iframe>`;
               embed.classList.remove('hidden');
+              setTimeout(() => setPlaylistVolume(playlistVolume), 900);
             }
             if (note) note.textContent = 'Los YouTube-nummer gekoppeld.';
             return;
@@ -1872,8 +1988,60 @@
           `).join('')}
         </div>
         <p class="text-xs text-emerald-200/75">
-          Hekkensluiter-bescherming: de speler met de laagste score kan niet worden geraakt door Sneeuwstorm of Glühwein.
+          Hekkensluiter-bescherming: de speler met de laagste score kan niet worden geraakt door power-downs, en met Sneeuwschild kaats je aanvallen af. Tijdens het spel kun je met je punten extra items bijkopen in de Kerst-winkel.
         </p>
+      `;
+      root.classList.remove('hidden');
+    }
+
+    function openQuestionFilterModal() {
+      const root = document.getElementById('modal-root');
+      const card = document.getElementById('modal-card');
+      if (!root || !card) return;
+      const enabledCount = questions.filter((q) => q.enabled !== false).length;
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xl font-extrabold text-[#f5c542]">🎛️ Vragen &amp; Categorieën kiezen</h3>
+            <p class="text-xs text-emerald-200/80">Geselecteerd: <span id="qf-count" class="font-mono font-bold text-[#f5c542]">${enabledCount}/${questions.length}</span> vragen</p>
+          </div>
+          <button type="button" data-action="close-modal" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold cursor-pointer">Klaar</button>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-action="qf-preset-all" class="px-3 py-1.5 rounded-xl bg-[#f5c542] text-[#071914] text-xs font-extrabold cursor-pointer">Alles aan (${questions.length})</button>
+          <button type="button" data-action="qf-preset-quick" class="px-3 py-1.5 rounded-xl bg-emerald-400/25 border border-emerald-400/40 text-xs font-bold cursor-pointer">Snelle test (1 per categorie)</button>
+          <button type="button" data-action="qf-preset-half" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold cursor-pointer">Halve quiz (max 3 per cat.)</button>
+        </div>
+
+        <div class="space-y-3 pt-1">
+          ${CATEGORY_ORDER.map((cat) => {
+            const catItems = questions
+              .map((q, idx) => ({ q, idx }))
+              .filter(({ q }) => q.category === cat);
+            if (catItems.length === 0) return '';
+            const activeInCat = catItems.filter(({ q }) => q.enabled !== false).length;
+            return `
+              <details class="rounded-2xl bg-white/5 border border-white/10 p-3" ${activeInCat > 0 ? 'open' : ''}>
+                <summary class="flex items-center justify-between gap-2 cursor-pointer text-xs font-extrabold">
+                  <span>${escapeHtml(cat)} <span class="font-mono text-[#f5c542] ml-1">(${activeInCat}/${catItems.length})</span></span>
+                  <span class="flex gap-1.5" onclick="event.stopPropagation()">
+                    <button type="button" data-action="qf-cat-toggle" data-cat="${escapeHtml(cat)}" data-state="1" class="px-2 py-0.5 rounded bg-emerald-500/25 text-[11px] font-bold cursor-pointer">Aan</button>
+                    <button type="button" data-action="qf-cat-toggle" data-cat="${escapeHtml(cat)}" data-state="0" class="px-2 py-0.5 rounded bg-white/10 text-[11px] font-bold cursor-pointer">Uit</button>
+                  </span>
+                </summary>
+                <div class="mt-2.5 space-y-1.5 border-t border-white/10 pt-2">
+                  ${catItems.map(({ q, idx }) => `
+                    <label class="flex items-start gap-2 text-xs cursor-pointer py-1 hover:bg-white/5 rounded-lg px-1.5">
+                      <input type="checkbox" data-qf-idx="${idx}" ${q.enabled !== false ? 'checked' : ''} class="mt-0.5 accent-[#f5c542]" />
+                      <span class="leading-snug text-emerald-100/90">${idx + 1}. ${escapeHtml(q.prompt)}</span>
+                    </label>
+                  `).join('')}
+                </div>
+              </details>
+            `;
+          }).join('')}
+        </div>
       `;
       root.classList.remove('hidden');
     }
@@ -1885,27 +2053,27 @@
       const list = Object.values(players).sort((a, b) => b.score - a.score);
       card.innerHTML = `
         <div class="flex items-center justify-between gap-2">
-          <h3 class="text-xl font-extrabold text-[#f5c542]">🌍 GeoGuessr zijstap</h3>
+          <h3 class="text-xl font-extrabold text-[#f5c542]">🌍 GeoGuessr Zijstap</h3>
           <button type="button" data-action="close-modal" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold cursor-pointer">Sluiten</button>
         </div>
         <p class="text-xs text-emerald-100/85 leading-relaxed">
-          GeoGuessr blokkeert insluiten en vraagt om een eigen sessie. Open GeoGuessr in een los tabblad op deze cast-laptop: je quizkamer blijft hier gewoon openstaan. Deel na het rondkijken direct punten uit.
+          Open GeoGuessr in een los tabblad op de cast-laptop terwijl deze kamer gewoon open blijft. Deel daarna direct bonuspunten uit aan de winnaars.
         </p>
-        <div class="flex flex-wrap gap-2">
-          <a href="https://www.geoguessr.com/nl" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-2xl bg-[#f5c542] text-[#071914] font-extrabold text-xs">
-            Open geoguessr.com/nl ↗
+        <div>
+          <a href="https://www.geoguessr.com/nl" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#f5c542] text-[#071914] text-xs font-extrabold">
+            Open GeoGuessr in nieuw tabblad ↗
           </a>
         </div>
         <div class="space-y-2 pt-2 border-t border-white/10">
-          <div class="text-xs font-bold text-[#f5c542]">Punten uitdelen na zijstap</div>
-          ${list.length === 0 ? '<div class="text-xs text-emerald-200/70">Nog geen spelers in de kamer.</div>' : list.map((p) => `
+          <div class="text-xs font-bold text-emerald-200/80">Punten toekennen (${list.length} spelers)</div>
+          ${list.length === 0 ? '<div class="text-xs text-emerald-200/65">Nog geen spelers in de kamer.</div>' : list.map((p) => `
             <div class="flex items-center justify-between gap-2 py-1.5 border-b border-white/5 text-xs">
-              <span class="font-bold truncate">${escapeHtml(p.avatar)} ${escapeHtml(p.name)} <span class="font-mono text-[#f5c542] ml-1">(${p.score} pt)</span></span>
-              <div class="flex gap-1">
-                <button type="button" data-action="bonus-award" data-id="${escapeHtml(p.id)}" data-delta="3" class="px-2.5 py-1 rounded-lg bg-[#f5c542] text-[#071914] font-extrabold cursor-pointer">+3</button>
-                <button type="button" data-action="bonus-award" data-id="${escapeHtml(p.id)}" data-delta="2" class="px-2.5 py-1 rounded-lg bg-emerald-500/30 font-bold cursor-pointer">+2</button>
-                <button type="button" data-action="bonus-award" data-id="${escapeHtml(p.id)}" data-delta="1" class="px-2.5 py-1 rounded-lg bg-white/15 font-bold cursor-pointer">+1</button>
-                <button type="button" data-action="bonus-award" data-id="${escapeHtml(p.id)}" data-delta="-1" class="px-2 py-1 rounded-lg bg-rose-500/25 font-bold cursor-pointer">−1</button>
+              <span class="font-bold truncate">${escapeHtml(p.avatar)} ${escapeHtml(p.name)} <span class="font-mono text-[#f5c542]">(${p.score} pt)</span></span>
+              <div class="flex gap-1 shrink-0">
+                <button type="button" data-action="bonus-award" data-id="${escapeHtml(p.id)}" data-delta="3" class="px-2 py-1 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/40 font-bold cursor-pointer">+3</button>
+                <button type="button" data-action="bonus-award" data-id="${escapeHtml(p.id)}" data-delta="2" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 font-bold cursor-pointer">+2</button>
+                <button type="button" data-action="bonus-award" data-id="${escapeHtml(p.id)}" data-delta="1" class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 font-bold cursor-pointer">+1</button>
+                <button type="button" data-action="bonus-award" data-id="${escapeHtml(p.id)}" data-delta="-1" class="px-2 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 font-bold cursor-pointer">−1</button>
               </div>
             </div>
           `).join('')}
@@ -1936,7 +2104,9 @@
     }
 
     function buildRunQuestions() {
-      const base = sortQuestionsByCategory(deepClone(questions));
+      const enabledOnly = questions.filter((q) => q.enabled !== false);
+      const sourceList = enabledOnly.length > 0 ? enabledOnly : questions;
+      const base = sortQuestionsByCategory(deepClone(sourceList));
       const playerList = Object.values(players);
 
       // Ingestuurde 5-letterwoorden in Lingo invoegen
@@ -2017,7 +2187,7 @@
       Object.values(players).forEach((p) => {
         p.score = 0;
         p.miniGameScore = 0;
-        p.inventory = { double: 1, clear: 1, blizzard: 1, gluhwein: 1 };
+        p.inventory = { double: 1, clear: 0, hint: 0, shield: 0, blizzard: 1, gluhwein: 0, timebomb: 0, camelhook: 0 };
       });
       goToQuestionOrCategoryIntro(0, false);
     }
@@ -2055,12 +2225,20 @@
       }
       hostPhase = 'question';
       timeLeft = Number(q.time) || 25;
+      if (q.type === 'lingo') {
+        const cleanTarget = String(q.targetWord || 'KRANS').toUpperCase();
+        q.lingoHintIndex = Math.floor(Math.random() * Math.min(5, cleanTarget.length));
+        q.lingoHintLetter = cleanTarget[q.lingoHintIndex] || cleanTarget[0] || '';
+      }
       Object.values(players).forEach((p) => {
         p.lastAnswer = null;
         p.lastDelta = 0;
         p.frosted = false;
         p.scrambled = false;
         p.doubled = false;
+        p.shielded = false;
+        p.timebombSeq = 0;
+        p.revealedHint = '';
       });
 
       broadcastState();
@@ -2214,7 +2392,7 @@
         lastAnswer: null,
         lastDelta: 0,
         isBot: true,
-        inventory: { double: 1, clear: 1, blizzard: 1, gluhwein: 1 }
+        inventory: { double: 1, clear: 0, hint: 0, shield: 0, blizzard: 1, gluhwein: 0, timebomb: 0, camelhook: 0 }
       };
       broadcastState();
       renderHost();
@@ -2280,7 +2458,8 @@
             cityVisualKey: q.cityVisualKey,
             authorId: q.authorId || '',
             lingoTarget: q.type === 'lingo' ? String(q.targetWord || '').toUpperCase() : '',
-            firstLetter: q.type === 'lingo' && q.targetWord ? q.targetWord[0] : ''
+            lingoHintIndex: q.type === 'lingo' ? Number(q.lingoHintIndex || 0) : 0,
+            lingoHintLetter: q.type === 'lingo' ? String(q.lingoHintLetter || (q.targetWord ? q.targetWord[0] : '')).toUpperCase() : ''
           }
         : null;
 
@@ -2303,7 +2482,10 @@
           lastDelta: p.lastDelta || 0,
           frosted: Boolean(p.frosted),
           scrambled: Boolean(p.scrambled),
-          inventory: p.inventory || { double: 1, clear: 1, blizzard: 1, gluhwein: 1 }
+          shielded: Boolean(p.shielded),
+          timebombSeq: Number(p.timebombSeq || 0),
+          revealedHint: p.revealedHint || '',
+          inventory: p.inventory || { double: 1, clear: 0, hint: 0, shield: 0, blizzard: 1, gluhwein: 0, timebomb: 0, camelhook: 0 }
         }))
       };
     }
@@ -2441,11 +2623,10 @@
             personalFact: String(msg.personalFact || '').trim().slice(0, 140),
             submittedLingo: cleanLingo.length === 5 ? cleanLingo : '',
             customQuestion: msg.customQuestion || null,
-            inventory: { double: 1, clear: 1, blizzard: 1, gluhwein: 1 }
+            inventory: { double: 1, clear: 0, hint: 0, shield: 0, blizzard: 1, gluhwein: 0, timebomb: 0, camelhook: 0 }
           };
           pushFeed(`${players[pid].avatar} ${cleanName} schuift aan.`);
         }
-
         if (conn && conn.open) {
           try { conn.send({ type: 'joined', playerId: pid }); } catch (_) {}
         }
@@ -2454,9 +2635,24 @@
         return;
       }
 
+      if (msg.type === 'buy_powerup') {
+        const p = players[msg.playerId];
+        const pw = POWERUPS[msg.powerup];
+        const cost = pw ? Number(pw.cost || 2) : 0;
+        if (!p || !pw || cost <= 0 || p.score < cost) return;
+        p.score -= cost;
+        if (!p.inventory) p.inventory = {};
+        p.inventory[pw.id] = (p.inventory[pw.id] || 0) + 1;
+        pushFeed(`🛒 ${p.name} koopt ${pw.icon} ${pw.name} (${cost} pt).`);
+        broadcastState();
+        renderHost();
+        return;
+      }
+
       if (msg.type === 'use_powerup') {
         const p = players[msg.playerId];
         const pw = POWERUPS[msg.powerup];
+        const q = activeQuestions[qIndex];
         if (!p || !pw || !p.inventory || (p.inventory[pw.id] || 0) <= 0) return;
         p.inventory[pw.id] -= 1;
 
@@ -2465,16 +2661,30 @@
           pushFeed(`🌟 ${p.name} zet Kerstster ×2 in!`);
         } else if (pw.id === 'clear') {
           pushFeed(`🕯️ ${p.name} gebruikt Kaarslicht!`);
+        } else if (pw.id === 'hint') {
+          p.revealedHint = (q && q.hint) ? q.hint : 'Kijk goed naar de vraagstelling!';
+          pushFeed(`💡 ${p.name} opent een Kersthint!`);
+        } else if (pw.id === 'shield') {
+          p.shielded = true;
+          pushFeed(`🛡️ ${p.name} activeert een Sneeuwschild!`);
         } else if (pw.kind === 'target') {
           const underdogId = getUnderdogId();
           const target = players[msg.targetId];
           if (target && target.id !== p.id && target.id !== underdogId) {
-            if (pw.id === 'blizzard') {
+            if (target.shielded) {
+              pushFeed(`🛡️ Het Sneeuwschild van ${target.name} kaatst ${pw.name} af!`);
+            } else if (pw.id === 'blizzard') {
               target.frosted = true;
               pushFeed(`❄️ ${p.name} gooit Sneeuwstorm op ${target.name}!`);
             } else if (pw.id === 'gluhwein') {
               target.scrambled = true;
               pushFeed(`🍷 ${p.name} schenkt Glühwein voor ${target.name}!`);
+            } else if (pw.id === 'timebomb') {
+              target.timebombSeq = (target.timebombSeq || 0) + 1;
+              pushFeed(`⏳ ${p.name} legt een Tijdbom bij ${target.name}!`);
+            } else if (pw.id === 'camelhook') {
+              if (target.score > 0) target.score -= 1;
+              pushFeed(`🐪 ${p.name} trekt de kameel van ${target.name} 1 punt terug!`);
             }
           }
         }
@@ -2526,7 +2736,7 @@
           try {
             hostConn.send({ type: 'ping', playerId: myPlayerId });
           } catch (_) {}
-          if (Date.now() - lastPongAt > 12000) {
+          if (Date.now() - lastPongAt > 28000) {
             schedulePlayerReconnect(extras);
           }
         } else {
@@ -2537,18 +2747,27 @@
 
     function schedulePlayerReconnect(extras = {}) {
       if (role !== 'player' || playerReconnectTimer) return;
-      const delay = Math.min(6000, 1000 * Math.pow(2, Math.min(3, playerReconnectAttempts)));
+      const delay = Math.min(6000, 1200 * Math.pow(2, Math.min(2, playerReconnectAttempts)));
       playerReconnectAttempts += 1;
       setConnStatus('connecting', 'Herverbinden…');
       playerReconnectTimer = setTimeout(() => {
         playerReconnectTimer = null;
         if (role !== 'player') return;
-        joinAsPlayer(roomCode, myName, myAvatar, { ...extras, silentReconnect: true });
+        joinAsPlayer(roomCode, myName, myAvatar, { ...extras, silentReconnect: true, reusePeer: true });
       }, delay);
     }
 
     function joinAsPlayer(codeInput, nameInput, avatarInput, extras = {}) {
-      cleanupPeer();
+      const canReusePeer = Boolean(extras.reusePeer && peer && !peer.destroyed && !peer.disconnected);
+      if (canReusePeer) {
+        stopPlayerConnectionTimers();
+        if (hostConn) {
+          try { hostConn.close(); } catch (_) {}
+          hostConn = null;
+        }
+      } else {
+        cleanupPeer();
+      }
       roomCode = String(codeInput || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
       myName = String(nameInput || '').trim().slice(0, 22);
       myAvatar = avatarInput || AVATARS[0];
@@ -2566,56 +2785,62 @@
         playerReconnectAttempts = 0;
       }
       setConnStatus('connecting', `Verbinden met ${roomCode}…`);
-      renderPlayer();
+      if (!playerView) renderPlayer();
 
       if (typeof window.Peer !== 'function') {
         setConnStatus('error', 'Geen PeerJS');
         return;
       }
 
-      try {
-        peer = new window.Peer(PEER_CONFIG);
-        peer.on('open', () => {
-          hostConn = peer.connect(`${PEER_PREFIX}${roomCode}`, { reliable: true });
-          hostConn.on('open', () => {
-            playerReconnectAttempts = 0;
-            lastPongAt = Date.now();
-            setConnStatus('live', `Kamer ${roomCode}`);
-            hostConn.send({
-              type: 'join',
-              playerId: myPlayerId,
-              name: myName,
-              avatar: myAvatar,
-              silentReconnect: Boolean(extras.silentReconnect),
-              personalFact: extras.personalFact || '',
-              submittedLingo: extras.submittedLingo || '',
-              customQuestion: extras.customQuestion || null
-            });
-            startPlayerHeartbeat(extras);
+      const connectToHost = () => {
+        hostConn = peer.connect(`${PEER_PREFIX}${roomCode}`, { reliable: true });
+        hostConn.on('open', () => {
+          playerReconnectAttempts = 0;
+          lastPongAt = Date.now();
+          setConnStatus('live', `Kamer ${roomCode}`);
+          hostConn.send({
+            type: 'join',
+            playerId: myPlayerId,
+            name: myName,
+            avatar: myAvatar,
+            silentReconnect: Boolean(extras.silentReconnect),
+            personalFact: extras.personalFact || '',
+            submittedLingo: extras.submittedLingo || '',
+            customQuestion: extras.customQuestion || null
           });
-          hostConn.on('data', (msg) => {
-            if (!msg || typeof msg !== 'object') return;
-            lastPongAt = Date.now();
-            if (msg.type === 'pong') return;
-            if (msg.type === 'joined' && msg.playerId) {
-              myPlayerId = msg.playerId;
-              return;
-            }
-            if (msg.type === 'state') {
-              applyPlayerState(msg);
-            }
-          });
-          hostConn.on('close', () => {
-            if (role === 'player') {
-              schedulePlayerReconnect(extras);
-            }
-          });
-          hostConn.on('error', () => {
-            if (role === 'player') {
-              schedulePlayerReconnect(extras);
-            }
-          });
+          startPlayerHeartbeat(extras);
         });
+        hostConn.on('data', (msg) => {
+          if (!msg || typeof msg !== 'object') return;
+          lastPongAt = Date.now();
+          if (msg.type === 'pong') return;
+          if (msg.type === 'joined' && msg.playerId) {
+            myPlayerId = msg.playerId;
+            return;
+          }
+          if (msg.type === 'state') {
+            applyPlayerState(msg);
+          }
+        });
+        hostConn.on('close', () => {
+          if (role === 'player') {
+            schedulePlayerReconnect(extras);
+          }
+        });
+        hostConn.on('error', () => {
+          if (role === 'player') {
+            schedulePlayerReconnect(extras);
+          }
+        });
+      };
+
+      try {
+        if (canReusePeer) {
+          connectToHost();
+          return;
+        }
+        peer = new window.Peer(PEER_CONFIG);
+        peer.on('open', connectToHost);
         peer.on('disconnected', () => {
           if (peer && !peer.destroyed && role === 'player') {
             try { peer.reconnect(); } catch (_) {}
@@ -2638,12 +2863,27 @@
       const prevPhase = playerView ? playerView.hostPhase : '';
       playerView = nextState;
 
+      const me = (nextState.players || []).find((p) => p.id === myPlayerId);
+      if (me && me.revealedHint) {
+        unlockedHintText = me.revealedHint;
+      }
+      if (me && me.timebombSeq) {
+        const tbKey = `${nextState.qIndex}-${me.timebombSeq}`;
+        if (tbKey !== lastTimebombId) {
+          lastTimebombId = tbKey;
+          timebombUntil = Date.now() + 6000;
+        }
+      }
+
       const nextQ = nextState.question;
       const nextQId = nextQ ? nextQ.id : '';
       if (nextQId !== prevQId || nextState.hostPhase !== prevPhase) {
         mountedPlayerKey = '';
         selectedPowerup = null;
         selectedTargetId = '';
+        unlockedHintText = '';
+        timebombUntil = 0;
+        lastTimebombId = '';
         calcTokens = [];
         calcUsedIndices = [];
         orderDraft = nextQ && Array.isArray(nextQ.items) ? [...nextQ.items] : [];
@@ -2657,21 +2897,44 @@
 
     function sendPlayerAnswer(payload) {
       if (!hostConn || !hostConn.open) {
-        showToast('Geen live verbinding met de TV.', 'warn');
+        showToast('Even wachten op verbinding…', 'warn');
         return;
       }
       if (selectedPowerup) {
+        try {
+          hostConn.send({
+            type: 'use_powerup',
+            playerId: myPlayerId,
+            powerup: selectedPowerup,
+            targetId: selectedTargetId
+          });
+        } catch (_) {}
+        selectedPowerup = null;
+        selectedTargetId = '';
+      }
+      try {
         hostConn.send({
-          type: 'use_powerup',
+          type: 'answer',
           playerId: myPlayerId,
-          powerup: selectedPowerup,
-          targetId: selectedTargetId
+          payload
         });
+      } catch (_) {}
+      if (playerView && Array.isArray(playerView.players)) {
+        const me = playerView.players.find((p) => p.id === myPlayerId);
+        if (me) me.answered = true;
+      }
+      renderPlayer();
+    }
+
+    function buyPowerup(pwId) {
+      if (!hostConn || !hostConn.open) {
+        showToast('Even wachten op verbinding…', 'warn');
+        return;
       }
       hostConn.send({
-        type: 'answer',
+        type: 'buy_powerup',
         playerId: myPlayerId,
-        payload
+        powerup: pwId
       });
     }
 
@@ -2972,6 +3235,7 @@
 
       if (hostPhase === 'lobby') {
         const { fullUrl: joinUrl, shortUrl: shortJoinUrl } = buildJoinUrls(roomCode);
+        const enabledQuestionsCount = questions.filter((q) => q.enabled !== false).length;
         main.innerHTML = `
           <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-3 gap-5">
             <section class="lg:col-span-2 rounded-3xl bg-[#09231b]/95 border border-[#f5c542]/40 p-6 sm:p-7 space-y-5 shadow-2xl">
@@ -2992,7 +3256,10 @@
 
               <div class="flex flex-wrap gap-2.5">
                 <button type="button" data-action="start-quiz" class="px-5 py-3 rounded-2xl bg-[#f5c542] text-[#071914] font-extrabold text-sm cursor-pointer">
-                  Start quiz (${questions.length} vragen) →
+                  Start quiz (${enabledQuestionsCount} vragen) →
+                </button>
+                <button type="button" data-action="open-question-filter" class="px-4 py-3 rounded-2xl bg-emerald-400/20 border border-emerald-400/40 hover:bg-emerald-400/30 text-xs font-extrabold cursor-pointer">
+                  🎛️ Kies vragen (${enabledQuestionsCount}/${questions.length})
                 </button>
                 <button type="button" data-action="add-test-bot" class="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 font-bold text-xs cursor-pointer">
                   + Voeg Test-Bot toe
@@ -3022,14 +3289,18 @@
             </section>
 
             <aside class="rounded-3xl bg-[#09231b]/95 border border-white/15 p-5 space-y-3">
-              <div class="text-xs font-extrabold uppercase tracking-wider text-[#f5c542]">Volgorde van categorieën</div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-[#f5c542]">Actieve vragen per categorie</div>
               <ol class="space-y-1.5 text-xs text-emerald-100/85">
-                ${CATEGORY_ORDER.map((cat, idx) => `
-                  <li class="flex justify-between gap-2 py-1 border-b border-white/5">
-                    <span>${idx + 1}. ${escapeHtml(cat)}</span>
-                    <span class="font-mono text-[#f5c542]">${questions.filter((q) => q.category === cat).length}</span>
-                  </li>
-                `).join('')}
+                ${CATEGORY_ORDER.map((cat, idx) => {
+                  const totalCat = questions.filter((q) => q.category === cat).length;
+                  const activeCat = questions.filter((q) => q.category === cat && q.enabled !== false).length;
+                  return `
+                    <li class="flex justify-between gap-2 py-1 border-b border-white/5 ${activeCat === 0 ? 'opacity-45' : ''}">
+                      <span>${idx + 1}. ${escapeHtml(cat)}</span>
+                      <span class="font-mono text-[#f5c542]">${activeCat}/${totalCat}</span>
+                    </li>
+                  `;
+                }).join('')}
               </ol>
             </aside>
           </div>
@@ -3238,42 +3509,68 @@
     // =========================================================================
     // 10. SPELERSCHERM (TELEFOON), LINGO & 9-GATEN KAMELENRACE
     // =========================================================================
-    function renderLingoPad(me) {
+    function renderLingoGridOnly(me) {
+      const hintIdx = Number(playerView.question.lingoHintIndex || 0);
+      const hintLetter = String(playerView.question.lingoHintLetter || playerView.question.firstLetter || '').toUpperCase();
       const rows = [];
+
       for (let r = 0; r < 6; r++) {
         const entry = lingoGuesses[r];
         const cells = [];
         for (let c = 0; c < 5; c++) {
-          let ch = '';
+          let chHtml = '';
           let cls = 'bg-white/5 border-white/15 text-white';
           if (entry) {
-            ch = entry.word[c] || '';
+            chHtml = escapeHtml(entry.word[c] || '');
             const st = entry.states[c];
             if (st === 'correct') cls = 'bg-emerald-500 border-emerald-300 text-[#071914]';
             else if (st === 'present') cls = 'bg-[#f5c542] border-amber-200 text-[#071914]';
             else cls = 'bg-slate-700/70 border-slate-500 text-white';
           } else if (r === lingoGuesses.length) {
-            ch = lingoDraft[c] || (c === 0 && playerView.question.firstLetter ? playerView.question.firstLetter : '');
-            cls = 'bg-white/10 border-[#f5c542]/50 text-white';
+            const isCursor = c === lingoDraft.length;
+            if (c < lingoDraft.length) {
+              chHtml = escapeHtml(lingoDraft[c]);
+              cls = 'bg-white/15 border-[#f5c542] text-white';
+            } else if (c === hintIdx && hintLetter) {
+              chHtml = `<span class="opacity-45 text-emerald-300">${escapeHtml(hintLetter)}</span>`;
+              cls = isCursor ? 'bg-emerald-500/10 border-[#f5c542] ring-1 ring-[#f5c542]/60' : 'bg-emerald-500/10 border-emerald-400/40';
+            } else {
+              cls = isCursor ? 'bg-white/10 border-[#f5c542] ring-1 ring-[#f5c542]/60' : 'bg-white/5 border-white/25';
+            }
           }
-          cells.push(`<div class="h-11 rounded-xl border font-mono text-lg font-extrabold flex items-center justify-center ${cls}">${escapeHtml(ch)}</div>`);
+          cells.push(`<div class="h-11 rounded-xl border font-mono text-lg font-extrabold flex items-center justify-center ${cls}">${chHtml}</div>`);
         }
         rows.push(`<div class="grid grid-cols-5 gap-1.5">${cells.join('')}</div>`);
       }
 
+      return `
+        <div class="space-y-2">
+          ${hintLetter ? `
+            <div class="text-xs font-bold text-emerald-200/90 flex items-center justify-between px-1">
+              <span>Bonusletter op plek ${hintIdx + 1}: <span class="font-mono text-sm font-extrabold text-[#f5c542]">${escapeHtml(hintLetter)}</span></span>
+              <span class="font-mono text-[11px] text-emerald-200/70">${lingoDraft.length}/5</span>
+            </div>
+          ` : ''}
+          <div class="space-y-1.5">${rows.join('')}</div>
+          ${me && me.answered ? '<div class="text-xs font-extrabold text-emerald-300 pt-1">Woord ingestuurd!</div>' : ''}
+        </div>
+      `;
+    }
+
+    function renderLingoPad(me) {
       const keyRows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
       return `
-        <div class="space-y-3">
-          <div class="space-y-1.5">${rows.join('')}</div>
-          ${me && me.answered ? '<div class="text-xs font-extrabold text-emerald-300">Woord ingestuurd!</div>' : `
-            <div class="space-y-1.5">
+        <div class="space-y-3 select-none">
+          <div id="player-lingo-grid">${renderLingoGridOnly(me)}</div>
+          ${me && me.answered ? '' : `
+            <div id="player-lingo-kb" class="space-y-1.5">
               ${keyRows.map((kr, idx) => `
                 <div class="flex justify-center gap-1">
                   ${kr.split('').map((ch) => `
-                    <button type="button" data-action="lingo-key" data-char="${ch}" class="px-2.5 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 font-mono text-xs font-extrabold cursor-pointer">${ch}</button>
+                    <button type="button" data-action="lingo-key" data-char="${ch}" class="flex-1 max-w-[36px] py-2.5 rounded-lg bg-white/10 active:bg-[#f5c542] active:text-[#071914] font-mono text-xs font-extrabold cursor-pointer touch-manipulation">${ch}</button>
                   `).join('')}
-                  ${idx === 1 ? '<button type="button" data-action="lingo-back" class="px-2.5 py-2.5 rounded-lg bg-rose-500/30 text-xs font-extrabold cursor-pointer">⌫</button>' : ''}
-                  ${idx === 2 ? '<button type="button" data-action="lingo-enter" class="px-3 py-2.5 rounded-lg bg-[#f5c542] text-[#071914] text-xs font-extrabold cursor-pointer">ENTER</button>' : ''}
+                  ${idx === 1 ? '<button type="button" data-action="lingo-back" class="px-2.5 py-2.5 rounded-lg bg-rose-500/35 active:bg-rose-500 text-xs font-extrabold cursor-pointer touch-manipulation">⌫</button>' : ''}
+                  ${idx === 2 ? '<button type="button" data-action="lingo-enter" class="px-3 py-2.5 rounded-lg bg-[#f5c542] text-[#071914] text-xs font-extrabold cursor-pointer touch-manipulation">ENTER</button>' : ''}
                 </div>
               `).join('')}
             </div>
@@ -3304,41 +3601,75 @@
       }
       if (solved || lingoGuesses.length >= 6) {
         sendPlayerAnswer({ solved, attempts: lingoGuesses.length, rowsCount: lingoGuesses.length });
+        mountedPlayerKey = '';
+        renderPlayer();
+        return;
       }
       refreshLingoMount();
     }
 
-    function renderPowerupBar(me) {
+    function renderPowerupBar(me, allowUse = true) {
       if (!me || !me.inventory) return '';
       const targets = (playerView.players || []).filter(
         (p) => p.id !== myPlayerId && p.id !== playerView.underdogId
       );
+      const ownedItems = Object.values(POWERUPS).filter((pw) => Number(me.inventory[pw.id] || 0) > 0);
       return `
-        <div class="rounded-2xl bg-white/5 border border-white/10 p-3 space-y-2">
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-            ${Object.values(POWERUPS).map((pw) => {
-              const count = Number(me.inventory[pw.id] || 0);
-              const active = selectedPowerup === pw.id;
-              return `
-                <button type="button" data-action="toggle-powerup" data-powerup="${pw.id}" ${count <= 0 ? 'disabled' : ''} class="px-2.5 py-2 rounded-xl border text-left text-xs font-bold cursor-pointer ${active ? 'bg-[#f5c542] text-[#071914] border-[#f5c542]' : 'bg-white/5 border-white/10'} ${count <= 0 ? 'opacity-40' : ''}">
-                  <div>${pw.icon} ${escapeHtml(pw.name)}</div>
-                  <div class="text-[10px] opacity-80">Nog ${count}×</div>
-                </button>
-              `;
-            }).join('')}
-          </div>
-          ${selectedPowerup && POWERUPS[selectedPowerup] ? `
-            <div class="text-xs text-[#f5c542]">${escapeHtml(POWERUPS[selectedPowerup].short)}</div>
-          ` : ''}
-          ${selectedPowerup && POWERUPS[selectedPowerup] && POWERUPS[selectedPowerup].kind === 'target' ? `
-            <div class="flex flex-wrap gap-1.5">
-              ${targets.map((t) => `
-                <button type="button" data-action="pick-target" data-target="${escapeHtml(t.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${selectedTargetId === t.id ? 'bg-[#f5c542] text-[#071914]' : 'bg-white/10'}">
-                  ${escapeHtml(t.avatar)} ${escapeHtml(t.name)}
-                </button>
-              `).join('')}
+        <div class="rounded-2xl bg-white/5 border border-white/10 p-3 space-y-2.5">
+          ${allowUse ? `
+            <div class="flex items-center justify-between text-[11px] font-bold text-emerald-200/80">
+              <span>Jouw voorraad (${ownedItems.length > 0 ? 'tik om in te zetten' : 'leeg'})</span>
+              <span class="font-mono text-[#f5c542]">Saldo: ${me.score} pt</span>
             </div>
+            ${ownedItems.length > 0 ? `
+              <div class="grid grid-cols-2 gap-1.5">
+                ${ownedItems.map((pw) => {
+                  const count = Number(me.inventory[pw.id] || 0);
+                  const active = selectedPowerup === pw.id;
+                  return `
+                    <button type="button" data-action="toggle-powerup" data-powerup="${pw.id}" class="px-2.5 py-2 rounded-xl border text-left text-xs font-bold cursor-pointer ${active ? 'bg-[#f5c542] text-[#071914] border-[#f5c542]' : 'bg-white/5 border-white/10'}">
+                      <div>${pw.icon} ${escapeHtml(pw.name)} (${count}×)</div>
+                      <div class="text-[10px] opacity-80 truncate">${escapeHtml(pw.short)}</div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+            ${selectedPowerup && POWERUPS[selectedPowerup] ? `
+              <div class="text-xs text-[#f5c542]">${escapeHtml(POWERUPS[selectedPowerup].short)}</div>
+            ` : ''}
+            ${selectedPowerup && POWERUPS[selectedPowerup] && POWERUPS[selectedPowerup].kind === 'target' ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${targets.length === 0 ? '<span class="text-[11px] text-emerald-200/70">Geen doelwit beschikbaar (hekkensluiter is beschermd).</span>' : targets.map((t) => `
+                  <button type="button" data-action="pick-target" data-target="${escapeHtml(t.id)}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${selectedTargetId === t.id ? 'bg-[#f5c542] text-[#071914]' : 'bg-white/10'}">
+                    ${escapeHtml(t.avatar)} ${escapeHtml(t.name)}
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
           ` : ''}
+
+          <details class="rounded-xl bg-black/25 border border-white/10 p-2.5" ${!allowUse ? 'open' : ''}>
+            <summary class="text-xs font-extrabold text-[#f5c542] cursor-pointer flex items-center justify-between">
+              <span>🛒 Kerst-winkel (koop met je punten)</span>
+              <span class="font-mono">${me.score} pt</span>
+            </summary>
+            <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              ${Object.values(POWERUPS).map((pw) => {
+                const canAfford = Number(me.score || 0) >= Number(pw.cost || 2);
+                const owned = Number(me.inventory[pw.id] || 0);
+                return `
+                  <button type="button" data-action="buy-powerup" data-powerup="${pw.id}" ${!canAfford ? 'disabled' : ''} class="px-2.5 py-2 rounded-xl border text-left text-xs flex items-center justify-between gap-2 cursor-pointer ${canAfford ? 'bg-white/5 hover:bg-white/15 border-white/15' : 'bg-white/[0.02] border-white/5 opacity-40'}">
+                    <div class="min-w-0">
+                      <div class="font-bold truncate">${pw.icon} ${escapeHtml(pw.name)} <span class="text-[10px] text-emerald-200/70">(${owned}×)</span></div>
+                      <div class="text-[10px] text-emerald-200/75 truncate">${escapeHtml(pw.short)}</div>
+                    </div>
+                    <span class="px-2 py-1 rounded-lg bg-[#f5c542] text-[#071914] font-mono font-extrabold text-[11px] shrink-0">${pw.cost} pt</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </details>
         </div>
       `;
     }
@@ -3395,20 +3726,28 @@
       if (playerView.hostPhase !== 'question' || !playerView.question) {
         mountedPlayerKey = playerView.hostPhase;
         main.innerHTML = `
-          <div class="w-full max-w-md rounded-3xl bg-[#09231b]/95 border border-white/15 p-6 text-center space-y-3">
+          <div class="w-full max-w-md rounded-3xl bg-[#09231b]/95 border border-white/15 p-6 text-center space-y-4">
             <div class="text-4xl">${escapeHtml(myAvatar)}</div>
             <div class="text-lg font-extrabold">${escapeHtml(myName)}</div>
             <div class="font-mono text-2xl font-extrabold text-[#f5c542]">${me ? `${me.score} pt` : '0 pt'}</div>
             <p class="text-xs text-emerald-100/80">Kijk naar het TV-scherm voor de volgende stap.</p>
+            ${me ? `<div class="text-left">${renderPowerupBar(me, false)}</div>` : ''}
           </div>
         `;
         return;
       }
 
       const q = playerView.question;
+      const isTimebombed = Date.now() < timebombUntil;
+      const hintBanner = unlockedHintText
+        ? `<div class="rounded-2xl bg-[#f5c542]/15 border border-[#f5c542]/45 p-3 text-xs font-bold text-[#f5c542]">💡 Hint: ${escapeHtml(unlockedHintText)}</div>`
+        : '';
+      const timebombBanner = isTimebombed
+        ? `<div class="rounded-2xl bg-rose-500/25 border border-rose-400/50 p-3 text-xs font-extrabold text-rose-100 text-center">⏳ Tijdbom! Je scherm is nog heel even bevroren…</div>`
+        : '';
 
       if (q.type === 'city' || q.type === 'open' || q.type === 'estimate' || ['open_deur', 'collectief_geheugen', 'puzzel'].includes(q.type)) {
-        const stableKey = `text-${q.id}-${Boolean(me && me.answered)}`;
+        const stableKey = `text-${q.id}-${Boolean(me && me.answered)}-${Boolean(unlockedHintText)}-${isTimebombed}`;
         if (mountedPlayerKey === stableKey) {
           const tEl = document.getElementById('q-timer');
           if (tEl) tEl.textContent = `${playerView.timeLeft}s`;
@@ -3432,10 +3771,12 @@
               <span id="q-timer" class="font-mono">${playerView.timeLeft}s</span>
             </div>
             <div class="text-sm font-bold">${escapeHtml(q.prompt)}</div>
+            ${hintBanner}
+            ${timebombBanner}
             ${q.type === 'city' ? '<ul id="city-clues-mount" class="text-xs text-emerald-100/85 space-y-1"></ul>' : ''}
-            ${renderPowerupBar(me)}
+            ${renderPowerupBar(me, true)}
             ${me && me.answered ? '<div class="p-4 rounded-2xl bg-emerald-500/20 text-sm font-extrabold text-center">Antwoord verstuurd!</div>' : `
-              <form id="${formId}" class="space-y-3">
+              <form id="${formId}" class="space-y-3 ${isTimebombed ? 'opacity-40 pointer-events-none' : ''}">
                 <input id="${inputId}" type="text" value="${escapeHtml(currentVal)}" placeholder="Typ je antwoord…" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/20 text-white text-sm" />
                 <button type="submit" class="w-full py-3 rounded-2xl bg-[#f5c542] text-[#071914] font-extrabold text-sm cursor-pointer">Verstuur →</button>
               </form>
@@ -3446,7 +3787,7 @@
       }
 
       if (q.type === 'lingo') {
-        const stableKey = `lingo-${q.id}`;
+        const stableKey = `lingo-${q.id}-${Boolean(me && me.answered)}`;
         if (mountedPlayerKey === stableKey) {
           const tEl = document.getElementById('q-timer');
           if (tEl) tEl.textContent = `${playerView.timeLeft}s`;
@@ -3460,6 +3801,7 @@
               <span class="text-[#f5c542]">Lingo</span>
               <span id="q-timer" class="font-mono">${playerView.timeLeft}s</span>
             </div>
+            ${hintBanner}
             <div id="player-lingo-mount">${renderLingoPad(me)}</div>
           </div>
         `;
@@ -3467,13 +3809,14 @@
       }
 
       if (q.type === '24game') {
-        mountedPlayerKey = `24-${q.id}`;
+        mountedPlayerKey = `24-${q.id}-${Boolean(unlockedHintText)}`;
         main.innerHTML = `
           <div class="w-full max-w-md rounded-3xl bg-[#09231b]/95 border border-[#f5c542]/35 p-5 space-y-4">
             <div class="flex justify-between text-xs font-extrabold">
               <span class="text-[#f5c542]">24-Game</span>
               <span id="q-timer" class="font-mono">${playerView.timeLeft}s</span>
             </div>
+            ${hintBanner}
             <div class="p-3 rounded-2xl bg-black/40 font-mono text-lg font-extrabold text-center min-h-[52px]">
               ${escapeHtml(calcTokens.join(' ') || 'Tik getallen en tekens')}
             </div>
@@ -3498,13 +3841,14 @@
       }
 
       if (q.type === 'order') {
-        mountedPlayerKey = `order-${q.id}`;
+        mountedPlayerKey = `order-${q.id}-${Boolean(unlockedHintText)}`;
         main.innerHTML = `
           <div class="w-full max-w-md rounded-3xl bg-[#09231b]/95 border border-[#f5c542]/35 p-5 space-y-3">
             <div class="flex justify-between text-xs font-extrabold">
               <span class="text-[#f5c542]">Volgorde</span>
               <span id="q-timer" class="font-mono">${playerView.timeLeft}s</span>
             </div>
+            ${hintBanner}
             <div class="space-y-2">
               ${orderDraft.map((item, idx) => `
                 <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white/10 text-xs font-bold">
@@ -3522,7 +3866,7 @@
         return;
       }
 
-      mountedPlayerKey = `mc-${q.id}`;
+      mountedPlayerKey = `mc-${q.id}-${Boolean(unlockedHintText)}-${isTimebombed}`;
       const options = (q.options || []).map((opt, idx) => ({ opt, idx }));
       if (selectedPowerup === 'clear') {
         const fullQ = questions.find((item) => item.id === q.id);
@@ -3545,9 +3889,11 @@
             <span id="q-timer" class="font-mono">${playerView.timeLeft}s</span>
           </div>
           <div class="text-sm font-bold ${me && me.frosted ? 'blur-sm' : ''}">${escapeHtml(q.prompt)}</div>
-          ${renderPowerupBar(me)}
+          ${hintBanner}
+          ${timebombBanner}
+          ${renderPowerupBar(me, true)}
           ${me && me.answered ? '<div class="p-4 rounded-2xl bg-emerald-500/20 text-sm font-extrabold text-center">Antwoord staat vast!</div>' : `
-            <div class="space-y-2">
+            <div class="space-y-2 ${isTimebombed ? 'opacity-40 pointer-events-none' : ''}">
               ${options.map(({ opt, idx }) => `
                 <button type="button" data-action="submit-mc" data-choice="${idx}" class="w-full text-left px-4 py-3.5 rounded-2xl bg-white/10 hover:bg-[#f5c542] hover:text-[#071914] font-bold text-sm cursor-pointer">
                   ${String.fromCharCode(65 + idx)}. ${escapeHtml(opt)}
@@ -3563,6 +3909,9 @@
       if (swipeRaf) {
         cancelAnimationFrame(swipeRaf);
         swipeRaf = null;
+      }
+      if (swipeGame && typeof swipeGame.cleanup === 'function') {
+        try { swipeGame.cleanup(); } catch (_) {}
       }
       swipeGame = null;
     }
@@ -3588,7 +3937,7 @@
         rolling: false
       };
       swipeGame.dragging = false;
-      swipeGame.cooldownUntil = Date.now() + 500;
+      swipeGame.cooldownUntil = Date.now() + 420;
     }
 
     function mountSwipeMiniGame() {
@@ -3596,26 +3945,31 @@
       const canvas = document.getElementById('camel-swipe-canvas');
       if (!canvas) return;
       sizeSwipeCanvas();
+      requestAnimationFrame(sizeSwipeCanvas);
 
+      // 9 gaten: achterin het kleinste topgat (+4), daaronder +3, +2 en vooraan +1.
+      // Bij een harde rol schiet de bal over de voorste gaten heen en kaatst hij terug tegen de achterrand.
       const holes = [
-        { x: 0.50, y: 0.14, r: 0.036, pts: 4, color: '#f5c542' },
-        { x: 0.25, y: 0.19, r: 0.043, pts: 3, color: '#fb7185' },
-        { x: 0.75, y: 0.19, r: 0.043, pts: 3, color: '#fb7185' },
-        { x: 0.22, y: 0.34, r: 0.052, pts: 2, color: '#34d399' },
-        { x: 0.50, y: 0.32, r: 0.052, pts: 2, color: '#34d399' },
-        { x: 0.78, y: 0.34, r: 0.052, pts: 2, color: '#34d399' },
-        { x: 0.22, y: 0.50, r: 0.062, pts: 1, color: '#38bdf8' },
-        { x: 0.50, y: 0.49, r: 0.062, pts: 1, color: '#38bdf8' },
-        { x: 0.78, y: 0.50, r: 0.062, pts: 1, color: '#38bdf8' }
+        { x: 0.50, y: 0.14, r: 0.044, pts: 4, color: '#f5c542' },
+        { x: 0.24, y: 0.21, r: 0.048, pts: 3, color: '#fb7185' },
+        { x: 0.76, y: 0.21, r: 0.048, pts: 3, color: '#fb7185' },
+        { x: 0.34, y: 0.35, r: 0.055, pts: 2, color: '#34d399' },
+        { x: 0.66, y: 0.35, r: 0.055, pts: 2, color: '#34d399' },
+        { x: 0.50, y: 0.43, r: 0.055, pts: 2, color: '#34d399' },
+        { x: 0.22, y: 0.54, r: 0.064, pts: 1, color: '#38bdf8' },
+        { x: 0.50, y: 0.57, r: 0.064, pts: 1, color: '#38bdf8' },
+        { x: 0.78, y: 0.54, r: 0.064, pts: 1, color: '#38bdf8' }
       ];
 
-      swipeGame = {
+      const gameState = {
         dragging: false,
         dragNow: null,
         cooldownUntil: 0,
         lastTs: 0,
-        ball: { x: 0.5, y: 0.88, vx: 0, vy: 0, rolling: false }
+        ball: { x: 0.5, y: 0.88, vx: 0, vy: 0, rolling: false },
+        cleanup: null
       };
+      swipeGame = gameState;
 
       const getPoint = (ev) => {
         const rect = canvas.getBoundingClientRect();
@@ -3631,36 +3985,37 @@
       };
 
       const beginGrab = (ev) => {
-        if (!swipeGame || swipeGame.ball.rolling || Date.now() < swipeGame.cooldownUntil) return;
+        if (!swipeGame || swipeGame !== gameState || gameState.ball.rolling || Date.now() < gameState.cooldownUntil) return;
         const pt = getPoint(ev);
-        if (Math.hypot(pt.x - swipeGame.ball.x, pt.y - swipeGame.ball.y) > 0.24) return;
+        if (Math.hypot(pt.x - gameState.ball.x, pt.y - gameState.ball.y) > 0.28) return;
         if (ev.cancelable) ev.preventDefault();
-        swipeGame.dragging = true;
-        swipeGame.dragNow = pt;
+        gameState.dragging = true;
+        gameState.dragNow = pt;
       };
 
       const moveGrab = (ev) => {
-        if (!swipeGame || !swipeGame.dragging) return;
+        if (!swipeGame || swipeGame !== gameState || !gameState.dragging) return;
         if (ev.cancelable) ev.preventDefault();
-        swipeGame.dragNow = getPoint(ev);
+        gameState.dragNow = getPoint(ev);
       };
 
       const releaseGrab = (ev) => {
-        if (!swipeGame || !swipeGame.dragging) return;
+        if (!swipeGame || swipeGame !== gameState || !gameState.dragging) return;
         const end = getPoint(ev);
-        swipeGame.dragging = false;
-        const dx = end.x - swipeGame.ball.x;
-        const dy = swipeGame.ball.y - end.y;
-        if (dy < 0.045) {
+        gameState.dragging = false;
+        const dx = end.x - gameState.ball.x;
+        const dy = gameState.ball.y - end.y;
+        if (dy < 0.04) {
           resetSwipeBall('Sleep vanuit de bal een stukje omhoog.');
           return;
         }
         const dist = Math.hypot(dx, dy);
-        const speed = Math.max(0.42, Math.min(1.08, dist * 1.45));
+        // Zachte sleep = 0.52 (voorste gaten), stevige sleep = ~1.18 (+4), volle kracht = 1.85 (kaatst tegen achterrand)
+        const speed = Math.max(0.50, Math.min(1.85, 0.36 + dist * 2.15));
         const angle = Math.atan2(dx, dy);
-        swipeGame.ball.rolling = true;
-        swipeGame.ball.vx = Math.sin(angle) * speed * 0.72;
-        swipeGame.ball.vy = -Math.cos(angle) * speed;
+        gameState.ball.rolling = true;
+        gameState.ball.vx = Math.sin(angle) * speed * 0.78;
+        gameState.ball.vy = -Math.cos(angle) * speed;
       };
 
       canvas.addEventListener('touchstart', beginGrab, { passive: false });
@@ -3670,17 +4025,28 @@
       window.addEventListener('mousemove', moveGrab);
       window.addEventListener('mouseup', releaseGrab);
 
+      gameState.cleanup = () => {
+        canvas.removeEventListener('touchstart', beginGrab);
+        canvas.removeEventListener('touchmove', moveGrab);
+        canvas.removeEventListener('touchend', releaseGrab);
+        canvas.removeEventListener('mousedown', beginGrab);
+        window.removeEventListener('mousemove', moveGrab);
+        window.removeEventListener('mouseup', releaseGrab);
+      };
+
       const step = (now) => {
         const activeCanvas = document.getElementById('camel-swipe-canvas');
-        if (!swipeGame || !activeCanvas || role !== 'player' || !playerView || playerView.hostPhase !== 'minigame') {
-          window.removeEventListener('mousemove', moveGrab);
-          window.removeEventListener('mouseup', releaseGrab);
+        if (!swipeGame || swipeGame !== gameState || !activeCanvas || role !== 'player' || !playerView || playerView.hostPhase !== 'minigame') {
           stopSwipeMiniGame();
           return;
         }
 
-        const dt = swipeGame.lastTs ? Math.min(0.033, (now - swipeGame.lastTs) / 1000) : 0.016;
-        swipeGame.lastTs = now;
+        if (activeCanvas.width < 100 || activeCanvas.height < 100) {
+          sizeSwipeCanvas();
+        }
+
+        const dt = gameState.lastTs ? Math.min(0.033, (now - gameState.lastTs) / 1000) : 0.016;
+        gameState.lastTs = now;
 
         const ctx = activeCanvas.getContext('2d');
         const w = activeCanvas.width;
@@ -3689,6 +4055,11 @@
 
         ctx.fillStyle = '#24160e';
         ctx.fillRect(0, 0, w, h);
+
+        // Achterste terugkaats-bumper bovenaan
+        ctx.fillStyle = 'rgba(245, 197, 66, 0.28)';
+        ctx.fillRect(10, 8, w - 20, 7);
+
         ctx.strokeStyle = 'rgba(245, 197, 66, 0.22)';
         ctx.lineWidth = 2;
         ctx.strokeRect(10, 10, w - 20, h - 20);
@@ -3719,52 +4090,64 @@
           ctx.fillText(`+${hole.pts}`, hx, hy);
         }
 
-        const b = swipeGame.ball;
+        const b = gameState.ball;
         if (b.rolling) {
           b.x += b.vx * dt;
           b.y += b.vy * dt;
-          const damp = Math.pow(0.46, dt);
+          const damp = Math.pow(0.45, dt);
           b.vx *= damp;
           b.vy *= damp;
 
+          // Zijwanden
           if (b.x < 0.06 || b.x > 0.94) {
-            b.vx = -b.vx * 0.75;
+            b.vx = -b.vx * 0.78;
             b.x = Math.max(0.06, Math.min(0.94, b.x));
           }
-          if (b.y < 0.05) {
-            b.vy = Math.abs(b.vy) * 0.55;
-            b.y = 0.05;
+          // Achterrand: hard rollen kaatst stevig terug het speelveld in
+          if (b.y < 0.055) {
+            b.vy = Math.abs(b.vy) * 0.68;
+            b.y = 0.055;
           }
 
           const currentSpeed = Math.hypot(b.vx, b.vy);
           let sunk = false;
-          for (const hole of holes) {
-            const dist = Math.hypot((b.x - hole.x) * (w / minDim), (b.y - hole.y) * (h / minDim));
-            if (dist <= hole.r && currentSpeed <= 0.78) {
-              if (hostConn && hostConn.open) {
-                hostConn.send({ type: 'minigame_tap', playerId: myPlayerId, delta: hole.pts });
+          // Bij hoge vaart (> 0.76) schiet de bal over de voorste gaten heen
+          if (currentSpeed <= 0.76) {
+            for (const hole of holes) {
+              const dist = Math.hypot((b.x - hole.x) * (w / minDim), (b.y - hole.y) * (h / minDim));
+              if (dist <= hole.r) {
+                if (hostConn && hostConn.open) {
+                  hostConn.send({ type: 'minigame_tap', playerId: myPlayerId, delta: hole.pts });
+                }
+                resetSwipeBall(`Raak! +${hole.pts} voor je kameel.`);
+                sunk = true;
+                break;
               }
-              resetSwipeBall(`Raak! +${hole.pts} voor je kameel.`);
-              sunk = true;
-              break;
             }
           }
 
-          if (!sunk && currentSpeed < 0.11) {
-            resetSwipeBall('Net naast — probeer een rustige rol.');
+          if (!sunk && currentSpeed < 0.10) {
+            resetSwipeBall('Net naast — probeer een andere vaart.');
           }
         }
 
-        if (swipeGame.dragging && swipeGame.dragNow) {
+        if (gameState.dragging && gameState.dragNow) {
+          const pullDist = Math.hypot(gameState.dragNow.x - b.x, b.y - gameState.dragNow.y);
+          const powerPct = Math.min(100, Math.round((pullDist / 0.65) * 100));
           ctx.beginPath();
           ctx.moveTo(b.x * w, b.y * h);
-          ctx.lineTo(swipeGame.dragNow.x * w, swipeGame.dragNow.y * h);
-          ctx.strokeStyle = 'rgba(245, 197, 66, 0.85)';
-          ctx.lineWidth = 3;
+          ctx.lineTo(gameState.dragNow.x * w, gameState.dragNow.y * h);
+          ctx.strokeStyle = powerPct > 78 ? '#fb7185' : powerPct > 45 ? '#f5c542' : '#38bdf8';
+          ctx.lineWidth = 3.5;
           ctx.stroke();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 11px Inter, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(`Kracht: ${powerPct}%`, 18, h - 18);
         }
 
-        const cooling = Date.now() < swipeGame.cooldownUntil;
+        const cooling = Date.now() < gameState.cooldownUntil;
         ctx.beginPath();
         ctx.arc(b.x * w, b.y * h, 14, 0, Math.PI * 2);
         ctx.fillStyle = cooling ? '#64748b' : '#f5c542';
@@ -3848,10 +4231,13 @@
               </select>
               <div class="space-y-1.5">
                 ${filtered.map(({ item, idx }) => `
-                  <button type="button" data-action="editor-select" data-idx="${idx}" class="w-full text-left px-3 py-2 rounded-xl text-xs cursor-pointer ${idx === editorSelectedIdx ? 'bg-[#f5c542] text-[#071914] font-extrabold' : 'bg-white/5 hover:bg-white/10'}">
-                    <div class="truncate">${idx + 1}. ${escapeHtml(item.prompt)}</div>
-                    <div class="text-[10px] opacity-75">${escapeHtml(item.category)} • ${escapeHtml(item.type)}</div>
-                  </button>
+                  <div class="flex items-center gap-1.5">
+                    <input type="checkbox" data-qf-idx="${idx}" ${item.enabled !== false ? 'checked' : ''} class="accent-[#f5c542] cursor-pointer" title="Vraag meenemen in quiz" />
+                    <button type="button" data-action="editor-select" data-idx="${idx}" class="flex-1 min-w-0 text-left px-3 py-2 rounded-xl text-xs cursor-pointer ${idx === editorSelectedIdx ? 'bg-[#f5c542] text-[#071914] font-extrabold' : 'bg-white/5 hover:bg-white/10'} ${item.enabled === false ? 'opacity-45' : ''}">
+                      <div class="truncate">${idx + 1}. ${escapeHtml(item.prompt)}</div>
+                      <div class="text-[10px] opacity-75">${escapeHtml(item.category)} • ${escapeHtml(item.type)}</div>
+                    </button>
+                  </div>
                 `).join('')}
               </div>
             </div>
@@ -4066,6 +4452,11 @@
     function refreshLingoMount() {
       if (!playerView) return;
       const me = (playerView.players || []).find((p) => p.id === myPlayerId);
+      const gridMount = document.getElementById('player-lingo-grid');
+      if (gridMount) {
+        gridMount.innerHTML = renderLingoGridOnly(me);
+        return;
+      }
       const lingoMount = document.getElementById('player-lingo-mount');
       if (lingoMount) lingoMount.innerHTML = renderLingoPad(me);
     }
@@ -4127,6 +4518,44 @@
         playDrumroll(2.1);
       } else if (action === 'open-powerups-modal') {
         openPowerupsModal();
+      } else if (action === 'open-question-filter') {
+        openQuestionFilterModal();
+      } else if (action === 'qf-preset-all') {
+        questions.forEach((q) => { q.enabled = true; });
+        saveCustomQuestions();
+        renderHost();
+        openQuestionFilterModal();
+      } else if (action === 'qf-preset-quick') {
+        const seenCat = {};
+        questions.forEach((q) => {
+          if (!seenCat[q.category]) {
+            seenCat[q.category] = true;
+            q.enabled = true;
+          } else {
+            q.enabled = false;
+          }
+        });
+        saveCustomQuestions();
+        renderHost();
+        openQuestionFilterModal();
+      } else if (action === 'qf-preset-half') {
+        const catCounts = {};
+        questions.forEach((q) => {
+          catCounts[q.category] = (catCounts[q.category] || 0) + 1;
+          q.enabled = catCounts[q.category] <= 3;
+        });
+        saveCustomQuestions();
+        renderHost();
+        openQuestionFilterModal();
+      } else if (action === 'qf-cat-toggle') {
+        const cat = target.dataset.cat || '';
+        const enable = target.dataset.state === '1';
+        questions.forEach((q) => {
+          if (q.category === cat) q.enabled = enable;
+        });
+        saveCustomQuestions();
+        renderHost();
+        openQuestionFilterModal();
       } else if (action === 'open-geoguessr-modal') {
         openGeoGuessrModal();
       } else if (action === 'bonus-award') {
@@ -4190,6 +4619,8 @@
       } else if (action === 'pick-target') {
         selectedTargetId = target.dataset.target || '';
         renderPlayer();
+      } else if (action === 'buy-powerup') {
+        buyPowerup(target.dataset.powerup || '');
       } else if (action === 'submit-mc') {
         sendPlayerAnswer({ choice: Number(target.dataset.choice) });
       } else if (action === 'lingo-key') {
@@ -4485,6 +4916,8 @@
             cityTextDraft = el.value;
           } else if (el.id === 'player-text-input') {
             textDraft = el.value;
+          } else if (el.id === 'playlist-volume-slider') {
+            setPlaylistVolume(el.value);
           } else if (el.id === 'editor-pin-setting') {
             editorPin = String(el.value || '').trim() || '2026';
             saveCustomQuestions();
@@ -4499,6 +4932,21 @@
         document.addEventListener('change', (ev) => {
           const el = ev.target;
           if (!(el instanceof HTMLElement)) return;
+          if (el.dataset.qfIdx !== undefined) {
+            const idx = Number(el.dataset.qfIdx);
+            if (!Number.isNaN(idx) && questions[idx]) {
+              questions[idx].enabled = Boolean(el.checked);
+              saveCustomQuestions();
+              if (role === 'host') renderHost();
+              if (role === 'editor') renderEditor();
+              const countEl = document.getElementById('qf-count');
+              if (countEl) {
+                const cnt = questions.filter((q) => q.enabled !== false).length;
+                countEl.textContent = `${cnt}/${questions.length}`;
+              }
+            }
+            return;
+          }
           if (el.id === 'editor-cat-filter') {
             editorFilterCategory = el.value || 'ALLE';
             renderEditor();
@@ -4514,6 +4962,17 @@
             });
           } else if (el.dataset.editorField) {
             updateEditorField(el);
+          }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && role === 'player') {
+            lastPongAt = Date.now();
+            if (hostConn && hostConn.open) {
+              try { hostConn.send({ type: 'ping', playerId: myPlayerId }); } catch (_) {}
+            } else {
+              schedulePlayerReconnect({ silentReconnect: true, reusePeer: true });
+            }
           }
         });
 
