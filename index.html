@@ -61,7 +61,7 @@
         <button type="button" data-action="toggle-playlist-dock" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold cursor-pointer">
           🎧 Playlist
         </button>
-        <button type="button" data-action="open-editor" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold cursor-pointer">
+        <button type="button" id="btn-open-editor" data-action="open-editor" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold cursor-pointer">
           ✏️ Vragen
         </button>
         <div id="conn-pill" class="px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold flex items-center gap-2" title="PeerJS-verbindingsstatus">
@@ -109,7 +109,7 @@
 
   <!-- Versiebadge rechtsonder op het startscherm -->
   <div id="version-badge" class="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-[#061611]/90 border border-[#f5c542]/30 text-[11px] font-mono font-bold text-[#f5c542]/90">
-    v6.9 • set v12
+    v7.1 • set v12
   </div>
 
   <!-- Modaal venster -->
@@ -122,13 +122,26 @@
     // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & DECEMBER-2026 VRAGENSET (v12)
     // =========================================================================
     const PEER_PREFIX = 'kerstquiz-';
-    const APP_VERSION = 'v6.9';
+    const APP_VERSION = 'v7.1';
     const DEFAULT_QUESTIONS_VERSION = 12;
     const STORAGE_QUESTIONS_KEY = 'kerstquiz_questions_v12';
     const STORAGE_DIRTY_KEY = 'kerstquiz_custom_dirty_v12';
     const STORAGE_CAT_FACTS_KEY = 'kerstquiz_cat_facts_v12';
+    const STORAGE_EDITOR_PIN_KEY = 'kerstquiz_editor_pin_v1';
     const PLAYLIST_STORAGE_KEY = 'kerstquiz_playlist_v1';
     const CLIENT_ID_KEY = 'kerstquiz_client_id_v5';
+    const EMBEDDED_EDITOR_PIN = /*__EMBEDDED_EDITOR_PIN_START__*/'2026'/*__EMBEDDED_EDITOR_PIN_END__*/;
+    const PEER_CONFIG = {
+      debug: 0,
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' },
+          { urls: 'stun:stun.cloudflare.com:3478' }
+        ]
+      }
+    };
 
     // Pas deze lijst aan om eigen grappige deelname-icoontjes toe te voegen
     const AVATARS = ['🦃', '🧦', '🧀', '🥔', '🥂', '🦥', '🦝', '🪩', '🎄', '🎅', '🦌', '⛄'];
@@ -1036,8 +1049,15 @@
 
     let editorSelectedIdx = 0;
     let editorFilterCategory = 'ALLE';
+    let editorPin = EMBEDDED_EDITOR_PIN;
+    let editorUnlocked = false;
     let podiumRevealStep = 0;
     let podiumTimers = [];
+
+    let playerHeartbeatTimer = null;
+    let playerReconnectTimer = null;
+    let playerReconnectAttempts = 0;
+    let lastPongAt = 0;
 
     let playerView = null;
     let mountedPlayerKey = '';
@@ -1213,20 +1233,77 @@
 
     function updateVersionBadge() {
       const badge = document.getElementById('version-badge');
-      if (!badge) return;
-      if (role !== 'home') {
-        badge.classList.add('hidden');
+      if (badge) {
+        if (role !== 'home') {
+          badge.classList.add('hidden');
+        } else {
+          badge.classList.remove('hidden');
+          badge.textContent = `${APP_VERSION} • ${customDirty ? 'aangepast' : `set v${DEFAULT_QUESTIONS_VERSION}`}`;
+        }
+      }
+      updateHeaderChrome();
+    }
+
+    function hasJoinParam() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const raw = String(params.get('r') || params.get('room') || '').trim();
+        return raw.length > 0;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function updateHeaderChrome() {
+      const editorBtn = document.getElementById('btn-open-editor');
+      if (!editorBtn) return;
+      const hideForParticipant = role === 'player' || (role === 'home' && hasJoinParam());
+      editorBtn.classList.toggle('hidden', hideForParticipant);
+    }
+
+    function requestOpenEditor() {
+      if (role === 'player') {
+        showToast('De vragenlijst is alleen beschikbaar voor de Quizmaster.', 'warn');
         return;
       }
-      badge.classList.remove('hidden');
-      badge.textContent = `${APP_VERSION} • ${customDirty ? 'aangepast' : `set v${DEFAULT_QUESTIONS_VERSION}`}`;
+      if (role === 'host' || editorUnlocked || !editorPin) {
+        editorUnlocked = true;
+        clearQuestionTimer();
+        clearPodiumTimers();
+        stopSwipeMiniGame();
+        renderEditor();
+        return;
+      }
+      const root = document.getElementById('modal-root');
+      const card = document.getElementById('modal-card');
+      if (!root || !card) return;
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-xl font-extrabold text-[#f5c542]">🔒 Quizmaster-toegang</h3>
+          <button type="button" data-action="close-modal" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold cursor-pointer">Sluiten</button>
+        </div>
+        <p class="text-xs text-emerald-100/85 leading-relaxed">
+          Om te voorkomen dat spelers vooraf de vragen en antwoorden zien, is het vragenbeheer beveiligd met een pincode (standaard <span class="font-mono font-bold text-[#f5c542]">2026</span>).
+        </p>
+        <form id="editor-pin-form" class="space-y-3">
+          <input id="editor-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="Pincode…" class="w-full px-4 py-3 rounded-2xl bg-white/10 border border-white/20 text-white font-mono tracking-widest text-base" autofocus required />
+          <div class="flex justify-end gap-2">
+            <button type="button" data-action="close-modal" class="px-4 py-2.5 rounded-xl bg-white/10 text-xs font-bold cursor-pointer">Annuleren</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#f5c542] text-[#071914] text-xs font-extrabold cursor-pointer">Open vragen →</button>
+          </div>
+        </form>
+      `;
+      root.classList.remove('hidden');
     }
 
     function loadStoredData() {
       questions = sortQuestionsByCategory(deepClone(EMBEDDED_QUESTIONS));
       categoryFacts = deepClone(EMBEDDED_CATEGORY_FACTS);
+      editorPin = String(EMBEDDED_EDITOR_PIN || '2026');
       customDirty = false;
       try {
+        const storedPin = localStorage.getItem(STORAGE_EDITOR_PIN_KEY);
+        if (storedPin) editorPin = storedPin;
         const dirty = localStorage.getItem(STORAGE_DIRTY_KEY) === '1';
         const rawQ = localStorage.getItem(STORAGE_QUESTIONS_KEY);
         if (dirty && rawQ) {
@@ -1249,6 +1326,7 @@
       try {
         localStorage.setItem(STORAGE_QUESTIONS_KEY, JSON.stringify(questions));
         localStorage.setItem(STORAGE_CAT_FACTS_KEY, JSON.stringify(categoryFacts));
+        localStorage.setItem(STORAGE_EDITOR_PIN_KEY, editorPin);
         localStorage.setItem(STORAGE_DIRTY_KEY, '1');
       } catch (_) {}
       updateVersionBadge();
@@ -2156,9 +2234,21 @@
     // =========================================================================
     // 8. PEERJS MULTIPLAYER
     // =========================================================================
+    function stopPlayerConnectionTimers() {
+      if (playerHeartbeatTimer) {
+        clearInterval(playerHeartbeatTimer);
+        playerHeartbeatTimer = null;
+      }
+      if (playerReconnectTimer) {
+        clearTimeout(playerReconnectTimer);
+        playerReconnectTimer = null;
+      }
+    }
+
     function cleanupPeer() {
       clearQuestionTimer();
       clearPodiumTimers();
+      stopPlayerConnectionTimers();
       if (hostConn) {
         try { hostConn.close(); } catch (_) {}
         hostConn = null;
@@ -2221,9 +2311,14 @@
     function broadcastState() {
       if (role !== 'host') return;
       const snap = buildPlayerSnapshot();
-      Object.values(playerConns).forEach((conn) => {
-        if (conn && conn.open) {
-          try { conn.send(snap); } catch (_) {}
+      Object.entries(playerConns).forEach(([pid, conn]) => {
+        if (!conn) return;
+        if (conn.open) {
+          try {
+            conn.send(snap);
+          } catch (_) {}
+        } else if (conn.peerConnection && ['failed', 'closed'].includes(conn.peerConnection.connectionState)) {
+          delete playerConns[pid];
         }
       });
     }
@@ -2231,6 +2326,7 @@
     function startAsHost() {
       cleanupPeer();
       role = 'host';
+      editorUnlocked = true;
       updateVersionBadge();
       roomCode = generateRoomCode();
       players = {};
@@ -2246,16 +2342,39 @@
       }
 
       try {
-        peer = new window.Peer(`${PEER_PREFIX}${roomCode}`);
+        peer = new window.Peer(`${PEER_PREFIX}${roomCode}`, PEER_CONFIG);
         peer.on('open', () => {
           setConnStatus('live', `Kamer ${roomCode}`);
           renderHost();
         });
         peer.on('connection', (conn) => {
           conn.on('data', (msg) => handleHostMessage(conn, msg));
+          conn.on('close', () => {
+            Object.keys(playerConns).forEach((pid) => {
+              if (playerConns[pid] === conn) {
+                delete playerConns[pid];
+              }
+            });
+          });
+          conn.on('error', () => {
+            Object.keys(playerConns).forEach((pid) => {
+              if (playerConns[pid] === conn) {
+                delete playerConns[pid];
+              }
+            });
+          });
         });
-        peer.on('error', () => {
-          setConnStatus('error', 'Verbindingsfout');
+        peer.on('disconnected', () => {
+          if (peer && !peer.destroyed && role === 'host') {
+            setConnStatus('connecting', 'Signaal herstellen…');
+            try { peer.reconnect(); } catch (_) {}
+          }
+        });
+        peer.on('error', (err) => {
+          const msg = err && err.type === 'unavailable-id'
+            ? 'Kamercode bezet — probeer opnieuw'
+            : 'Verbindingsfout';
+          setConnStatus('error', msg);
         });
       } catch (_) {
         setConnStatus('error', 'PeerJS fout');
@@ -2279,11 +2398,22 @@
     function handleHostMessage(conn, msg) {
       if (!msg || typeof msg !== 'object') return;
 
+      if (msg.type === 'ping') {
+        if (msg.playerId) {
+          playerConns[msg.playerId] = conn;
+        }
+        if (conn && conn.open) {
+          try { conn.send({ type: 'pong', ts: Date.now() }); } catch (_) {}
+        }
+        return;
+      }
+
       if (msg.type === 'join') {
         const cleanName = String(msg.name || 'Speler').trim().slice(0, 22) || 'Speler';
         const normName = normalizeText(cleanName);
-        const existing = Object.values(players).find((p) => !p.isBot && normalizeText(p.name) === normName);
-        const pid = existing ? existing.id : (msg.playerId || `p-${Date.now()}`);
+        const existingById = msg.playerId && players[msg.playerId] && !players[msg.playerId].isBot ? players[msg.playerId] : null;
+        const existing = existingById || Object.values(players).find((p) => !p.isBot && normalizeText(p.name) === normName);
+        const pid = existing ? existing.id : (msg.playerId || `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
         playerConns[pid] = conn;
 
         const cleanLingo = String(msg.submittedLingo || '')
@@ -2295,7 +2425,9 @@
 
         if (existing) {
           existing.avatar = msg.avatar || existing.avatar;
-          pushFeed(`🔄 ${existing.name} is terug met scorebehoud.`);
+          if (!msg.silentReconnect) {
+            pushFeed(`🔄 ${existing.name} is terug met scorebehoud.`);
+          }
         } else {
           players[pid] = {
             id: pid,
@@ -2315,7 +2447,7 @@
         }
 
         if (conn && conn.open) {
-          conn.send({ type: 'joined', playerId: pid });
+          try { conn.send({ type: 'joined', playerId: pid }); } catch (_) {}
         }
         broadcastState();
         renderHost();
@@ -2323,22 +2455,28 @@
       }
 
       if (msg.type === 'use_powerup') {
-        const actor = players[msg.playerId];
+        const p = players[msg.playerId];
         const pw = POWERUPS[msg.powerup];
-        if (!actor || !pw || hostPhase !== 'question') return;
-        if (!actor.inventory || actor.inventory[pw.id] <= 0) return;
+        if (!p || !pw || !p.inventory || (p.inventory[pw.id] || 0) <= 0) return;
+        p.inventory[pw.id] -= 1;
 
-        if (pw.kind === 'target') {
+        if (pw.id === 'double') {
+          p.doubled = true;
+          pushFeed(`🌟 ${p.name} zet Kerstster ×2 in!`);
+        } else if (pw.id === 'clear') {
+          pushFeed(`🕯️ ${p.name} gebruikt Kaarslicht!`);
+        } else if (pw.kind === 'target') {
+          const underdogId = getUnderdogId();
           const target = players[msg.targetId];
-          if (!target || target.id === actor.id || target.id === getUnderdogId()) return;
-          actor.inventory[pw.id] -= 1;
-          if (pw.id === 'blizzard') target.frosted = true;
-          if (pw.id === 'gluhwein') target.scrambled = true;
-          pushFeed(`${pw.icon} ${actor.name} zet ${pw.name} in op ${target.name}.`);
-        } else {
-          actor.inventory[pw.id] -= 1;
-          if (pw.id === 'double') actor.doubled = true;
-          pushFeed(`${pw.icon} ${actor.name} activeert ${pw.name}.`);
+          if (target && target.id !== p.id && target.id !== underdogId) {
+            if (pw.id === 'blizzard') {
+              target.frosted = true;
+              pushFeed(`❄️ ${p.name} gooit Sneeuwstorm op ${target.name}!`);
+            } else if (pw.id === 'gluhwein') {
+              target.scrambled = true;
+              pushFeed(`🍷 ${p.name} schenkt Glühwein voor ${target.name}!`);
+            }
+          }
         }
         broadcastState();
         renderHost();
@@ -2352,28 +2490,61 @@
 
       if (msg.type === 'lingo_progress') {
         const p = players[msg.playerId];
-        if (!p || hostPhase !== 'question') return;
-        p.lingoRows = Array.isArray(msg.rows) ? msg.rows : [];
-        renderHost();
+        if (p && Array.isArray(msg.rows)) {
+          p.lingoRows = msg.rows;
+          broadcastState();
+          renderHost();
+        }
         return;
       }
 
       if (msg.type === 'minigame_tap') {
         const p = players[msg.playerId];
-        if (!p || hostPhase !== 'minigame') return;
-        const now = Date.now();
-        if (now - Number(p.lastMiniTapAt || 0) < 550) return;
-        const rawDelta = Math.round(Number(msg.delta) || 0);
-        if (![1, 2, 3, 4].includes(rawDelta)) return;
-        p.lastMiniTapAt = now;
-        p.miniGameScore = Math.min(15, (p.miniGameScore || 0) + rawDelta);
-        broadcastState();
-        renderHost();
-        if (p.miniGameScore >= 15) {
-          clearQuestionTimer();
-          concludeMiniGameSprint();
+        if (p && hostPhase === 'minigame') {
+          const delta = Math.max(1, Math.min(4, Number(msg.delta) || 1));
+          p.miniGameScore = Math.min(15, (p.miniGameScore || 0) + delta);
+          if ((p.miniGameScore || 0) >= 15) {
+            clearQuestionTimer();
+            concludeMiniGameSprint();
+            return;
+          }
+          broadcastState();
+          renderHost();
         }
       }
+    }
+
+    function startPlayerHeartbeat(extras) {
+      if (playerHeartbeatTimer) clearInterval(playerHeartbeatTimer);
+      lastPongAt = Date.now();
+      playerHeartbeatTimer = setInterval(() => {
+        if (role !== 'player') {
+          stopPlayerConnectionTimers();
+          return;
+        }
+        if (hostConn && hostConn.open) {
+          try {
+            hostConn.send({ type: 'ping', playerId: myPlayerId });
+          } catch (_) {}
+          if (Date.now() - lastPongAt > 12000) {
+            schedulePlayerReconnect(extras);
+          }
+        } else {
+          schedulePlayerReconnect(extras);
+        }
+      }, 4000);
+    }
+
+    function schedulePlayerReconnect(extras = {}) {
+      if (role !== 'player' || playerReconnectTimer) return;
+      const delay = Math.min(6000, 1000 * Math.pow(2, Math.min(3, playerReconnectAttempts)));
+      playerReconnectAttempts += 1;
+      setConnStatus('connecting', 'Herverbinden…');
+      playerReconnectTimer = setTimeout(() => {
+        playerReconnectTimer = null;
+        if (role !== 'player') return;
+        joinAsPlayer(roomCode, myName, myAvatar, { ...extras, silentReconnect: true });
+      }, delay);
     }
 
     function joinAsPlayer(codeInput, nameInput, avatarInput, extras = {}) {
@@ -2389,8 +2560,11 @@
 
       role = 'player';
       updateVersionBadge();
-      playerView = null;
-      mountedPlayerKey = '';
+      if (!extras.silentReconnect) {
+        playerView = null;
+        mountedPlayerKey = '';
+        playerReconnectAttempts = 0;
+      }
       setConnStatus('connecting', `Verbinden met ${roomCode}…`);
       renderPlayer();
 
@@ -2400,23 +2574,29 @@
       }
 
       try {
-        peer = new window.Peer();
+        peer = new window.Peer(PEER_CONFIG);
         peer.on('open', () => {
-          hostConn = peer.connect(`${PEER_PREFIX}${roomCode}`);
+          hostConn = peer.connect(`${PEER_PREFIX}${roomCode}`, { reliable: true });
           hostConn.on('open', () => {
+            playerReconnectAttempts = 0;
+            lastPongAt = Date.now();
             setConnStatus('live', `Kamer ${roomCode}`);
             hostConn.send({
               type: 'join',
               playerId: myPlayerId,
               name: myName,
               avatar: myAvatar,
+              silentReconnect: Boolean(extras.silentReconnect),
               personalFact: extras.personalFact || '',
               submittedLingo: extras.submittedLingo || '',
               customQuestion: extras.customQuestion || null
             });
+            startPlayerHeartbeat(extras);
           });
           hostConn.on('data', (msg) => {
             if (!msg || typeof msg !== 'object') return;
+            lastPongAt = Date.now();
+            if (msg.type === 'pong') return;
             if (msg.type === 'joined' && msg.playerId) {
               myPlayerId = msg.playerId;
               return;
@@ -2426,14 +2606,30 @@
             }
           });
           hostConn.on('close', () => {
-            setConnStatus('error', 'Verbinding verbroken');
+            if (role === 'player') {
+              schedulePlayerReconnect(extras);
+            }
+          });
+          hostConn.on('error', () => {
+            if (role === 'player') {
+              schedulePlayerReconnect(extras);
+            }
           });
         });
+        peer.on('disconnected', () => {
+          if (peer && !peer.destroyed && role === 'player') {
+            try { peer.reconnect(); } catch (_) {}
+          }
+        });
         peer.on('error', () => {
-          setConnStatus('error', 'Kamer niet gevonden');
+          if (role === 'player') {
+            setConnStatus('error', 'Kamer niet gevonden');
+            schedulePlayerReconnect(extras);
+          }
         });
       } catch (_) {
         setConnStatus('error', 'Verbinden mislukt');
+        schedulePlayerReconnect(extras);
       }
     }
 
@@ -2490,6 +2686,7 @@
       if (!main) return;
 
       let prefilledRoom = '';
+      const joinedViaLink = hasJoinParam();
       try {
         const params = new URLSearchParams(window.location.search);
         prefilledRoom = String(params.get('r') || params.get('room') || '')
@@ -2502,7 +2699,7 @@
         <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           <section class="rounded-3xl bg-[#09231b]/95 border border-[#f5c542]/35 p-6 sm:p-8 space-y-5 shadow-2xl">
             <span class="inline-block px-3 py-1 rounded-full bg-[#f5c542]/15 text-[#f5c542] text-xs font-extrabold uppercase tracking-wider">
-              TV-scherm om te casten
+              ${joinedViaLink ? 'Kerst Breinbreker • Live Deelname' : 'TV-scherm om te casten'}
             </span>
             <h1 class="font-festive text-5xl sm:text-6xl text-[#f5c542] leading-none">
               Kerst Breinbreker
@@ -2510,14 +2707,20 @@
             <p class="text-sm text-emerald-100/85 leading-relaxed">
               Per categorie gerangschikt: Film, Muziek (~60 jr én 30/40 jr), Showbiz, Lingo (120s), Raad de Stad, één 24-Game (met ruimte voor eigen PNG-kaart), Slimste Mens, Instinkers en december-2026 nieuws.
             </p>
-            <div class="flex flex-wrap gap-3">
-              <button type="button" data-action="start-host" class="px-6 py-3.5 rounded-2xl bg-[#f5c542] hover:bg-[#ffd666] text-[#071914] font-extrabold text-sm shadow-lg cursor-pointer">
-                Start als Host (TV-scherm) →
-              </button>
-              <button type="button" data-action="open-editor" class="px-5 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 font-bold text-sm cursor-pointer">
-                Vragen aanpassen (${questions.length})
-              </button>
-            </div>
+            ${joinedViaLink ? `
+              <div class="rounded-2xl bg-emerald-500/15 border border-emerald-400/30 p-3.5 text-xs text-emerald-100/90">
+                Je bent binnengekomen via de deelname-link voor kamer <span class="font-mono font-extrabold text-[#f5c542]">${escapeHtml(prefilledRoom)}</span>. Vul rechts je naam in en kies je icoontje.
+              </div>
+            ` : `
+              <div class="flex flex-wrap gap-3">
+                <button type="button" data-action="start-host" class="px-6 py-3.5 rounded-2xl bg-[#f5c542] hover:bg-[#ffd666] text-[#071914] font-extrabold text-sm shadow-lg cursor-pointer">
+                  Start als Host (TV-scherm) →
+                </button>
+                <button type="button" data-action="open-editor" class="px-5 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 font-bold text-sm cursor-pointer">
+                  🔒 Vragen aanpassen (${questions.length})
+                </button>
+              </div>
+            `}
           </section>
 
           <section class="rounded-3xl bg-[#09231b]/95 border border-white/15 p-6 sm:p-7 shadow-2xl space-y-4">
@@ -2902,7 +3105,29 @@
       const answeredCount = list.filter((p) => Boolean(p.lastAnswer)).length;
       const isRevealed = hostPhase === 'reveal';
       const isSlimsteMulti = q && ['open_deur', 'collectief_geheugen', 'puzzel'].includes(q.type);
+      const showManualReviewPanel = q && (isSlimsteMulti || ['open', 'city', 'estimate', '24game'].includes(q.type));
       const hideCamelRace = activeQuestions.length > 5 && qIndex >= activeQuestions.length - 5;
+
+      function formatPlayerSubmissionNote(question, player) {
+        const ans = player.lastAnswer;
+        if (!ans) return 'Geen antwoord ingestuurd';
+        if (question.type === '24game') {
+          return ans.expr ? `Som: ${ans.expr}` : 'Geen som ingestuurd';
+        }
+        const raw = String(ans.text || '').trim();
+        if (!raw) return 'Geen antwoord ingestuurd';
+        if (isSlimsteMulti && Array.isArray(question.keywords)) {
+          const norm = normalizeText(raw);
+          const parts = raw.split(/[,;\n]+/).map((s) => normalizeText(s)).filter(Boolean);
+          const matched = question.keywords.filter((kw) => {
+            const nkw = normalizeText(kw);
+            return nkw && (norm.includes(nkw) || parts.some((pt) => pt.includes(nkw) || (pt.length >= 4 && nkw.includes(pt))));
+          });
+          const matchNote = matched.length > 0 ? ` • Herkend: ${matched.join(', ')}` : ' • Geen automatische treffer';
+          return `Inzending: "${raw}"${matchNote}`;
+        }
+        return `Inzending: "${raw}"`;
+      }
 
       main.innerHTML = `
         <div class="w-full max-w-5xl space-y-4">
@@ -2967,27 +3192,38 @@
             <div class="flex flex-wrap justify-between items-center gap-3 pt-1">
               <div class="text-xs text-emerald-200/75">${feed[0] ? escapeHtml(feed[0].text) : ''}</div>
               ${isRevealed ? `
-                <button type="button" data-action="next-question" class="px-6 py-3 rounded-2xl bg-[#f5c542] text-[#071914] font-extrabold text-sm cursor-pointer">
-                  Volgende →
+                <button type="button" data-action="next-question" class="px-5 py-3 rounded-2xl bg-[#f5c542] text-[#071914] font-extrabold text-sm cursor-pointer">
+                  ${qIndex + 1 >= activeQuestions.length ? 'Naar het podium →' : 'Volgende vraag →'}
                 </button>
               ` : `
-                <button type="button" data-action="reveal-now" class="px-5 py-3 rounded-2xl bg-[#f5c542] text-[#071914] font-extrabold text-sm cursor-pointer">
-                  Toon antwoord →
+                <button type="button" data-action="reveal-now" class="px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/15 font-extrabold text-sm cursor-pointer">
+                  Sluit &amp; toon antwoord →
                 </button>
               `}
             </div>
           </section>
 
-          ${isRevealed && isSlimsteMulti ? `
+          ${isRevealed && showManualReviewPanel ? `
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="rounded-2xl bg-[#09231b]/95 border border-white/15 p-4 space-y-2">
-                <div class="text-xs font-extrabold text-[#f5c542]">Host-correctie treffers</div>
+              <div class="rounded-2xl bg-[#09231b]/95 border border-white/15 p-4 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-[#f5c542]">Inzendingen &amp; Host-correctie</span>
+                  <span class="text-[11px] text-emerald-200/70">Handmatig +1 / −1</span>
+                </div>
                 ${list.map((p) => `
-                  <div class="flex items-center justify-between text-xs gap-2 py-1 border-b border-white/5">
-                    <span>${escapeHtml(p.avatar)} ${escapeHtml(p.name)} (${p.lastDelta >= 0 ? `+${p.lastDelta}` : p.lastDelta} pt)</span>
-                    <div class="flex gap-1.5">
-                      <button type="button" data-action="host-adjust" data-id="${escapeHtml(p.id)}" data-delta="1" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 font-bold cursor-pointer">+1</button>
-                      <button type="button" data-action="host-adjust" data-id="${escapeHtml(p.id)}" data-delta="-1" class="px-2.5 py-1 rounded-lg bg-rose-500/25 font-bold cursor-pointer">−1</button>
+                  <div class="flex items-start justify-between text-xs gap-2 py-2 border-b border-white/10">
+                    <div class="min-w-0 space-y-0.5">
+                      <div class="font-bold text-white">
+                        ${escapeHtml(p.avatar)} ${escapeHtml(p.name)}
+                        <span class="font-mono text-[#f5c542] ml-1">(${p.lastDelta >= 0 ? `+${p.lastDelta}` : p.lastDelta} pt)</span>
+                      </div>
+                      <div class="text-[11px] text-emerald-200/80 break-words leading-snug">
+                        ${escapeHtml(formatPlayerSubmissionNote(q, p))}
+                      </div>
+                    </div>
+                    <div class="flex gap-1.5 shrink-0">
+                      <button type="button" data-action="host-adjust" data-id="${escapeHtml(p.id)}" data-delta="1" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/40 font-bold cursor-pointer">+1</button>
+                      <button type="button" data-action="host-adjust" data-id="${escapeHtml(p.id)}" data-delta="-1" class="px-2.5 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 font-bold cursor-pointer">−1</button>
                     </div>
                   </div>
                 `).join('')}
@@ -3589,7 +3825,11 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-2xl font-extrabold text-[#f5c542]">Vragen &amp; Categorie-feitjes</h2>
-              <div class="text-xs text-emerald-200/75">Actief: ${customDirty ? `Aangepast (${questions.length})` : `Standaardset v${DEFAULT_QUESTIONS_VERSION} (${questions.length})`}</div>
+              <div class="text-xs text-emerald-200/75 flex flex-wrap items-center gap-2">
+                <span>Actief: ${customDirty ? `Aangepast (${questions.length})` : `Standaardset v${DEFAULT_QUESTIONS_VERSION} (${questions.length})`}</span>
+                <span>• Quizmaster-PIN:</span>
+                <input id="editor-pin-setting" type="text" maxlength="8" value="${escapeHtml(editorPin)}" class="w-20 px-2 py-0.5 rounded-lg bg-white/10 border border-white/15 font-mono text-xs text-[#f5c542]" title="Pincode voor vragenbeheer" />
+              </div>
             </div>
             <div class="flex flex-wrap gap-2">
               <button type="button" data-action="editor-add" class="px-3.5 py-2 rounded-xl bg-[#f5c542] text-[#071914] text-xs font-extrabold cursor-pointer">+ Vraag</button>
@@ -3733,6 +3973,7 @@
         const closeScript = '<' + '/script>';
         const safeQ = JSON.stringify(questions, null, 2).replace(/<\/script/gi, '<\\/script');
         const safeFacts = JSON.stringify(categoryFacts, null, 2).replace(/<\/script/gi, '<\\/script');
+        const safePin = JSON.stringify(String(editorPin || '2026')).replace(/<\/script/gi, '<\\/script');
         let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
         html = html.replace(
           /\/\*__EMBEDDED_QUESTIONS_START__\*\/[\s\S]*?\/\*__EMBEDDED_QUESTIONS_END__\*\//,
@@ -3741,6 +3982,10 @@
         html = html.replace(
           /\/\*__EMBEDDED_CAT_FACTS_START__\*\/[\s\S]*?\/\*__EMBEDDED_CAT_FACTS_END__\*\//,
           `/*__EMBEDDED_CAT_FACTS_START__*/${safeFacts}/*__EMBEDDED_CAT_FACTS_END__*/`
+        );
+        html = html.replace(
+          /\/\*__EMBEDDED_EDITOR_PIN_START__\*\/[\s\S]*?\/\*__EMBEDDED_EDITOR_PIN_END__\*\//,
+          `/*__EMBEDDED_EDITOR_PIN_START__*/${safePin}/*__EMBEDDED_EDITOR_PIN_END__*/`
         );
         if (!html.includes(closeScript)) {
           showToast('Export kon niet worden opgebouwd.', 'error');
@@ -3844,10 +4089,7 @@
         const dock = document.getElementById('playlist-dock');
         if (dock) dock.classList.toggle('hidden');
       } else if (action === 'open-editor') {
-        clearQuestionTimer();
-        clearPodiumTimers();
-        stopSwipeMiniGame();
-        renderEditor();
+        requestOpenEditor();
       } else if (action === 'clear-playlist') {
         applyPlaylistUrl('', true);
       } else if (action === 'start-host') {
@@ -4177,6 +4419,23 @@
             return;
           }
 
+          if (form.id === 'editor-pin-form') {
+            ev.preventDefault();
+            const pinInput = document.getElementById('editor-pin-input');
+            const entered = pinInput ? String(pinInput.value || '').trim() : '';
+            if (entered === String(editorPin || '2026')) {
+              editorUnlocked = true;
+              closeModal();
+              clearQuestionTimer();
+              clearPodiumTimers();
+              stopSwipeMiniGame();
+              renderEditor();
+            } else {
+              showToast('Onjuiste Quizmaster-pincode.', 'warn');
+            }
+            return;
+          }
+
           if (form.id === 'join-form') {
             ev.preventDefault();
             const codeEl = document.getElementById('join-room');
@@ -4226,6 +4485,9 @@
             cityTextDraft = el.value;
           } else if (el.id === 'player-text-input') {
             textDraft = el.value;
+          } else if (el.id === 'editor-pin-setting') {
+            editorPin = String(el.value || '').trim() || '2026';
+            saveCustomQuestions();
           } else if (el.dataset.editorCatFact) {
             categoryFacts[el.dataset.editorCatFact] = el.value;
             saveCustomQuestions();
