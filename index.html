@@ -127,7 +127,7 @@
 
   <!-- Versiebadge rechtsonder op het startscherm -->
   <div id="version-badge" class="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-[#061611]/90 border border-[#f5c542]/30 text-[11px] font-mono font-bold text-[#f5c542]/90">
-    v8.3 • set v15
+    v8.4 • set v15
   </div>
 
   <!-- Modaal venster -->
@@ -140,7 +140,7 @@
     // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & DECEMBER-2026 VRAGENSET (v15)
     // =========================================================================
     const PEER_PREFIX = 'kerstquiz-';
-    const APP_VERSION = 'v8.3';
+    const APP_VERSION = 'v8.4';
     const DEFAULT_QUESTIONS_VERSION = 15;
     const STORAGE_QUESTIONS_KEY = 'kerstquiz_questions_v15';
     const STORAGE_DIRTY_KEY = 'kerstquiz_custom_dirty_v15';
@@ -1102,6 +1102,10 @@
     let roomCode = '';
     let connections = {}; // peerId -> DataConnection (host)
     let hostConn = null; // DataConnection (player)
+    let isConnectingHost = false;
+    let connectAttemptStarted = 0;
+    let pendingOutbox = [];
+    let answerConfirmedByHost = false;
     let reconnectTimer = null;
 
     let questions = [];
@@ -1633,6 +1637,9 @@
         clearInterval(mainTickInterval);
         mainTickInterval = null;
       }
+      isConnectingHost = false;
+      connectAttemptStarted = 0;
+      pendingOutbox = [];
       try {
         if (peer) peer.destroy();
       } catch (e) {
@@ -1732,11 +1739,36 @@
       setConnStatus('wait', 'Verbinden…');
       peer = new Peer(undefined, PEER_CONFIG);
 
+      const flushOutbox = (conn) => {
+        if (!conn || !conn.open || !pendingOutbox.length) return;
+        const queue = pendingOutbox.splice(0, pendingOutbox.length);
+        queue.forEach((item) => {
+          try {
+            conn.send(item);
+          } catch (e) {
+            pendingOutbox.push(item);
+          }
+        });
+      };
+
       const connectToHost = () => {
         if (!peer || peer.destroyed) return;
+        if (hostConn && hostConn.open) return;
+        // Onderbreek een lopende WebRTC-handshake niet binnen 10 seconden
+        if (isConnectingHost && Date.now() - connectAttemptStarted < 10000) return;
+
+        isConnectingHost = true;
+        connectAttemptStarted = Date.now();
+        try {
+          if (hostConn && !hostConn.open) hostConn.close();
+        } catch (e) {
+          // negeer
+        }
+
         const conn = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
         hostConn = conn;
         conn.on('open', () => {
+          isConnectingHost = false;
           setConnStatus('ok', `Kamer ${roomCode}`);
           conn.send({
             type: 'join',
@@ -1748,6 +1780,7 @@
             customQ: myCustomQ,
             customA: myCustomA
           });
+          flushOutbox(conn);
         });
         conn.on('data', (msg) => {
           if (!msg || typeof msg !== 'object') return;
@@ -1761,6 +1794,7 @@
               selectedTargetId = '';
               inspectedShopPowerup = '';
               shopDismissed = false;
+              answerConfirmedByHost = false;
               lingoGuesses = [];
               lingoCurrent = '';
               lingoSolved = false;
@@ -1771,15 +1805,34 @@
               frostAlpha = msg.activeEffects && msg.activeEffects[myPlayerId]?.blizzard ? 0.96 : 0;
             }
             renderPlayer();
+          } else if (msg.type === 'answer_ack') {
+            answerConfirmedByHost = true;
+            mountedPlayerKey = '';
+            renderPlayer();
+          } else if (msg.type === 'lingo_eval') {
+            lingoGuesses.push({ letters: msg.letters, states: msg.states });
+            if (msg.solved) {
+              lingoSolved = true;
+              showToast('🟩 Goed geraden! Je punten zijn bijgeschreven.', 'success');
+            } else if (msg.exhausted) {
+              showToast('Helaas, alle 6 beurten zijn op!', 'error');
+            }
+            if (playerView && playerView.question) {
+              renderLingoGridOnly(playerView.question);
+            }
           } else if (msg.type === 'kicked') {
             showToast('Je bent uit de lobby verwijderd door de Host.', 'error');
             goHome();
           }
         });
         conn.on('close', () => {
+          isConnectingHost = false;
           if (role === 'player') {
             setConnStatus('wait', 'Herverbinden…');
           }
+        });
+        conn.on('error', () => {
+          isConnectingHost = false;
         });
       };
 
@@ -1792,13 +1845,14 @@
         }
       });
       peer.on('error', (err) => {
+        isConnectingHost = false;
         if (err && err.type === 'peer-unavailable') {
           setConnStatus('err', 'Kamer niet gevonden');
           showToast(`Kamer ${roomCode} is nog niet gestart op de TV.`, 'error');
         }
       });
 
-      // Heartbeat & automatische herverbinding als scherm op telefoon even vergrendeld was
+      // Heartbeat & herverbinding zonder lopende verbindingen te overschrijven
       reconnectTimer = setInterval(() => {
         if (role !== 'player' || !peer || peer.destroyed) return;
         if (peer.disconnected) {
@@ -1811,22 +1865,41 @@
         if (!hostConn || !hostConn.open) {
           connectToHost();
         } else {
+          flushOutbox(hostConn);
           try {
             hostConn.send({ type: 'ping', playerId: myPlayerId });
           } catch (e) {
             // negeer
           }
         }
-      }, 4000);
+      }, 4500);
 
       renderPlayer();
     }
 
     function sendToHost(payload) {
+      const packet = Object.assign({ playerId: myPlayerId }, payload);
       if (hostConn && hostConn.open) {
-        hostConn.send(Object.assign({ playerId: myPlayerId }, payload));
-      } else {
-        showToast('Verbinding herstelt even, probeer zo meteen opnieuw…', 'error');
+        try {
+          hostConn.send(packet);
+          return;
+        } catch (e) {
+          // val door naar wachtrij
+        }
+      }
+      pendingOutbox.push(packet);
+      setConnStatus('wait', 'Antwoord in wachtrij…');
+      showToast('Even herverbinden — je inzending wordt automatisch doorgestuurd!', 'info');
+      if (peer && !peer.destroyed) {
+        if (peer.disconnected) {
+          try { peer.reconnect(); } catch (e) {}
+        }
+        if (!isConnectingHost) {
+          try {
+            const c = peer.connect(PEER_PREFIX + roomCode, { reliable: true });
+            hostConn = c;
+          } catch (e) {}
+        }
       }
     }
 
@@ -2017,6 +2090,14 @@
         p.lastDelta = earned;
         p.lastNote = result.note || '';
         recordCategoryStat(q.category, result.points > 0, earned);
+
+        if (conn && conn.open) {
+          try {
+            conn.send({ type: 'answer_ack', qId: q.id });
+          } catch (e) {
+            // negeer
+          }
+        }
 
         if (Object.values(players).every((pl) => pl.answered || (q.authorId && q.authorId === pl.id))) {
           revealQuestion();
@@ -3251,8 +3332,8 @@
       const effectiveTime = timebombUntil ? Math.max(0, playerView.timeLeft - 10) : playerView.timeLeft;
 
       // Wachtscherm na insturen of bij antwoord op TV
-      if (playerView.hostPhase === 'reveal' || (me && me.answered) || (timebombUntil && effectiveTime <= 0)) {
-        const revKey = `wait-${q.id}-${playerView.hostPhase}-${playerView.geoPartyActive}-${playerView.geoPartyUrl}-${me ? me.score : 0}-${JSON.stringify(me ? me.inventory : {})}-${inspectedShopPowerup}-${shopDismissed}`;
+      if (playerView.hostPhase === 'reveal' || (me && me.answered) || answerConfirmedByHost || (timebombUntil && effectiveTime <= 0)) {
+        const revKey = `wait-${q.id}-${playerView.hostPhase}-${answerConfirmedByHost}-${playerView.geoPartyActive}-${playerView.geoPartyUrl}-${me ? me.score : 0}-${JSON.stringify(me ? me.inventory : {})}-${inspectedShopPowerup}-${shopDismissed}`;
         if (mountedPlayerKey === revKey) return;
         mountedPlayerKey = revKey;
         main.innerHTML = `
@@ -3261,7 +3342,7 @@
             <div class="text-center space-y-1">
               <div class="text-3xl">${playerView.hostPhase === 'reveal' ? '📺' : '✅'}</div>
               <h3 class="text-lg font-extrabold text-white">
-                ${playerView.hostPhase === 'reveal' ? 'Het antwoord staat op TV!' : 'Antwoord verzonden!'}
+                ${playerView.hostPhase === 'reveal' ? 'Het antwoord staat op TV!' : 'Antwoord ontvangen op TV!'}
               </h3>
               <p class="text-xs text-emerald-200/80">
                 ${playerView.hideStandings ? 'Laatste 5 vragen: tussenstand verborgen.' : `Jouw totaal: ${me ? me.score : 0} pt`}
@@ -3714,28 +3795,6 @@
         return;
       }
       _baseHandleHostMessage(conn, msg);
-    };
-
-    // Luister ook op de speler naar lingo_eval
-    const _origJoinAsPlayer = joinAsPlayer;
-    joinAsPlayer = function () {
-      _origJoinAsPlayer();
-      if (hostConn) {
-        hostConn.on('data', (msg) => {
-          if (msg && msg.type === 'lingo_eval') {
-            lingoGuesses.push({ letters: msg.letters, states: msg.states });
-            if (msg.solved) {
-              lingoSolved = true;
-              showToast('🟩 Goed geraden! Je punten zijn bijgeschreven.', 'success');
-            } else if (msg.exhausted) {
-              showToast('Helaas, alle 6 beurten zijn op!', 'error');
-            }
-            if (playerView && playerView.question) {
-              renderLingoGridOnly(playerView.question);
-            }
-          }
-        });
-      }
     };
 
     // =========================================================================
@@ -4459,12 +4518,27 @@
 
     // Negeer externe cross-origin "Script error." meldingen zodat deelnemers geen valse rode balk zien
     window.addEventListener('error', (ev) => {
-      if (!ev || !ev.message || ev.message === 'Script error.' || !ev.lineno) return;
+      if (!ev || !ev.message || ev.message.includes('Script error') || !ev.lineno) return;
+      if (ev.filename && !ev.filename.includes(window.location.pathname)) return;
       const banner = document.getElementById('fatal-banner');
       const body = document.getElementById('fatal-banner-body');
       if (banner && body) {
         banner.classList.remove('hidden');
         body.textContent = `Foutmelding: ${ev.message} (regel ${ev.lineno})`;
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && role === 'player' && peer && !peer.destroyed) {
+        if (peer.disconnected) {
+          try { peer.reconnect(); } catch (e) {}
+        }
+        if (hostConn && hostConn.open && pendingOutbox.length) {
+          const queue = pendingOutbox.splice(0, pendingOutbox.length);
+          queue.forEach((item) => {
+            try { hostConn.send(item); } catch (e) {}
+          });
+        }
       }
     });
 
