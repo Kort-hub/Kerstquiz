@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>De Grote Kerst Breinbreker Quiz</title>
+  <title>De Grote Kerst Pubquiz</title>
   <!-- Tailwind CSS voor responsieve opmaak -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- PeerJS voor directe multiplayer tussen TV en telefoons -->
@@ -60,8 +60,8 @@
       <button type="button" data-action="go-home" class="flex items-center gap-2.5 text-left rounded-xl p-1 hover:bg-white/5 transition cursor-pointer">
         <span class="text-2xl" aria-hidden="true">🎄</span>
         <span>
-          <span class="block font-festive text-2xl sm:text-3xl leading-none text-[#f5c542]">De Grote Kerst Breinbreker</span>
-          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Lingo • Kamelenrace • v8.8</span>
+          <span class="block font-festive text-2xl sm:text-3xl leading-none text-[#f5c542]">De Grote Kerst Pubquiz</span>
+          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Lingo • Kamelenrace • v9.0</span>
         </span>
       </button>
 
@@ -122,7 +122,7 @@
 
   <!-- Versiebadge rechtsonder op het startscherm -->
   <div id="version-badge" class="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-[#061611]/90 border border-[#f5c542]/30 text-[11px] font-mono font-bold text-[#f5c542]/90">
-    v8.8 • set v16
+    v9.0 • set v17
   </div>
 
   <!-- Modaal venster -->
@@ -132,18 +132,18 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & DECEMBER-2026 VRAGENSET (v16)
+    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & DECEMBER-2026 VRAGENSET (v17)
     // =========================================================================
     const PEER_PREFIX = 'kerstquiz-';
-    const APP_VERSION = 'v8.8';
-    const DEFAULT_QUESTIONS_VERSION = 16;
-    const STORAGE_QUESTIONS_KEY = 'kerstquiz_questions_v16';
-    const STORAGE_FACTS_KEY = 'kerstquiz_catfacts_v16';
-    const STORAGE_DISABLED_KEY = 'kerstquiz_disabled_ids_v16';
-    const STORAGE_DIRTY_KEY = 'kerstquiz_custom_dirty_v16';
-    const STORAGE_PIN_KEY = 'kerstquiz_host_pin_v16';
-    const CLIENT_ID_KEY = 'kerstquiz_client_id_v16';
-    const PLAYLIST_STORAGE_KEY = 'kerstquiz_playlist_v16';
+    const APP_VERSION = 'v9.0';
+    const DEFAULT_QUESTIONS_VERSION = 17;
+    const STORAGE_QUESTIONS_KEY = 'kerstquiz_questions_v17';
+    const STORAGE_FACTS_KEY = 'kerstquiz_catfacts_v17';
+    const STORAGE_DISABLED_KEY = 'kerstquiz_disabled_ids_v17';
+    const STORAGE_DIRTY_KEY = 'kerstquiz_custom_dirty_v17';
+    const STORAGE_PIN_KEY = 'kerstquiz_host_pin_v17';
+    const CLIENT_ID_KEY = 'kerstquiz_client_id_v17';
+    const PLAYLIST_STORAGE_KEY = 'kerstquiz_playlist_v17';
 
     const CATEGORY_ORDER = [
       'Film',
@@ -261,6 +261,7 @@
         roundTag: 'Film • Bioscoop & Awards',
         prompt: 'Welke film van regisseur Paul Thomas Anderson met Leonardo DiCaprio werd door MovieMeter-bezoekers en critici bekroond als dé grote filmhit van eind 2025/2026?',
         time: 30,
+        revealImageUrl: '',
         options: ['One Battle After Another', 'Killers of the Flower Moon', 'The Brutalist', 'Megalopolis'],
         correctIndex: 0,
         hint: 'De titel verwijst naar een eindeloze reeks gevechten achter elkaar.',
@@ -273,6 +274,7 @@
         roundTag: 'Film • Zomerblockbuster 2026',
         prompt: 'Welk eeuwenoud Grieks heldendicht verfilmde Christopher Nolan voor de grote bioscooprelease van juli 2026?',
         time: 30,
+        revealImageUrl: '',
         options: ['The Odyssey', 'The Iliad', 'Medea', 'Antigone'],
         correctIndex: 0,
         hint: 'Het verhaal over de tienjarige thuisreis van Odysseus na de Trojaanse Oorlog.',
@@ -354,9 +356,13 @@
         id: 'film_9',
         type: 'order',
         category: 'Film',
-        roundTag: 'Film • Tijdlijn van oud naar nieuw',
-        prompt: 'Zet deze 4 grote bioscoopfilms van oud naar nieuw op releasejaar:',
-        time: 35,
+        roundTag: 'Film • Tijdlijn & 20s Trailerfragment',
+        prompt: 'Bekijk het 20-seconden trailerfragment en zet deze 4 grote bioscoopfilms van oud naar nieuw op releasejaar:',
+        time: 40,
+        youtubeId: 'Way9Dexny3w',
+        youtubeStart: 35,
+        youtubeDuration: 20,
+        revealImageUrl: '',
         items: ['The Shawshank Redemption (1994)', 'The Lord of the Rings: The Return of the King (2003)', 'Interstellar (2014)', 'Dune: Part Two (2024)'],
         hint: 'Begin bij het gevangenisdrama uit de jaren 90 en eindig op de woestijnplaneet Arrakis.',
         explanation: 'Shawshank (1994) → Return of the King (2003) → Interstellar (2014) → Dune: Part Two (2024).'
@@ -368,6 +374,7 @@
         roundTag: 'Film • Klassieke Kerstactie',
         prompt: 'In welk fictief wolkenkrabbergebouw in Los Angeles speelt de kerst-actieklassieker Die Hard (1988) zich af?',
         time: 30,
+        revealImageUrl: '',
         answer: 'Nakatomi Plaza',
         acceptedAnswers: ['nakatomi plaza', 'nakatomi', 'nakatomi tower'],
         hint: 'Een Japans klinkende bedrijfsnaam gevolgd door Plaza.',
@@ -393,11 +400,12 @@
         id: 'muz_2',
         type: 'mc',
         category: 'Muziek',
-        roundTag: 'Muziek • YouTube Videoclip',
-        prompt: 'Bekijk en beluister de clip! Uit welk jaar stamt deze wereldhit "September" van Earth, Wind & Fire?',
-        time: 30,
+        roundTag: 'Muziek • YouTube Videoclip (20s)',
+        prompt: 'Bekijk en beluister het fragment van 20 seconden! Uit welk jaar stamt deze wereldhit "September" van Earth, Wind & Fire?',
+        time: 35,
         youtubeId: 'Gs069dndIYk',
         youtubeStart: 18,
+        youtubeDuration: 20,
         options: ['1978', '1974', '1982', '1985'],
         correctIndex: 0,
         hint: 'Eind jaren 70, midden in het discotijdperk.',
@@ -407,11 +415,12 @@
         id: 'muz_3',
         type: 'mc',
         category: 'Muziek',
-        roundTag: 'Muziek • Top 2000 Recordhouder',
+        roundTag: 'Muziek • Top 2000 Recordhouder (20s)',
         prompt: 'Voor de hoeveelste keer stond "Bohemian Rhapsody" van Queen in december 2026 op nummer 1 in de NPO Radio 2 Top 2000?',
-        time: 30,
+        time: 35,
         youtubeId: 'fJ9rUzIMcZQ',
         youtubeStart: 48,
+        youtubeDuration: 20,
         options: ['23e keer', '15e keer', '19e keer', '28e keer'],
         correctIndex: 0,
         hint: 'De lijst bestaat sinds 1999; slechts enkele edities had iemand anders de koppositie.',
@@ -421,11 +430,12 @@
         id: 'muz_4',
         type: 'mc',
         category: 'Muziek',
-        roundTag: 'Muziek • Jaren 2000 (30’ers & 40’ers)',
+        roundTag: 'Muziek • Jaren 2000 (20s fragment)',
         prompt: 'Welke Amerikaanse rockband uit Las Vegas scoorde in 2003/2004 de onverwoestbare meezinger "Mr. Brightside"?',
-        time: 30,
+        time: 35,
         youtubeId: 'gGdGFtwCNBE',
         youtubeStart: 15,
+        youtubeDuration: 20,
         options: ['The Killers', 'Kings of Leon', 'The Strokes', 'Franz Ferdinand'],
         correctIndex: 0,
         hint: 'Zanger Brandon Flowers staat aan het roer van deze band.',
@@ -435,11 +445,12 @@
         id: 'muz_5',
         type: 'mc',
         category: 'Muziek',
-        roundTag: 'Muziek • Filmmuziek',
-        prompt: 'Welke Duitse filmcomponist schreef de iconische orgel- en strijkersmuziek voor de sciencefictionfilm Interstellar?',
-        time: 30,
+        roundTag: 'Muziek • Filmmuziek (20s fragment)',
+        prompt: 'Welke Duitse filmcomponist schreef deze iconische orgel- en strijkersmuziek voor de sciencefictionfilm Interstellar?',
+        time: 35,
         youtubeId: 'OYt13l6KzfY',
         youtubeStart: 25,
+        youtubeDuration: 20,
         options: ['Hans Zimmer', 'John Williams', 'Howard Shore', 'Ludwig Göransson'],
         correctIndex: 0,
         hint: 'Hij componeerde ook de muziek voor The Lion King, Gladiator en Inception.',
@@ -449,11 +460,12 @@
         id: 'muz_6',
         type: 'mc',
         category: 'Muziek',
-        roundTag: 'Muziek • Jaren 80 Clipklassieker',
+        roundTag: 'Muziek • Jaren 80 Clipklassieker (20s)',
         prompt: 'Uit welk Scandinavisch land komt het poptrio a-ha, bekend van de deels getekende videoclip "Take On Me"?',
-        time: 30,
+        time: 35,
         youtubeId: 'djV11Xbc914',
         youtubeStart: 22,
+        youtubeDuration: 20,
         options: ['Noorwegen', 'Zweden', 'Denemarken', 'Finland'],
         correctIndex: 0,
         hint: 'Zanger Morten Harket komt uit Oslo en omstreken.',
@@ -527,11 +539,12 @@
         id: 'show_2',
         type: 'mc',
         category: 'Showbiz',
-        roundTag: 'Showbiz • Nederlandse Komedie',
+        roundTag: 'Showbiz • Nederlandse Komedie (20s)',
         prompt: 'Welke Nederlandse komiek en presentator vierde zijn ruim 55-jarige carrière met iconische typetjes als Meneer de Bok, Koos Koets en Jaap Aap?',
-        time: 30,
+        time: 35,
         youtubeId: '5VrjGKeNDus',
         youtubeStart: 12,
+        youtubeDuration: 20,
         options: ['André van Duin', 'Toon Hermans', 'Freek de Jonge', 'Youp van ’t Hek'],
         correctIndex: 0,
         hint: 'Later ook geliefd als presentator van Heel Holland Bakt.',
@@ -578,15 +591,27 @@
         type: 'mc',
         category: 'Showbiz',
         roundTag: 'Showbiz • Televisiegeschiedenis',
-        prompt: 'Welk satirisch VPRO-televisieprogramma van Van Kooten en De Bie introduceerde woorden als "doemdenken", "regelneef" en "kneuterig"?',
+        prompt: 'Welk satirisch VPRO-gezelschap en programma van Van Kooten en De Bie introduceerde woorden als "doemdenken", "regelneef" en "jemig de pemig" in de Dikke Van Dale?',
         time: 30,
-        options: ['Keek op de Week', 'Kopspijkers', 'Dit Was Het Nieuws', 'Jiskefet'],
+        options: ['Het Simplisties Verbond / Keek op de Week', 'Kopspijkers', 'Dit Was Het Nieuws', 'Jiskefet'],
         correctIndex: 0,
-        hint: 'Kees van Kooten en Wim de Bie keken elke zondagavond terug op de afgelopen week.',
-        explanation: 'Keek op de Week verrijkte de Nederlandse taal met tientallen blijvende uitdrukkingen.'
+        hint: 'Kees van Kooten en Wim de Bie maakten dit op de zondagavond van de VPRO.',
+        explanation: 'Van Kooten en De Bie verrijkten met Het Simplisties Verbond en Keek op de Week de Dikke Van Dale met ruim 40 woorden zoals doemdenken, regelneef en jemig de pemig.'
       },
       {
         id: 'show_7',
+        type: 'mc',
+        category: 'Showbiz',
+        roundTag: 'Showbiz • Theater & Kersttraditie',
+        prompt: 'In welk Amsterdams theater voert Het Nationale Ballet rond kerst traditiegetrouw het sprookjesballet "Notenkraker & Muizenkoning" op?',
+        time: 30,
+        options: ['Nationale Opera & Ballet (Stopera)', 'DeLaMar Theater', 'AFAS Live', 'Tuschinski'],
+        correctIndex: 0,
+        hint: 'Het grote muziek- en danstheater aan het Waterlooplein / de Amstel.',
+        explanation: 'Het Nationale Ballet danst zijn Amsterdamse kerstklassieker Notenkraker & Muizenkoning in Nationale Opera & Ballet.'
+      },
+      {
+        id: 'show_7b',
         type: 'mc',
         category: 'Showbiz',
         roundTag: 'Showbiz • Koningshuis & Cultuur',
@@ -2423,17 +2448,17 @@
 
       const W = canvas.width;
       const H = canvas.height;
-      // 9 gaten: 1x +4 (boven, iets uit het midden), 2x +3, 3x +2, 3x +1
+      // 9 gaten met eigen maximale rolsnelheid: bij te hard gooien (hoge speed) schiet de bal eroverheen naar de rode achterwand!
       mgHoles = [
-        { x: W * 0.62, y: H * 0.14, r: 16, pts: 4, color: '#f5c542' },
-        { x: W * 0.25, y: H * 0.23, r: 18, pts: 3, color: '#34d399' },
-        { x: W * 0.78, y: H * 0.26, r: 18, pts: 3, color: '#34d399' },
-        { x: W * 0.50, y: H * 0.34, r: 20, pts: 2, color: '#38bdf8' },
-        { x: W * 0.22, y: H * 0.42, r: 20, pts: 2, color: '#38bdf8' },
-        { x: W * 0.78, y: H * 0.44, r: 20, pts: 2, color: '#38bdf8' },
-        { x: W * 0.32, y: H * 0.56, r: 22, pts: 1, color: '#a7f3d0' },
-        { x: W * 0.68, y: H * 0.56, r: 22, pts: 1, color: '#a7f3d0' },
-        { x: W * 0.50, y: H * 0.64, r: 22, pts: 1, color: '#a7f3d0' }
+        { x: W * 0.64, y: H * 0.14, r: 13, pts: 4, maxSpeed: 315, color: '#f5c542' },
+        { x: W * 0.25, y: H * 0.23, r: 16, pts: 3, maxSpeed: 370, color: '#34d399' },
+        { x: W * 0.78, y: H * 0.26, r: 16, pts: 3, maxSpeed: 370, color: '#34d399' },
+        { x: W * 0.50, y: H * 0.35, r: 18, pts: 2, maxSpeed: 415, color: '#38bdf8' },
+        { x: W * 0.22, y: H * 0.43, r: 18, pts: 2, maxSpeed: 415, color: '#38bdf8' },
+        { x: W * 0.78, y: H * 0.45, r: 18, pts: 2, maxSpeed: 415, color: '#38bdf8' },
+        { x: W * 0.32, y: H * 0.57, r: 20, pts: 1, maxSpeed: 455, color: '#a7f3d0' },
+        { x: W * 0.68, y: H * 0.57, r: 20, pts: 1, maxSpeed: 455, color: '#a7f3d0' },
+        { x: W * 0.50, y: H * 0.65, r: 20, pts: 1, maxSpeed: 455, color: '#a7f3d0' }
       ];
 
       resetCamelBall();
@@ -2468,9 +2493,11 @@
         mgDragNow = null;
         if (dy > -15) return; // moet omhoog geswipet worden
         const dist = Math.hypot(dx, dy);
-        const speed = Math.min(760, Math.max(240, dist * 3.1));
+        // Hogere topsnelheid (tot 1220) zodat volle kracht (> ~72%) over de gaten heen tegen de rode achterwand klapt (0 pt)
+        const speed = Math.min(1220, Math.max(220, dist * 3.6));
         const angle = Math.atan2(dy, dx);
-        mgBall.vx = Math.cos(angle) * speed;
+        const wobble = (Math.random() - 0.5) * 24;
+        mgBall.vx = Math.cos(angle) * speed + wobble;
         mgBall.vy = Math.sin(angle) * speed;
         mgBall.moving = true;
       };
@@ -2529,14 +2556,14 @@
 
         // Rode achterwand bovenaan = direct 0 punten!
         if (mgBall.y - mgBall.r <= 14) {
-          finishCamelBallThrow(0, 'Tegen de achterwand! 0 punten');
+          finishCamelBallThrow(0, 'Te hard! Tegen de achterwand = 0 punten');
         } else {
           const speedNow = Math.hypot(mgBall.vx, mgBall.vy);
-          // Bij hoge snelheid rolt de bal over de voorste gaten heen
+          // Elk gat heeft een eigen maximale rolsnelheid; te hard rolt de bal eroverheen
           for (let i = 0; i < mgHoles.length; i++) {
             const h = mgHoles[i];
             const d = Math.hypot(mgBall.x - h.x, mgBall.y - h.y);
-            if (d <= h.r + 3 && speedNow < 430) {
+            if (d <= h.r + 2 && speedNow <= h.maxSpeed) {
               finishCamelBallThrow(h.pts, `Raak! +${h.pts} punt${h.pts === 1 ? '' : 'en'}`);
               break;
             }
@@ -2565,31 +2592,51 @@
       mgCtx.stroke();
       mgCtx.setLineDash([]);
 
-      // 9 gaten
+      // Teken de 9 doelen / gaten (+1 t/m +4)
       mgHoles.forEach((h) => {
         mgCtx.beginPath();
         mgCtx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
         mgCtx.fillStyle = '#030d0a';
         mgCtx.fill();
-        mgCtx.lineWidth = 3;
+        mgCtx.lineWidth = 2.5;
         mgCtx.strokeStyle = h.color;
         mgCtx.stroke();
 
         mgCtx.fillStyle = h.color;
-        mgCtx.font = 'bold 12px Inter, sans-serif';
+        mgCtx.font = 'bold 11px Inter, sans-serif';
         mgCtx.textAlign = 'center';
         mgCtx.textBaseline = 'middle';
         mgCtx.fillText(`+${h.pts}`, h.x, h.y);
       });
 
-      // Swipe-richtlijn
+      // Swipe-richtlijn + live krachtmeter (weet wanneer je in de rode gevarenzone zit)
       if (mgDragStart && mgDragNow && mgBall) {
-        mgCtx.strokeStyle = '#f5c542';
+        const ddx = mgDragNow.x - mgDragStart.x;
+        const ddy = mgDragNow.y - mgDragStart.y;
+        const dragDist = Math.hypot(ddx, ddy);
+        const rawSpeed = Math.min(1220, Math.max(220, dragDist * 3.6));
+        const powerPct = Math.round(((rawSpeed - 220) / (1220 - 220)) * 100);
+        const meterColor = powerPct > 72 ? '#fb7185' : powerPct >= 42 ? '#f5c542' : '#38bdf8';
+
+        mgCtx.strokeStyle = meterColor;
         mgCtx.lineWidth = 3;
         mgCtx.beginPath();
         mgCtx.moveTo(mgBall.x, mgBall.y);
-        mgCtx.lineTo(mgBall.x + (mgDragNow.x - mgDragStart.x) * 0.7, mgBall.y + (mgDragNow.y - mgDragStart.y) * 0.7);
+        mgCtx.lineTo(mgBall.x + ddx * 0.7, mgBall.y + ddy * 0.7);
         mgCtx.stroke();
+
+        mgCtx.fillStyle = 'rgba(3,13,10,0.85)';
+        mgCtx.fillRect(14, H - 30, W - 28, 18);
+        mgCtx.fillStyle = meterColor;
+        mgCtx.fillRect(16, H - 28, ((W - 32) * powerPct) / 100, 14);
+        mgCtx.fillStyle = '#ffffff';
+        mgCtx.font = 'bold 10px Inter, sans-serif';
+        mgCtx.textAlign = 'center';
+        mgCtx.fillText(
+          powerPct > 72 ? `Kracht ${powerPct}% (⚠️ Te hard = achterwand 0 pt)` : `Kracht ${powerPct}% (45–70% = sweet spot)`,
+          W / 2,
+          H - 18
+        );
       }
 
       // Bal
@@ -2629,7 +2676,7 @@
       main.innerHTML = `
         <div class="w-full max-w-5xl space-y-6">
           <div class="text-center space-y-2">
-            <h1 class="font-festive text-4xl sm:text-6xl text-[#f5c542] drop-shadow">Welkom bij de Kerst Pubquiz!</h1>
+            <h1 class="font-festive text-4xl sm:text-6xl text-[#f5c542] drop-shadow">Welkom bij De Grote Kerst Pubquiz!</h1>
             <p class="text-sm sm:text-base text-emerald-100/80 max-w-2xl mx-auto">
               Zet het <strong>TV / Host</strong>-scherm op de laptop of televisie en laat iedereen met zijn telefoon meespelen via de QR-code of korte link.
             </p>
@@ -2783,46 +2830,21 @@
 
     function renderHostMedia(q) {
       if (!q || !q.youtubeId) return '';
-      const start = Number(q.youtubeStart || 0);
-      const src = `https://www.youtube.com/embed/${encodeURIComponent(q.youtubeId)}?start=${start}&autoplay=1&rel=0`;
+      const start = Math.max(0, Number(q.youtubeStart || 0));
+      const duration = Math.max(5, Number(q.youtubeDuration || 20));
+      const end = start + duration;
+      const nonce = window._mediaReplayNonce || 0;
+      const src = `https://www.youtube.com/embed/${encodeURIComponent(q.youtubeId)}?start=${start}&end=${end}&autoplay=1&rel=0&r=${nonce}`;
       return `
-        <div class="rounded-2xl overflow-hidden border border-white/15 bg-black aspect-video max-h-72 mx-auto w-full">
-          <iframe src="${src}" class="w-full h-full" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-        </div>
-      `;
-    }
-
-    function renderCamelTrackCard(playerList, blurStandings) {
-      const sorted = [...playerList].sort((a, b) => b.score - a.score);
-      const maxScore = Math.max(25, ...sorted.map((p) => p.score + 4));
-      return `
-        <div class="rounded-3xl bg-[#09231b]/90 border border-white/15 p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold text-[#f5c542]">🐪 Kamelenrace Tussenstand</h3>
-            <span class="text-xs font-bold text-emerald-200/75">Finish 🏁</span>
+        <div class="space-y-2">
+          <div class="rounded-2xl overflow-hidden border border-white/15 bg-black aspect-video max-h-72 mx-auto w-full">
+            <iframe src="${src}" class="w-full h-full" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
           </div>
-          ${blurStandings ? `
-            <div class="rounded-2xl bg-amber-500/15 border border-amber-400/35 p-3 text-center text-xs font-bold text-amber-200">
-              🔒 Laatste 5 vragen! De tussenstand blijft geheim tot de podiumceremonie.
-            </div>
-          ` : ''}
-          <div class="space-y-2.5 ${blurStandings ? 'blur-md select-none pointer-events-none' : ''}">
-            ${sorted.length === 0 ? `<p class="text-xs text-emerald-200/60">Nog geen spelers aangeschoven…</p>` : sorted.map((p) => {
-              const pct = Math.min(92, Math.max(4, Math.round((p.score / maxScore) * 90)));
-              return `
-                <div class="space-y-1">
-                  <div class="flex items-center justify-between text-xs font-bold">
-                    <span>${escapeHtml(p.avatar)} ${escapeHtml(p.name)}</span>
-                    <span class="font-mono text-[#f5c542]">${p.score} pt</span>
-                  </div>
-                  <div class="relative h-7 rounded-full bg-black/45 border border-white/10 px-2 flex items-center">
-                    <div class="h-2 rounded-full bg-gradient-to-r from-emerald-500 to-[#f5c542]" style="width:${pct}%"></div>
-                    <span class="camel-right text-lg -ml-2" aria-hidden="true">🐪</span>
-                    <span class="ml-auto text-xs" aria-hidden="true">🏁</span>
-                  </div>
-                </div>
-              `;
-            }).join('')}
+          <div class="flex items-center justify-between text-[11px] text-emerald-200/80 px-1">
+            <span>🎬 YouTube-fragment: ${duration} seconden (${start}s – ${end}s)</span>
+            <button type="button" data-action="replay-media" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 font-bold text-[#f5c542] cursor-pointer">
+              🔁 Speel fragment (${duration}s) opnieuw
+            </button>
           </div>
         </div>
       `;
@@ -3181,10 +3203,24 @@
             ` : ''}
 
             ${isRevealed ? `
-              <div class="rounded-2xl bg-emerald-500/15 border border-emerald-400/40 p-4 space-y-1">
-                <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Juiste antwoord & uitleg</div>
-                <div class="text-lg font-extrabold text-white">${escapeHtml(rightAnswerText)}</div>
-                ${q.explanation ? `<p class="text-xs text-emerald-100/80">${escapeHtml(q.explanation)}</p>` : ''}
+              <div class="rounded-2xl bg-emerald-500/15 border border-emerald-400/40 p-4 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div class="space-y-1">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Juiste antwoord & uitleg</div>
+                    <div class="text-lg font-extrabold text-white">${escapeHtml(rightAnswerText)}</div>
+                    ${q.explanation ? `<p class="text-xs text-emerald-100/80">${escapeHtml(q.explanation)}</p>` : ''}
+                  </div>
+                  ${q.revealImageUrl ? `
+                    <div class="shrink-0">
+                      <img
+                        src="${escapeHtml(q.revealImageUrl)}"
+                        alt="Filmposter / antwoordafbeelding"
+                        class="max-h-56 w-auto rounded-xl border border-white/20 shadow-lg object-contain mx-auto"
+                        onerror="this.outerHTML='<div class=\\'p-3 rounded-xl bg-black/40 text-[11px] text-amber-300\\'>Poster niet gevonden: <code>${escapeHtml(q.revealImageUrl)}</code></div>'"
+                      />
+                    </div>
+                  ` : ''}
+                </div>
               </div>
               <button type="button" data-action="next-question" class="px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-[#04100d] font-extrabold text-sm shadow-lg cursor-pointer">
                 Volgende vraag →
@@ -3807,7 +3843,7 @@
                   type="button"
                   data-action="editor-select"
                   data-idx="${idx}"
-                  class="w-full text-left px-2.5 py-2 rounded-xl text-xs border cursor-pointer ${idx === editorSelectedIdx ? 'bg-[#f5c542]/25 border-[#f5c542] text-white font-bold' : 'bg-black/30 border-white/10 text-emerald-100/80'}"
+                  class="w-full text-left px-2.5 py-2 rounded-xl text-xs border transition cursor-pointer ${idx === editorSelectedIdx ? 'bg-[#f5c542]/20 border-[#f5c542] text-white font-bold' : 'bg-black/30 border-white/10 text-emerald-100/80 hover:bg-white/10'}"
                 >
                   <div class="text-[10px] text-[#f5c542]">${escapeHtml(item.category)}</div>
                   <div class="truncate">${escapeHtml(item.prompt)}</div>
@@ -3816,19 +3852,8 @@
             </div>
           </div>
 
-          <div class="md:col-span-2 rounded-2xl bg-black/35 border border-white/10 p-3.5 space-y-2.5">
+          <div class="md:col-span-2 space-y-2.5">
             ${q ? `
-              <div class="grid grid-cols-2 gap-2">
-                <label class="block text-[11px] font-bold text-emerald-200">
-                  Categorie
-                  <input type="text" data-editor-field="category" value="${escapeHtml(q.category || '')}" class="mt-1 w-full px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
-                </label>
-                <label class="block text-[11px] font-bold text-emerald-200">
-                  Tijd (sec)
-                  <input type="number" min="10" max="180" data-editor-field="time" value="${Number(q.time || 30)}" class="mt-1 w-full px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
-                </label>
-              </div>
-
               <label class="block text-[11px] font-bold text-emerald-200">
                 Categorie-overgangsfeitje (${escapeHtml(q.category || '')})
                 <input type="text" data-editor-catfact="${escapeHtml(q.category || '')}" value="${escapeHtml(categoryFacts[q.category] || '')}" class="mt-1 w-full px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
@@ -3839,14 +3864,29 @@
                 <input type="text" data-editor-field="prompt" value="${escapeHtml(q.prompt || '')}" class="mt-1 w-full px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
               </label>
 
-              <div class="grid grid-cols-2 gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <label class="block text-[11px] font-bold text-emerald-200">
-                  Afbeelding / 24-kaart / Maps PNG
+                  Afbeelding tijdens vraag (24-kaart / Maps PNG)
                   <input type="text" data-editor-field="imageUrl" placeholder="kaarten/kaart-1.png of maps/maps-1.png" value="${escapeHtml(q.imageUrl || '')}" class="mt-1 w-full px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
                 </label>
                 <label class="block text-[11px] font-bold text-emerald-200">
-                  YouTube Video-ID (optioneel)
-                  <input type="text" data-editor-field="youtubeId" placeholder="Bijv. Gs069dndIYk" value="${escapeHtml(q.youtubeId || '')}" class="mt-1 w-full px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+                  Filmposter / afbeelding bij antwoord (optioneel)
+                  <input type="text" data-editor-field="revealImageUrl" placeholder="posters/film-1.jpg (toont pas bij antwoord!)" value="${escapeHtml(q.revealImageUrl || '')}" class="mt-1 w-full px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+                </label>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                <label class="block text-[11px] font-bold text-emerald-200">
+                  YouTube Video-ID
+                  <input type="text" data-editor-field="youtubeId" placeholder="Bijv. Way9Dexny3w" value="${escapeHtml(q.youtubeId || '')}" class="mt-1 w-full px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+                </label>
+                <label class="block text-[11px] font-bold text-emerald-200">
+                  Start (sec)
+                  <input type="number" min="0" max="3600" data-editor-field="youtubeStart" value="${Number(q.youtubeStart || 0)}" class="mt-1 w-full px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+                </label>
+                <label class="block text-[11px] font-bold text-emerald-200">
+                  Fragmentduur (sec)
+                  <input type="number" min="5" max="120" data-editor-field="youtubeDuration" value="${Number(q.youtubeDuration || 20)}" class="mt-1 w-full px-2.5 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
                 </label>
               </div>
 
@@ -4000,6 +4040,9 @@
         launchQuestion(currentQIdx);
       } else if (action === 'reveal-now') {
         revealQuestion();
+      } else if (action === 'replay-media') {
+        window._mediaReplayNonce = (window._mediaReplayNonce || 0) + 1;
+        renderHost();
       } else if (action === 'next-question') {
         nextAfterReveal();
       } else if (action === 'adjust-score') {
@@ -4303,8 +4346,9 @@
       if (!q) return;
       if (t.dataset && t.dataset.editorField) {
         const field = t.dataset.editorField;
-        if (field === 'time') q.time = Number(t.value) || 30;
-        else if (field === 'numbers') {
+        if (field === 'time' || field === 'youtubeStart' || field === 'youtubeDuration') {
+          q[field] = Number(t.value) || (field === 'youtubeDuration' ? 20 : field === 'youtubeStart' ? 0 : 30);
+        } else if (field === 'numbers') {
           q.numbers = t.value.split(',').map((n) => Number(n.trim())).filter((n) => !isNaN(n));
         } else if (field === 'answer') {
           q.answer = t.value;
