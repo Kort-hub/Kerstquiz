@@ -113,7 +113,7 @@
         <span class="w-10 h-10 rounded-2xl bg-[#f5c542]/15 border border-[#f5c542]/40 flex items-center justify-center text-2xl shadow-inner group-hover:scale-105 transition">🎄</span>
         <span>
           <span class="block font-festive text-2xl sm:text-3xl leading-none text-[#f5c542]">De Grote Kerst Pubquiz</span>
-          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Lingo • Murdoku • v9.8</span>
+          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Lingo • Murdoku • v10.0</span>
         </span>
       </button>
 
@@ -184,7 +184,7 @@
 
   <!-- Versiebadge rechtsonder -->
   <div id="version-badge" class="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-[#061611]/90 border border-[#f5c542]/30 text-[11px] font-mono font-bold text-[#f5c542]/90">
-    v9.8 • set v23
+    v10.0 • set v25
   </div>
 
   <!-- Modaal venster -->
@@ -194,32 +194,42 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v9.8 • set v23)
+    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v10.0 • set v25)
     // =========================================================================
     const PEER_PREFIX = 'kerstquiz-';
-    const APP_VERSION = 'v9.8';
-    const DEFAULT_QUESTIONS_VERSION = 23;
+    const APP_VERSION = 'v10.0';
+    const DEFAULT_QUESTIONS_VERSION = 25;
     const SHORT_BASE_URL = 'https://kort-hub.github.io/Kerstquiz';
 
-    const STORAGE_KEY_QUESTIONS = 'kerstquiz_questions_v23';
-    const STORAGE_KEY_DISABLED = 'kerstquiz_disabled_v23';
+    const STORAGE_KEY_QUESTIONS = 'kerstquiz_questions_v25';
+    const STORAGE_KEY_DISABLED = 'kerstquiz_disabled_v25';
     const STORAGE_KEY_PIN = 'kerstquiz_host_pin_v1';
 
     const EMBEDDED_PIN = /*__EMBEDDED_PIN_START__*/"2026"/*__EMBEDDED_PIN_END__*/;
     const EMBEDDED_DISABLED = /*__EMBEDDED_DISABLED_START__*/[]/*__EMBEDDED_DISABLED_END__*/;
 
-    const AVATARS = ['🎅', '🤶', '🦌', '⛄', '🧝', '🐧', '🧸', '🍪', '🌟', '🎁', '🦊', '🦉'];
+    const AVATARS = ['🎅', '🤶', '🦌', '⛄', '🧝', '🐧', '🦊', '🐻‍❄️', '🦉', '🎄', '⭐', '🍪'];
 
     const POWERUPS = [
       {
         id: 'double',
-        name: 'Dubbele Punten',
-        icon: '✨',
+        name: '2× Punten',
+        icon: '⚡',
+        cost: 4,
+        kind: 'buff',
+        targetRequired: false,
+        shortDesc: 'Verdubbelt je punten bij de volgende vraag.',
+        fullDesc: 'Zet deze power-up in vóórdat je antwoord instuurt: als je antwoord goed is, ontvang je direct dubbele punten!'
+      },
+      {
+        id: 'shield',
+        name: 'Sneeuwschild',
+        icon: '🛡️',
         cost: 3,
         kind: 'buff',
         targetRequired: false,
-        shortDesc: '2× punten bij goed antwoord',
-        fullDesc: 'Zet deze kerstster in vóór je antwoord geeft: heb je de vraag goed, dan verdubbelt jouw score voor die ronde!'
+        shortDesc: 'Blokkeert een aanval van een tegenspeler.',
+        fullDesc: 'Beschermt je tegen Spiegelbeeld, Kerststeel of Sneeuwstorm van een andere speler en kaatst het effect af.'
       },
       {
         id: 'hint',
@@ -228,113 +238,94 @@
         cost: 2,
         kind: 'buff',
         targetRequired: false,
-        shortDesc: 'Extra aanwijzing op je scherm',
-        fullDesc: 'Geeft tijdens de vraag direct een geheime extra tip op jouw telefoon om je op weg te helpen.'
+        shortDesc: 'Toont een extra aanwijzing op je telefoon.',
+        fullDesc: 'Activeer deze kaart tijdens een vraag om een extra tip exclusief op jouw eigen scherm te lezen.'
       },
       {
-        id: 'shield',
-        name: 'Sneeuwschild',
-        icon: '🛡️',
-        cost: 2,
+        id: 'extratime',
+        name: 'Kerstbonus +2',
+        icon: '🎁',
+        cost: 3,
         kind: 'buff',
         targetRequired: false,
-        shortDesc: 'Blokkeert aanvallen van anderen',
-        fullDesc: 'Beschermt jou automatisch tegen één power-down (zoals Bevries, Spiegelbeeld, Puntendief of Kameel-strik).'
-      },
-      {
-        id: 'freeze',
-        name: 'Bevries 5s',
-        icon: '❄️',
-        cost: 3,
-        kind: 'nerf',
-        targetRequired: true,
-        shortDesc: 'Tegenspeler mist 5 seconden',
-        fullDesc: 'Bevriest de telefoon van één gekozen tegenspeler aan het begin van de volgende vraag gedurende 5 seconden.'
+        shortDesc: '+2 bonuspunten als je de vraag goed hebt.',
+        fullDesc: 'Levert bovenop je normale score +2 extra kerstpunten op zodra jouw antwoord goed wordt gerekend.'
       },
       {
         id: 'mirror',
         name: 'Spiegelbeeld',
         icon: '🪞',
-        cost: 3,
-        kind: 'nerf',
-        targetRequired: true,
-        shortDesc: 'Scherm van tegenspeler in spiegelbeeld',
-        fullDesc: 'Draait het scherm van een gekozen tegenspeler tijdens de volgende vraag volledig in spiegelbeeld!'
-      },
-      {
-        id: 'steal',
-        name: 'Puntendief',
-        icon: '🦝',
         cost: 4,
         kind: 'nerf',
         targetRequired: true,
-        shortDesc: 'Steelt 2 punten van koploper',
-        fullDesc: 'Pakt direct 2 punten af van een gekozen tegenspeler en zet ze op jouw eigen kamelen-totaal (tenzij die een Sneeuwschild heeft).'
+        shortDesc: 'Zet het scherm van een tegenspeler in spiegelbeeld.',
+        fullDesc: 'De gekozen tegenspeler ziet de volgende vraag op zijn of haar telefoon volledig in spiegelbeeld!'
       },
       {
-        id: 'timebomb',
-        name: 'Tijdbom',
-        icon: '⏳',
-        cost: 3,
+        id: 'steal',
+        name: 'Kerststeel',
+        icon: '🦝',
+        cost: 5,
         kind: 'nerf',
         targetRequired: true,
-        shortDesc: 'Tegenspeler heeft 8s minder tijd',
-        fullDesc: 'Verkort de bedenktijd van een gekozen tegenspeler op de volgende vraag met 8 seconden.'
+        shortDesc: 'Steelt direct 2 punten van een tegenspeler.',
+        fullDesc: 'Snoept direct 2 punten af van de gekozen tegenspeler en telt ze bij jouw eigen score op (tenzij die een Sneeuwschild heeft).'
       },
       {
-        id: 'snare',
+        id: 'freeze',
+        name: 'Sneeuwstorm',
+        icon: '❄️',
+        cost: 4,
+        kind: 'nerf',
+        targetRequired: true,
+        shortDesc: 'Halveert de punten van een tegenspeler deze ronde.',
+        fullDesc: 'De gekozen tegenspeler verdient bij de volgende vraag maar de helft van de punten.'
+      },
+      {
+        id: 'camel_trip',
         name: 'Kameel-strik',
         icon: '🐪',
-        cost: 3,
+        cost: 4,
         kind: 'nerf',
         targetRequired: true,
-        shortDesc: 'Zet kameel 2 stappen terug',
-        fullDesc: 'Trekt de kameel van een gekozen tegenspeler direct 2 punten achteruit op de renbaan.'
+        shortDesc: 'Zet de kameel van een tegenspeler 2 stappen terug.',
+        fullDesc: 'Trekt direct 2 punten af van de gekozen tegenspeler op het Kamelenrace-bord.'
       }
     ];
 
     const categoryFacts = {
-      'Murdoku': 'Logisch deduceren! Elk persoon staat in een eigen rij en een eigen kolom. Wie alleen met het slachtoffer in dezelfde kamer staat, is de moordenaar.',
-      '24-Game': 'Gebruik alle 4 getallen van de kaart elk één keer met +, −, × en ÷ om precies 24 te maken!',
-      'Raad de Stad': 'Bekijk de kaart en aanwijzingen goed en raad om welke wereldstad het gaat.',
-      'Film & Series': 'Van bioscoopknallers en series van nu tot Film by the Sea in Vlissingen — voor elke generatie herkenbaar!',
-      'Muziek & Filmmuziek': 'Van tijdloze Top 2000-klassiekers tot meezingers uit de jaren 00 en iconische soundtracks.',
-      'Lingo': 'Raad het Nederlandse 5-letterwoord binnen 6 beurten. Groen = juiste plek, geel = in het woord.',
-      'Kerst & Winter': 'Gezellige tradities, winterweetjes en kerstklassiekers voor aan de kersttafel.',
-      'Actualiteiten & Sport 2026': 'Het opvallendste nieuws, sportmomenten en een snufje game-actualiteit uit 2026.',
-      'Chronologie': 'Zet de gebeurtenissen of uitgaven in de juiste volgorde van oudst (boven) naar nieuwst (onder).',
-      'Wat weet jij...': 'Noem zoveel mogelijk juiste antwoorden binnen de tijd — elk goed trefwoord levert punten op!',
-      'Puzzel & Verbanden': 'Vind de verborgen rode draad tussen de woorden op het rooster.'
+      'Murdoku': 'Logisch deduceren! Iedere persoon staat op zijn eigen unieke rij én kolom. Zodra je iemand plaatst, vallen de hele rij en kolom direct af.',
+      '24-Game': 'Gebruik alle vier de getallen precies één keer met +, −, × of ÷ om op exact 24 uit te komen.',
+      'Raad de Stad': 'Bekijk de kaart en de 3 aanwijzingen op het scherm — herken jij welke stad hier ligt?',
+      'Lingo': 'Groen = juiste plek, Geel = goede letter op een andere plek. Je krijgt alvast één bonusletter cadeau!',
+      'Muziek & Filmmuziek': 'Van kerstklassiekers en Top 2000-krakers voor de zestigers tot meezingers en soundtracks voor dertigers en veertigers.',
+      'Film & Series': 'Hedendaagse bioscoopfilms, bekroonde series en een vleugje Film by the Sea in Vlissingen.',
+      'Wat weet jij...': 'Noem zoveel mogelijk goede antwoorden binnen de tijd — elk herkend antwoord levert punten op!',
+      'Open Deur': 'Welke vier begrippen of namen horen bij dit onderwerp? Denk als het grote publiek!',
+      'Puzzel': 'Zoek de verborgen verbanden tussen de 12 begrippen op het scherm (4 groepjes van 3).',
+      'Kerst & Winter': 'Feestelijke tradities, winterse weetjes en kerstgeschiedenis.',
+      'Actualiteiten & Games': 'Het opvallendste nieuws en game-weetjes van het afgelopen jaar.'
     };
 
     const EMBEDDED_QUESTIONS = /*__EMBEDDED_QUESTIONS_START__*/[
       // =====================================================================
-      // CATEGORIE 1: MURDOKU (JOUW EIGEN ZAKEN)
+      // CATEGORIE 1: MURDOKU (4 ZAKEN)
       // =====================================================================
       {
-        id: 'murdoku_1',
+        id: 'murdoku_24h',
         category: 'Murdoku',
         type: 'murdoku',
         time: 120,
-        prompt: 'Murdoku #1 — 24-uurs levering (6×6): Wie was alleen met slachtoffer Viraj en is dus de moordenaar?',
-        options: ['Alexander', 'Bella', 'Carol', 'Dalia', 'Evangeline'],
-        correctIndex: 2,
-        explanation: 'Carol stond als enige op een tapijt in de Keuken (3,5) en was daar alleen met slachtoffer Viraj (4,6).',
-        hint: 'Kijk eerst naar Dalia (Slaapkamer) en Carol (enige persoon op een tapijt).',
+        prompt: 'Murdoku — 24-uurs levering (6×6): Wie was alleen met Viraj in dezelfde kamer?',
+        options: ['Carol', 'Alexander', 'Bella', 'Dalia', 'Evangeline'],
+        correctIndex: 0,
+        explanation: 'Carol was de enige op een tapijt (rij 3, kolom 5 in de Keuken) en was daar alleen met slachtoffer Viraj (rij 4, kolom 6).',
         murdokuData: {
           title: '24-uurs levering (6×6)',
           gridSize: 6,
-          victimCode: 'V',
           killerCode: 'C',
+          victimCode: 'V',
           solvedRoom: 'Keuken',
-          suspects: [
-            { code: 'A', name: 'Alexander', color: '#a86454', clue: 'Hij stond **naast** de **doos**.' },
-            { code: 'B', name: 'Bella', color: '#4d7c55', clue: 'Zij zat op **een stoel**.' },
-            { code: 'C', name: 'Carol', color: '#5f9ea0', clue: 'Zij was de **enige persoon** op **een tapijt**.' },
-            { code: 'D', name: 'Dalia', color: '#6b7db3', clue: 'Zij was in de **slaapkamer**.' },
-            { code: 'E', name: 'Evangeline', color: '#7a5c8a', clue: 'Zij stond **naast een struik** of **een plant**.' },
-            { code: 'V', name: 'Viraj', color: '#c49a9a', clue: '**Het Slachtoffer.** Hij was **alleen met** de moordenaar.' }
-          ],
           rooms: [
             ['Eetkamer', 'Eetkamer', 'Eetkamer', 'Slaapkamer', 'Slaapkamer', 'Slaapkamer'],
             ['Eetkamer', 'Eetkamer', 'Eetkamer', 'Slaapkamer', 'Slaapkamer', 'Slaapkamer'],
@@ -345,59 +336,58 @@
           ],
           items: {
             '1,2': { icon: '🪑', label: 'Stoel' },
+            '2,1': { icon: '🪑', label: 'Stoel' },
+            '3,1': { icon: '🪑', label: 'Stoel' },
+            '2,2': { icon: '🍽️', label: 'Eettafel' },
+            '3,2': { icon: '🍽️', label: 'Eettafel' },
+            '4,1': { icon: '🪴', label: 'Plant' },
             '1,4': { icon: '🛏️', label: 'Bed' },
             '1,6': { icon: '🟨', label: 'Tapijt' },
-            '2,1': { icon: '🪑', label: 'Stoel' },
-            '2,2': { icon: '🍽️', label: 'Tafel' },
-            '2,5': { icon: '🪴', label: 'Plant' },
             '2,6': { icon: '🟨', label: 'Tapijt' },
-            '3,1': { icon: '🪑', label: 'Stoel' },
-            '3,2': { icon: '🍽️', label: 'Tafel' },
+            '2,5': { icon: '🪴', label: 'Plant' },
             '3,4': { icon: '🟨', label: 'Tapijt' },
             '3,5': { icon: '🟨', label: 'Tapijt' },
-            '4,1': { icon: '🪴', label: 'Plant' },
             '4,4': { icon: '🍳', label: 'Aanrecht' },
             '4,5': { icon: '🍳', label: 'Aanrecht' },
             '5,1': { icon: '🟨', label: 'Tapijt' },
             '5,2': { icon: '🟨', label: 'Tapijt' },
-            '5,4': { icon: '🌿', label: 'Struik' },
             '6,2': { icon: '📦', label: 'Doos' },
+            '5,4': { icon: '🌿', label: 'Struik' },
             '6,5': { icon: '🌿', label: 'Struik' }
           },
+          suspects: [
+            { code: 'A', name: 'Alexander', color: '#f87171', clue: 'Hij stond **naast** de **doos**.' },
+            { code: 'B', name: 'Bella', color: '#34d399', clue: 'Zij zat op **een stoel**.' },
+            { code: 'C', name: 'Carol', color: '#38bdf8', clue: 'Zij was de **enige persoon** op **een tapijt**.' },
+            { code: 'D', name: 'Dalia', color: '#a78bfa', clue: 'Zij was in de **slaapkamer**.' },
+            { code: 'E', name: 'Evangeline', color: '#f472b6', clue: 'Zij stond **naast een struik** of **een plant**.' },
+            { code: 'V', name: 'Viraj', color: '#fbbf24', clue: '**Het Slachtoffer.** Hij was **alleen met** de moordenaar.' }
+          ],
           solution: {
-            '1,4': 'D',
-            '2,1': 'B',
+            '6,1': 'A',
+            '1,2': 'B',
             '3,5': 'C',
-            '4,6': 'V',
+            '2,4': 'D',
             '5,3': 'E',
-            '6,2': 'A'
+            '4,6': 'V'
           }
         }
       },
       {
-        id: 'murdoku_2',
+        id: 'murdoku_netflix',
         category: 'Murdoku',
         type: 'murdoku',
         time: 120,
-        prompt: 'Murdoku #2 — Netflix and Kill (6×6): Wie was alleen met slachtoffer Victor in een kamer en is de moordenaar?',
-        options: ['Alexander', 'Brigitte', 'Camille', 'David', 'Elodie'],
-        correctIndex: 1,
-        explanation: 'Brigitte lag op het bed in de Slaapkamer (1,1) en was daar alleen met slachtoffer Victor (2,3).',
-        hint: 'Brigitte ligt op het bed en Elodie staat naast de TV.',
+        prompt: 'Murdoku — Netflix and Kill (6×6): Wie is de moordenaar van Victor?',
+        options: ['Brigitte', 'Alexander', 'Camille', 'David', 'Elodie'],
+        correctIndex: 0,
+        explanation: 'Brigitte lag op het bed (rij 1, kolom 1 in de Slaapkamer) en was daar alleen met slachtoffer Victor (rij 2, kolom 3).',
         murdokuData: {
           title: 'Netflix and Kill (6×6)',
           gridSize: 6,
-          victimCode: 'V',
           killerCode: 'B',
+          victimCode: 'V',
           solvedRoom: 'Slaapkamer',
-          suspects: [
-            { code: 'A', name: 'Alexander', color: '#a86454', clue: 'Hij was **naast een kast**.' },
-            { code: 'B', name: 'Brigitte', color: '#4d7c55', clue: 'Zij lag op het **bed**.' },
-            { code: 'C', name: 'Camille', color: '#d4b44a', clue: 'Zij was de **enige persoon** die op **een stoel** zat.' },
-            { code: 'D', name: 'David', color: '#5f7ea8', clue: 'Hij was in de **Keuken**.' },
-            { code: 'E', name: 'Elodie', color: '#9b6ba8', clue: 'Zij was **naast** de **TV**.' },
-            { code: 'V', name: 'Victor', color: '#a89999', clue: '**Het Slachtoffer.** Hij was **alleen met** de moordenaar.' }
-          ],
           rooms: [
             ['Slaapkamer', 'Slaapkamer', 'Slaapkamer', 'Slaapkamer', 'Badkamer', 'Badkamer'],
             ['Slaapkamer', 'Slaapkamer', 'Slaapkamer', 'Slaapkamer', 'Badkamer', 'Badkamer'],
@@ -408,108 +398,108 @@
           ],
           items: {
             '1,1': { icon: '🛏️', label: 'Bed' },
+            '1,2': { icon: '🛏️', label: 'Bed' },
             '1,5': { icon: '🪴', label: 'Plant' },
             '1,6': { icon: '🪑', label: 'Stoel' },
             '2,4': { icon: '🪑', label: 'Stoel' },
-            '3,1': { icon: '🗄️', label: 'Kast' },
+            '3,1': { icon: '📚', label: 'Boekenkast' },
             '3,2': { icon: '🪴', label: 'Plant' },
             '3,4': { icon: '🪑', label: 'Stoel' },
             '3,5': { icon: '🪑', label: 'Stoel' },
-            '5,1': { icon: '🗄️', label: 'Kast' },
+            '5,1': { icon: '📚', label: 'Boekenkast' },
             '5,3': { icon: '🪑', label: 'Stoel' },
             '5,5': { icon: '🪑', label: 'Stoel' },
             '5,6': { icon: '📺', label: 'TV' },
             '6,1': { icon: '🍳', label: 'Aanrecht' },
             '6,2': { icon: '🍳', label: 'Aanrecht' },
-            '6,3': { icon: '🗄️', label: 'Kast' },
+            '6,3': { icon: '📚', label: 'Boekenkast' },
             '6,6': { icon: '🪴', label: 'Plant' }
           },
+          suspects: [
+            { code: 'A', name: 'Alexander', color: '#f87171', clue: 'Hij was **naast een kast**.' },
+            { code: 'B', name: 'Brigitte', color: '#34d399', clue: 'Zij lag op het **bed**.' },
+            { code: 'C', name: 'Camille', color: '#38bdf8', clue: 'Zij was de **enige persoon** die op **een stoel** zat.' },
+            { code: 'D', name: 'David', color: '#a78bfa', clue: 'Hij was in de **Keuken**.' },
+            { code: 'E', name: 'Elodie', color: '#f472b6', clue: 'Zij was **naast** de **TV**.' },
+            { code: 'V', name: 'Victor', color: '#fbbf24', clue: '**Het Slachtoffer.** Hij was **alleen met** de moordenaar.' }
+          ],
           solution: {
+            '6,4': 'A',
             '1,1': 'B',
-            '2,3': 'V',
             '3,5': 'C',
-            '4,6': 'E',
             '5,2': 'D',
-            '6,4': 'A'
+            '4,6': 'E',
+            '2,3': 'V'
           }
         }
       },
       {
-        id: 'murdoku_3',
+        id: 'murdoku_vijver',
         category: 'Murdoku',
         type: 'murdoku',
         time: 120,
-        prompt: 'Murdoku #3 — Vijver, Bos & Stoep (6×6): Wie was alleen met slachtoffer Vincenza en is de moordenaar?',
-        options: ['Allison', 'Brandon', 'Clark', 'Donovan', 'Ellie'],
-        correctIndex: 3,
-        explanation: 'Donovan stond naast de ezel in het Bos (4,5) en was daar alleen met slachtoffer Vincenza (3,3).',
-        hint: 'Clark staat naast de kei in de Vijver, en Ellie zit op een stoel.',
+        prompt: 'Murdoku — Vijver, Bos & Stoep (6×6): Wie is de moordenaar van Vincenza?',
+        options: ['Donovan', 'Allison', 'Brandon', 'Clark', 'Ellie'],
+        correctIndex: 0,
+        explanation: 'Donovan stond naast de ezel (rij 4, kolom 5 in het Bos) en was daar alleen met slachtoffer Vincenza (rij 3, kolom 3).',
         murdokuData: {
           title: 'Vijver, Bos & Stoep (6×6)',
           gridSize: 6,
-          victimCode: 'V',
           killerCode: 'D',
+          victimCode: 'V',
           solvedRoom: 'Bos',
-          suspects: [
-            { code: 'A', name: 'Allison', color: '#a86454', clue: 'Ze was in de **eerste kolom**.' },
-            { code: 'B', name: 'Brandon', color: '#5f9ea0', clue: 'Hij was **één rij** ten zuiden van **Donovan**, in **een ander gebied**.' },
-            { code: 'C', name: 'Clark', color: '#4d7c55', clue: 'Hij was **naast** de kei.' },
-            { code: 'D', name: 'Donovan', color: '#6b7db3', clue: 'Hij was **naast** de **ezel**.' },
-            { code: 'E', name: 'Ellie', color: '#9b6ba8', clue: 'Ze zat op **een stoel**.' },
-            { code: 'V', name: 'Vincenza', color: '#66c2a5', clue: '**Het slachtoffer.** Ze was **alleen met** de moordenaar.' }
-          ],
           rooms: [
             ['Vijver', 'Vijver', 'Vijver', 'Vijver', 'Bos', 'Bos'],
             ['Vijver', 'Vijver', 'Bos', 'Bos', 'Bos', 'Bos'],
             ['Bos', 'Bos', 'Bos', 'Bos', 'Bos', 'Bos'],
             ['Bos', 'Bos', 'Bos', 'Bos', 'Bos', 'Bos'],
-            ['Stoep', 'Bos', 'Bos', 'Bos', 'Bos', 'Stoep'],
+            ['Stoep', 'Bos', 'Bos', 'Bos', 'Bos', 'Bos'],
             ['Stoep', 'Stoep', 'Stoep', 'Stoep', 'Stoep', 'Stoep']
           ],
           items: {
             '1,3': { icon: '🪨', label: 'Kei' },
             '1,5': { icon: '🪑', label: 'Stoel' },
             '2,4': { icon: '🗿', label: 'Standbeeld' },
-            '2,5': { icon: '🌸', label: 'Struik' },
-            '3,1': { icon: '🌸', label: 'Struik' },
+            '2,5': { icon: '🌺', label: 'Struik' },
+            '3,1': { icon: '🌺', label: 'Struik' },
             '3,5': { icon: '🎨', label: 'Ezel' },
             '3,6': { icon: '🪑', label: 'Stoel' },
-            '5,4': { icon: '🌸', label: 'Struik' },
+            '5,4': { icon: '🌺', label: 'Struik' },
             '6,4': { icon: '🪑', label: 'Stoel' }
           },
+          suspects: [
+            { code: 'A', name: 'Allison', color: '#f87171', clue: 'Ze was in de **eerste kolom**.' },
+            { code: 'B', name: 'Brandon', color: '#34d399', clue: 'Hij was **één rij ten zuiden** van **Donovan**, in **een ander gebied**.' },
+            { code: 'C', name: 'Clark', color: '#38bdf8', clue: 'Hij was **naast** de **kei**.' },
+            { code: 'D', name: 'Donovan', color: '#a78bfa', clue: 'Hij was **naast** de **ezel**.' },
+            { code: 'E', name: 'Ellie', color: '#f472b6', clue: 'Ze zat op **een stoel**.' },
+            { code: 'V', name: 'Vincenza', color: '#fbbf24', clue: '**Het Slachtoffer.** Ze was **alleen met** de moordenaar.' }
+          ],
           solution: {
-            '1,2': 'C',
             '2,1': 'A',
-            '3,3': 'V',
-            '4,5': 'D',
             '5,6': 'B',
-            '6,4': 'E'
+            '1,2': 'C',
+            '4,5': 'D',
+            '6,4': 'E',
+            '3,3': 'V'
           }
         }
       },
       {
-        id: 'murdoku_4',
+        id: 'murdoku_boerderij',
         category: 'Murdoku',
         type: 'murdoku',
         time: 100,
-        prompt: 'Murdoku #4 — Modderig Erf, Weiland & Varkensstal (5×5): Wie was alleen met slachtoffer Valerio en is de moordenaar?',
-        options: ['Andy', 'Brent', 'Carissa', 'Dolores'],
-        correctIndex: 1,
-        explanation: 'Brent stond op het Modderig Erf (1,1, niet op een modderpoel) en was daar alleen met slachtoffer Valerio (2,3).',
-        hint: 'Andy was in de Varkensstal en Carissa naast de tafel.',
+        prompt: 'Murdoku — Modderig Erf & Varkensstal (5×5): Wie is de moordenaar van Valerio?',
+        options: ['Brent', 'Andy', 'Carissa', 'Dolores'],
+        correctIndex: 0,
+        explanation: 'Brent stond niet op een modderpoel (rij 1, kolom 1 op het Modderig Erf) en was daar alleen met Valerio (rij 2, kolom 3).',
         murdokuData: {
           title: 'Modderig Erf, Weiland & Varkensstal (5×5)',
           gridSize: 5,
-          victimCode: 'V',
           killerCode: 'B',
+          victimCode: 'V',
           solvedRoom: 'Modderig Erf',
-          suspects: [
-            { code: 'A', name: 'Andy', color: '#a86454', clue: 'Hij was in de **Varkensstal**.' },
-            { code: 'B', name: 'Brent', color: '#4d7c55', clue: 'Hij was **niet** op **een modderpoel**.' },
-            { code: 'C', name: 'Carissa', color: '#5f9ea0', clue: 'Ze was **naast** de **tafel**.' },
-            { code: 'D', name: 'Dolores', color: '#6b7db3', clue: 'Ze was in het **Weiland**.' },
-            { code: 'V', name: 'Valerio', color: '#9b6ba8', clue: '**Het Slachtoffer.** Hij was **alleen met** de moordenaar.' }
-          ],
           rooms: [
             ['Modderig Erf', 'Modderig Erf', 'Modderig Erf', 'Modderig Erf', 'Modderig Erf'],
             ['Modderig Erf', 'Modderig Erf', 'Modderig Erf', 'Modderig Erf', 'Modderig Erf'],
@@ -518,27 +508,34 @@
             ['Weiland', 'Weiland', 'Weiland', 'Varkensstal', 'Varkensstal']
           ],
           items: {
-            '1,3': { icon: '🟤', label: 'Modderpoel' },
+            '1,3': { icon: '💩', label: 'Modderpoel' },
             '2,1': { icon: '🐖', label: 'Varken' },
-            '2,2': { icon: '🟤', label: 'Modderpoel' },
-            '2,5': { icon: '🟤', label: 'Modderpoel' },
+            '2,2': { icon: '💩', label: 'Modderpoel' },
+            '2,5': { icon: '💩', label: 'Modderpoel' },
             '4,1': { icon: '🐖', label: 'Varken' },
             '4,3': { icon: '🐖', label: 'Varken' },
             '4,5': { icon: '🐖', label: 'Varken' },
-            '5,5': { icon: '🟫', label: 'Tafel' }
+            '5,5': { icon: '🪵', label: 'Tafel' }
           },
+          suspects: [
+            { code: 'A', name: 'Andy', color: '#f87171', clue: 'Hij was in de **Varkensstal**.' },
+            { code: 'B', name: 'Brent', color: '#34d399', clue: 'Hij was **niet** op **een modderpoel**.' },
+            { code: 'C', name: 'Carissa', color: '#38bdf8', clue: 'Ze was **naast** de **tafel**.' },
+            { code: 'D', name: 'Dolores', color: '#a78bfa', clue: 'Ze was in het **Weiland**.' },
+            { code: 'V', name: 'Valerio', color: '#fbbf24', clue: '**Het Slachtoffer.** Hij was **alleen met** de moordenaar.' }
+          ],
           solution: {
-            '1,1': 'B',
-            '2,3': 'V',
             '3,5': 'A',
+            '1,1': 'B',
+            '5,4': 'C',
             '4,2': 'D',
-            '5,4': 'C'
+            '2,3': 'V'
           }
         }
       },
 
       // =====================================================================
-      // CATEGORIE 2: 24-GAME (KAART 1 T/M 8)
+      // CATEGORIE 2: 24-GAME (8 KAARTEN: kaarten/kaart-1.png t/m kaart-8.png)
       // =====================================================================
       {
         id: '24_1',
@@ -548,8 +545,8 @@
         prompt: 'Maak precies 24 met de 4 getallen van Kaart 1 (+, −, ×, ÷):',
         imageUrl: 'kaarten/kaart-1.png',
         numbers: [2, 4, 8, 8],
-        sampleSolution: '8 × (4 − 2) + 8 = 24  (of: (8 − 2) × (8 − 4) = 24)',
-        explanation: 'Met 2, 4, 8 en 8 maak je bijvoorbeeld 8 × (4 − 2) + 8 = 24 of (8 − 2) × (8 − 4) = 24.'
+        sampleSolution: '8 × (4 - 2) + 8 = 24',
+        explanation: 'Met 2, 4, 8 en 8: 8 × (4 − 2) + 8 = 24 (of (8 − 2) × (8 − 4) = 24).'
       },
       {
         id: '24_2',
@@ -560,7 +557,7 @@
         imageUrl: 'kaarten/kaart-2.png',
         numbers: [],
         sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 2 = 24',
-        explanation: 'Elke geldige som met de vier getallen van Kaart 2 die op 24 uitkomt telt mee!'
+        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 2 precies één keer zijn gebruikt.'
       },
       {
         id: '24_3',
@@ -571,7 +568,7 @@
         imageUrl: 'kaarten/kaart-3.png',
         numbers: [],
         sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 3 = 24',
-        explanation: 'Elke geldige som met de vier getallen van Kaart 3 die op 24 uitkomt telt mee!'
+        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 3 precies één keer zijn gebruikt.'
       },
       {
         id: '24_4',
@@ -582,7 +579,7 @@
         imageUrl: 'kaarten/kaart-4.png',
         numbers: [],
         sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 4 = 24',
-        explanation: 'Elke geldige som met de vier getallen van Kaart 4 die op 24 uitkomt telt mee!'
+        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 4 precies één keer zijn gebruikt.'
       },
       {
         id: '24_5',
@@ -593,7 +590,7 @@
         imageUrl: 'kaarten/kaart-5.png',
         numbers: [],
         sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 5 = 24',
-        explanation: 'Elke geldige som met de vier getallen van Kaart 5 die op 24 uitkomt telt mee!'
+        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 5 precies één keer zijn gebruikt.'
       },
       {
         id: '24_6',
@@ -604,7 +601,7 @@
         imageUrl: 'kaarten/kaart-6.png',
         numbers: [],
         sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 6 = 24',
-        explanation: 'Elke geldige som met de vier getallen van Kaart 6 die op 24 uitkomt telt mee!'
+        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 6 precies één keer zijn gebruikt.'
       },
       {
         id: '24_7',
@@ -615,7 +612,7 @@
         imageUrl: 'kaarten/kaart-7.png',
         numbers: [],
         sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 7 = 24',
-        explanation: 'Elke geldige som met de vier getallen van Kaart 7 die op 24 uitkomt telt mee!'
+        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 7 precies één keer zijn gebruikt.'
       },
       {
         id: '24_8',
@@ -626,178 +623,108 @@
         imageUrl: 'kaarten/kaart-8.png',
         numbers: [],
         sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 8 = 24',
-        explanation: 'Elke geldige som met de vier getallen van Kaart 8 die op 24 uitkomt telt mee!'
+        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 8 precies één keer zijn gebruikt.'
       },
 
       // =====================================================================
-      // CATEGORIE 3: RAAD DE STAD (MAPS/MAPS-1..5.PNG)
+      // CATEGORIE 3: RAAD DE STAD (maps/maps-1.png t/m maps-5.png)
       // =====================================================================
       {
         id: 'city_1',
         category: 'Raad de Stad',
         type: 'city',
         time: 40,
-        prompt: 'Raad de Stad #1: Welke Europese hoofdstad zie je hier op de kaart?',
+        prompt: 'Raad de Stad #1: Welke Europese hoofdstad zie je op deze kaart?',
         imageUrl: 'maps/maps-1.png',
         answer: 'Parijs',
         acceptedAnswers: ['parijs', 'paris'],
-        clues: [
-          'De rivier de Seine slingert dwars door het centrum.',
-          'Verdeel in 20 arrondissementen rondom het Île de la Cité.',
-          'Bekend van Montmartre, het Louvre en de Eiffeltoren.'
-        ],
-        explanation: 'Dit is Parijs, met de Seine en haar beroemde boulevards.'
+        clues: ['Doorsneden door de rivier de Seine', '20 arrondissementen rondom het Île de la Cité', 'Stad van de Eiffeltoren en het Louvre'],
+        explanation: 'Parijs — herkenbaar aan de bocht in de Seine en de stervormige boulevards.'
       },
       {
         id: 'city_2',
         category: 'Raad de Stad',
         type: 'city',
         time: 40,
-        prompt: 'Raad de Stad #2: Welke muzikale hoofdstad ligt aan deze rivier?',
+        prompt: 'Raad de Stad #2: Welke muzikale hoofdstad zie je hier?',
         imageUrl: 'maps/maps-2.png',
         answer: 'Wenen',
         acceptedAnswers: ['wenen', 'wien', 'vienna'],
-        clues: [
-          'De binnenstad wordt omsloten door de beroemde Ringstraße.',
-          'Ligt aan de Donau en het Donaukanaal.',
-          'Thuisbasis van het Nieuwjaarsconcert, Sachertorte en paleis Schönbrunn.'
-        ],
-        explanation: 'Dit is Wenen (Wien), de Oostenrijkse hoofdstad aan de Donau.'
+        clues: ['Ligt aan de Donau en het Donaukanaal', 'Beroemd om de Ringstraße en slot Schönbrunn', 'Hoofdstad van Oostenrijk'],
+        explanation: 'Wenen — de historische binnenstad binnen de Ringstraße en het Donaukanaal.'
       },
       {
         id: 'city_3',
         category: 'Raad de Stad',
         type: 'city',
         time: 40,
-        prompt: 'Raad de Stad #3: Welke metropool zie je op deze kaart?',
+        prompt: 'Raad de Stad #3: Welke wereldstad zie je op deze kaart?',
         imageUrl: 'maps/maps-3.png',
-        answer: 'Tokio',
-        acceptedAnswers: ['tokio', 'tokyo'],
-        clues: [
-          'Ligt aan een grote baai aan de Stille Oceaan.',
-          'Rondom het keizerlijk paleis lopen ringwegen als een spinnenweb.',
-          'Wijken als Shibuya, Shinjuku en Ginza zijn wereldberoemd.'
-        ],
-        explanation: 'Dit is Tokio, de grootste metropool van Japan.'
+        answer: 'Praag',
+        acceptedAnswers: ['praag', 'praha', 'prague'],
+        clues: ['Doorsneden door de rivier de Moldau (Vltava)', 'Verbonden door de eeuwenoude Karelsbrug', 'Hoofdstad van Tsjechië'],
+        explanation: 'Praag — met de Oude Stad aan de ene oever en de Praagse Burcht aan de andere.'
       },
       {
         id: 'city_4',
         category: 'Raad de Stad',
         type: 'city',
         time: 40,
-        prompt: 'Raad de Stad #4: Welke stad herken je aan dit stratenpatroon?',
+        prompt: 'Raad de Stad #4: Welke metropool zie je op deze kaart?',
         imageUrl: 'maps/maps-4.png',
         answer: 'New York',
         acceptedAnswers: ['new york', 'new york city', 'nyc', 'manhattan'],
-        clues: [
-          'Een langgerekt eiland tussen de Hudson en de East River.',
-          'Kaarsrechte avenues en genummerde streets met een groot rechthoekig park in het midden.',
-          'Bekend van Broadway, Wall Street en Central Park.'
-        ],
-        explanation: 'Dit is New York City (Manhattan).'
+        clues: ['Bestaat uit vijf boroughs rond de Hudson', 'Langgerekt eiland met een rechthoekig stratenplan', 'Central Park vormt een groene rechthoek in het midden'],
+        explanation: 'New York — het kenmerkende stratenraster van Manhattan met Central Park.'
       },
       {
         id: 'city_5',
         category: 'Raad de Stad',
         type: 'city',
         time: 40,
-        prompt: 'Raad de Stad #5: Welke kuststad zie je hier op de kaart?',
+        prompt: 'Raad de Stad #5: Welke Nederlandse stad zie je hier?',
         imageUrl: 'maps/maps-5.png',
-        answer: 'Rio de Janeiro',
-        acceptedAnswers: ['rio de janeiro', 'rio'],
-        clues: [
-          'Granieten bergtoppen rijzen direct op tussen de stranden en lagunes.',
-          'Bekend om Copacabana, Ipanema en het Suikerbrood.',
-          'Boven op de berg Corcovado staat Christus de Verlosser.'
-        ],
-        explanation: 'Dit is Rio de Janeiro in Brazilië.'
+        answer: 'Utrecht',
+        acceptedAnswers: ['utrecht'],
+        clues: ['Bekend om de Oudegracht met werfkelders', 'Omringd door de singel en spoorlijnen rond Hoog Catharijne', 'De Domtoren staat midden in het centrum'],
+        explanation: 'Utrecht — de historische singel en de Oudegracht dwars door de binnenstad.'
       },
 
       // =====================================================================
-      // CATEGORIE 4: FILM & SERIES (HEDENDAAGS + FILM BY THE SEA 2026)
+      // CATEGORIE 4: LINGO (5 LETTERS + WILLEKEURIGE STARTLETTER)
       // =====================================================================
       {
-        id: 'film_1',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke film van Paul Thomas Anderson (met Leonardo DiCaprio) won in 2026 zowel de Oscars voor Beste Film als de MovieMeter Award?',
-        options: ['One Battle After Another', 'Sinners', 'Marty Supreme', 'Hamnet'],
-        correctIndex: 0,
-        explanation: 'One Battle After Another van Paul Thomas Anderson was dé grote winnaar van het filmseizoen 2025/2026.'
+        id: 'lingo_1',
+        category: 'Lingo',
+        type: 'lingo',
+        time: 90,
+        prompt: 'Raad het 5-letterwoord met kerst- of winterthema (1 letter staat al goed!):',
+        word: 'LICHT',
+        lingoBonusPos: 2,
+        lingoBonusChar: 'C',
+        explanation: 'Het gezochte woord was LICHT.'
       },
       {
-        id: 'film_2',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke vierdelige Britse Netflix-serie uit 2025 (gefilmd in één ononderbroken shot per aflevering) gaat over een 13-jarige jongen die wordt verdacht van moord?',
-        options: ['Adolescence', 'Broadchurch', 'Baby Reindeer', 'The Responder'],
-        correctIndex: 0,
-        explanation: 'Adolescence (met Stephen Graham) maakte wereldwijd indruk doordat elke aflevering in één take werd opgenomen.'
+        id: 'lingo_2',
+        category: 'Lingo',
+        type: 'lingo',
+        time: 90,
+        prompt: 'Raad het tweede 5-letterwoord (1 bonusletter cadeau):',
+        word: 'KERST',
+        lingoBonusPos: 3,
+        lingoBonusChar: 'S',
+        explanation: 'Het gezochte woord was KERST.'
       },
       {
-        id: 'film_3',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'In welke Apple TV+-serie laten werknemers van Lumon Industries hun werk- en privéherinneringen chirurgisch van elkaar scheiden?',
-        options: ['Severance', 'Silo', 'Dark Matter', 'Foundation'],
-        correctIndex: 0,
-        explanation: 'In Severance (seizoen 2 verscheen in 2025) weten "innies" en "outies" niets van elkaars leven.'
-      },
-      {
-        id: 'film_4',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welk duo ontving op Film by the Sea 2026 in Vlissingen samen de Grand Acting Award voor hun jarenlange samenwerking (o.a. De Lift, Flodder en Amsterdamned)?',
-        options: ['Dick Maas & Huub Stapel', 'Paul Verhoeven & Rutger Hauer', 'Alex van Warmerdam & Pierre Bokma', 'Martin Koolhoven & Carice van Houten'],
-        correctIndex: 0,
-        explanation: 'Regisseur Dick Maas en acteur Huub Stapel werden tijdens Film by the Sea 2026 in Vlissingen geëerd.'
-      },
-      {
-        id: 'film_5',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 35,
-        prompt: 'Beluister en bekijk dit 20-seconden trailerfragment: welke grote sci-fi sequel van Denis Villeneuve zie je hier?',
-        youtubeId: 'Way9Dexny3w',
-        youtubeStart: 15,
-        youtubeDuration: 20,
-        options: ['Dune: Part Two', 'Blade Runner 2049', 'Arrival', 'Foundation'],
-        correctIndex: 0,
-        explanation: 'Dit is de officiële trailer van Dune: Part Two met Timothée Chalamet en Zendaya.'
-      },
-      {
-        id: 'film_6',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'In welk land speelt het derde seizoen van de HBO-hitserie The White Lotus (2025) zich af?',
-        options: ['Thailand', 'Italië', 'Japan', 'Griekenland'],
-        correctIndex: 0,
-        explanation: 'Na Hawaï (S1) en Sicilië (S2) verhuisde The White Lotus in seizoen 3 naar Thailand.'
-      },
-      {
-        id: 'film_7',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke beroemde Griekse heldenepos verfilmde regisseur Christopher Nolan voor zijn grote bioscoopfilm van 2026 (met Matt Damon en Tom Holland)?',
-        options: ['The Odyssey (De Odyssee)', 'The Iliad (De Ilias)', 'Troy', 'Spartacus'],
-        correctIndex: 0,
-        explanation: 'Christopher Nolan bracht in juli 2026 Homerus’ The Odyssey naar IMAX.'
-      },
-      {
-        id: 'film_8',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'In welke horror-thriller van Ryan Coogler uit 2025 speelt Michael B. Jordan een tweeling in het Mississippi van de jaren 30?',
-        options: ['Sinners', 'Get Out', 'Nosferatu', 'Weapons'],
-        correctIndex: 0,
-        explanation: 'Sinners combineert bluesmuziek en vampiers in het Amerikaanse Zuiden van 1932.'
+        id: 'lingo_3',
+        category: 'Lingo',
+        type: 'lingo',
+        time: 90,
+        prompt: 'Raad het derde 5-letterwoord (1 bonusletter cadeau):',
+        word: 'ENGEL',
+        lingoBonusPos: 1,
+        lingoBonusChar: 'N',
+        explanation: 'Het gezochte woord was ENGEL.'
       },
 
       // =====================================================================
@@ -807,368 +734,319 @@
         id: 'muz_1',
         category: 'Muziek & Filmmuziek',
         type: 'mc',
-        time: 35,
-        prompt: 'Luister 20 seconden naar dit wereldberoemde synth-riffje uit 1984: welke Noorse band scoorde hiermee een megahit?',
-        youtubeId: 'djV11Xbc914',
-        youtubeStart: 12,
-        youtubeDuration: 20,
-        options: ['a-ha (Take On Me)', 'Alphaville (Big in Japan)', 'Tears for Fears (Shout)', 'Duran Duran (The Reflex)'],
+        time: 30,
+        prompt: 'In welk jaar bracht Wham! de kerstklassieker "Last Christmas" oorspronkelijk uit?',
+        options: ['1984', '1981', '1987', '1989'],
         correctIndex: 0,
-        explanation: 'Take On Me van het Noorse trio a-ha (1984/1985) is onmisbaar voor de generatie rond de 60.'
+        explanation: 'George Michael schreef en produceerde "Last Christmas" in 1984.'
       },
       {
         id: 'muz_2',
         category: 'Muziek & Filmmuziek',
         type: 'mc',
-        time: 35,
-        prompt: 'Luister 20 seconden naar dit orgel- en strijkersthema van Hans Zimmer: bij welke Christopher Nolan-film hoort deze muziek?',
-        youtubeId: '2YA0OK7OFkk',
-        youtubeStart: 25,
-        youtubeDuration: 20,
-        options: ['Interstellar', 'Inception', 'Oppenheimer', 'Gladiator'],
+        time: 30,
+        prompt: 'Welke rockhit uit 2003 van The Killers staat al meer dan 400 weken in de Britse hitlijsten?',
+        options: ['Mr. Brightside', 'Somebody Told Me', 'Human', 'When You Were Young'],
         correctIndex: 0,
-        explanation: 'Hans Zimmer componeerde dit beroemde pijporgelthema voor Interstellar (2014).'
+        explanation: '"Mr. Brightside" (2003) is een van de grootste klassiekers voor dertigers en veertigers.'
       },
       {
         id: 'muz_3',
         category: 'Muziek & Filmmuziek',
         type: 'mc',
         time: 35,
-        prompt: 'Welke indie-rockklassieker uit 2003/2004 staat al meer dan 20 jaar vrijwel onafgebroken in de Britse hitlijsten en is hét meezingmoment voor dertigers en veertigers?',
-        youtubeId: 'l7MaKmKJqoc',
-        youtubeStart: 10,
+        prompt: 'Welke componist schreef de beroemde kerkorgel-soundtrack voor de film "Interstellar"?',
+        youtubeId: '2LqzF5WauAw',
+        youtubeStart: 15,
         youtubeDuration: 20,
-        options: ['Mr. Brightside — The Killers', 'Seven Nation Army — The White Stripes', 'Sex on Fire — Kings of Leon', 'Take Me Out — Franz Ferdinand'],
+        options: ['Hans Zimmer', 'John Williams', 'Ludwig Göransson', 'Howard Shore'],
         correctIndex: 0,
-        explanation: 'Mr. Brightside van The Killers (2003) is een van de grootste indie-anthems ooit.'
+        explanation: 'Hans Zimmer nam het pijporgel van de Temple Church in Londen op voor Interstellar.'
       },
       {
         id: 'muz_4',
         category: 'Muziek & Filmmuziek',
         type: 'mc',
         time: 30,
-        prompt: 'Welk nummer van Queen stond in de NPO Radio 2 Top 2000 van december 2026 voor de 23e keer op nummer 1?',
-        options: ['Bohemian Rhapsody', 'Love of My Life', 'Don’t Stop Me Now', 'Somebody to Love'],
+        prompt: 'Welk nummer van Queen stond in december 2026 voor de 23e keer op nummer 1 in de NPO Radio 2 Top 2000?',
+        options: ['Bohemian Rhapsody', 'Love of My Life', 'Don\'t Stop Me Now', 'Somebody to Love'],
         correctIndex: 0,
-        explanation: 'Bohemian Rhapsody (1975) blijft de onbetwiste nummer 1 van de Top 2000.'
+        explanation: 'Queen voerde met "Bohemian Rhapsody" opnieuw de Top 2000 aan (met Dolly Parton nieuw in de top 10!).'
       },
       {
         id: 'muz_5',
         category: 'Muziek & Filmmuziek',
         type: 'mc',
         time: 30,
-        prompt: 'Welke klassieker van Dolly Parton uit 1973 steeg in de Top 2000 van december 2026 door naar de top 10?',
-        options: ['Jolene', '9 to 5', 'I Will Always Love You', 'Islands in the Stream'],
+        prompt: 'Welke Noorse synthpopband scoorde in 1985 een wereldhit met de potloodtekening-videoclip van "Take On Me"?',
+        options: ['a-ha', 'Alphaville', 'Erasure', 'Pet Shop Boys'],
         correctIndex: 0,
-        explanation: 'Jolene (1973) groeide uit tot een top-10-notering in de Top 2000.'
+        explanation: 'Het Noorse trio a-ha brak in 1985 wereldwijd door met "Take On Me".'
       },
       {
         id: 'muz_6',
         category: 'Muziek & Filmmuziek',
         type: 'mc',
         time: 30,
-        prompt: 'Welke hit van Kate Bush uit 1985 keerde voor jongere generaties terug in de hitlijsten dankzij seizoen 4 van Stranger Things?',
+        prompt: 'Welke jaren-80 hit van Kate Bush beleefde dankzij de Netflix-serie "Stranger Things" een enorme comeback?',
         options: ['Running Up That Hill', 'Wuthering Heights', 'Babooshka', 'Cloudbusting'],
         correctIndex: 0,
-        explanation: 'Running Up That Hill (A Deal with God) verbond jaren-80-liefhebbers en Stranger Things-kijkers.'
+        explanation: '"Running Up That Hill (A Deal with God)" uit 1985 werd door Stranger Things een wereldhit voor een nieuwe generatie.'
+      },
+
+      // =====================================================================
+      // CATEGORIE 6: FILM & SERIES (HEDENDAAGS + FILM BY THE SEA)
+      // =====================================================================
+      {
+        id: 'film_1',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 35,
+        prompt: 'Bekijk dit fragment van 20 seconden: welke regisseur maakte het vervolg "Dune: Part Two"?',
+        youtubeId: 'Way9Dexny3w',
+        youtubeStart: 10,
+        youtubeDuration: 20,
+        options: ['Denis Villeneuve', 'Christopher Nolan', 'Ridley Scott', 'Alex Garland'],
+        correctIndex: 0,
+        explanation: 'Denis Villeneuve regisseerde zowel Dune (2021) als Dune: Part Two (2024).'
       },
       {
-        id: 'muz_7',
-        category: 'Muziek & Filmmuziek',
+        id: 'film_2',
+        category: 'Film & Series',
         type: 'mc',
         time: 30,
-        prompt: 'Van welk disco-funknummer van Earth, Wind & Fire (1978) luidt de beroemde openingszin "Do you remember the 21st night of..."?',
-        options: ['September', 'Boogie Wonderland', 'Let’s Groove', 'Fantasy'],
+        prompt: 'Welke film van Paul Thomas Anderson met Leonardo DiCaprio werd op MovieMeter verkozen tot beste film van het jaar?',
+        options: ['One Battle After Another', 'Killers of the Flower Moon', 'The Brutalist', 'Anora'],
         correctIndex: 0,
-        explanation: 'September van Earth, Wind & Fire (1978) brengt zowel zestigers als dertigers meteen de dansvloer op.'
+        explanation: '"One Battle After Another" van Paul Thomas Anderson was de grote publieksfavoriet op MovieMeter.'
       },
       {
-        id: 'muz_8',
-        category: 'Muziek & Filmmuziek',
+        id: 'film_3',
+        category: 'Film & Series',
         type: 'mc',
         time: 30,
-        prompt: 'Met welk nummer brak Anouk in 1997 internationaal door, en welke Amerikaanse rapper scoorde in 2002 een Oscar-winnende hit met Lose Yourself?',
-        options: ['Nobody’s Wife & Eminem', 'Girl & 50 Cent', 'Michel & Dr. Dre', 'R U Kiddin’ Me & Jay-Z'],
+        prompt: 'In welke Apple TV+ hitserie scheiden medewerkers hun werk- en privéherinneringen via een chip in hun brein?',
+        options: ['Severance', 'Silo', 'Dark Matter', 'Foundation'],
         correctIndex: 0,
-        explanation: 'Anouk brak in 1997 door met Nobody’s Wife; Eminem won in 2003 een Oscar voor Lose Yourself (8 Mile).'
+        explanation: 'In "Severance" (van o.a. Ben Stiller) zijn de "Innie" en "Outie" strikt van elkaar gescheiden.'
+      },
+      {
+        id: 'film_4',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke vierdelige Britse Netflix-miniserie (gefilmd in één ononderbroken shot per aflevering) maakte wereldwijd diepe indruk?',
+        options: ['Adolescence', 'Baby Reindeer', 'The Gentlemen', 'Ripley'],
+        correctIndex: 0,
+        explanation: '"Adolescence" (met Stephen Graham) werd geprezen om het camerawerk in één lange take per aflevering.'
+      },
+      {
+        id: 'film_5',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welk Nederlands regie- en acteursduo werd op Film by the Sea in Vlissingen geëerd voor o.a. De Lift en Amsterdamned?',
+        options: ['Dick Maas & Huub Stapel', 'Paul Verhoeven & Rutger Hauer', 'Martin Koolhoven & Barry Atsma', 'Alex van Warmerdam & Pierre Bokma'],
+        correctIndex: 0,
+        explanation: 'Dick Maas en Huub Stapel vormden een iconisch duo op Film by the Sea in Vlissingen.'
+      },
+      {
+        id: 'film_6',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welk Grieks epos van Homerus verfilmde Christopher Nolan voor de bioscoopzomer van 2026?',
+        options: ['The Odyssey', 'The Iliad', 'Troy', 'Medea'],
+        correctIndex: 0,
+        explanation: 'Christopher Nolan verfilmde "The Odyssey" met o.a. Matt Damon, Tom Holland en Zendaya.'
       },
 
       // =====================================================================
-      // CATEGORIE 6: LINGO (120 SEC + WILLEKEURIGE STARTLETTER)
+      // CATEGORIE 7: WAT WEET JIJ... & OPEN DEUR
       // =====================================================================
       {
-        id: 'lingo_1',
-        category: 'Lingo',
-        type: 'lingo',
-        time: 120,
-        prompt: 'Lingo (5 letters): Raad dit gezellige Nederlandse kerstwoord binnen 6 pogingen!',
-        word: 'LICHT',
-        lingoBonusPos: 0,
-        lingoBonusChar: 'L',
-        explanation: 'Het juiste 5-letterwoord was LICHT!'
+        id: 'wwj_1',
+        category: 'Wat weet jij...',
+        type: 'wat_weet_jij',
+        time: 45,
+        prompt: 'Noem zoveel mogelijk rendieren van de Kerstman (in het Engels of Nederlands):',
+        keywords: ['rudolph', 'dasher', 'dancer', 'prancer', 'vixen', 'comet', 'cupid', 'donner', 'blitzen'],
+        explanation: 'De 9 rendieren: Rudolph, Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner en Blitzen.'
       },
       {
-        id: 'lingo_2',
-        category: 'Lingo',
-        type: 'lingo',
-        time: 120,
-        prompt: 'Lingo (5 letters): Raad dit winterse 5-letterwoord!',
-        word: 'VORST',
-        lingoBonusPos: 2,
-        lingoBonusChar: 'R',
-        explanation: 'Het juiste 5-letterwoord was VORST!'
+        id: 'wwj_2',
+        category: 'Wat weet jij...',
+        type: 'wat_weet_jij',
+        time: 45,
+        prompt: 'Noem zoveel mogelijk landen die grenzen aan Oostenrijk (waar Wenen ligt):',
+        keywords: ['duitsland', 'tsjechie', 'slowakije', 'hongarije', 'slovenie', 'italie', 'zwitserland', 'liechtenstein'],
+        explanation: 'Oostenrijk grenst aan 8 landen: Duitsland, Tsjechië, Slowakije, Hongarije, Slovenië, Italië, Zwitserland en Liechtenstein.'
       },
       {
-        id: 'lingo_3',
-        category: 'Lingo',
-        type: 'lingo',
-        time: 120,
-        prompt: 'Lingo (5 letters): Raad wat er op het kerstdiner op tafel staat!',
-        word: 'FEEST',
-        lingoBonusPos: 4,
-        lingoBonusChar: 'T',
-        explanation: 'Het juiste 5-letterwoord was FEEST!'
+        id: 'od_1',
+        category: 'Open Deur',
+        type: 'open_deur',
+        time: 40,
+        prompt: 'Open Deur: Noem de 4 bekendste onderdelen van een klassiek Nederlands gourmetstel-avondje:',
+        keywords: ['stokbrood', 'kruidenboter', 'pannenkoek', 'beslag', 'biefstuk', 'hamburger', 'champignons', 'ui', 'paprika', 'saus'],
+        explanation: 'Typische gourmet-klassiekers zijn o.a. stokbrood met kruidenboter, mini-pannenkoekjes, vlees/groenten en sausjes!'
       },
 
       // =====================================================================
-      // CATEGORIE 7: KERST & WINTER
+      // CATEGORIE 8: PUZZEL (4 GROEPJES VAN 3)
       // =====================================================================
       {
-        id: 'kerst_1',
-        category: 'Kerst & Winter',
-        type: 'mc',
-        time: 25,
-        prompt: 'Hoe heet het beroemde rendier met de lichtgevende rode neus dat de slee van de Kerstman aanvoert?',
-        options: ['Rudolph', 'Dasher', 'Comet', 'Blitzen'],
-        correctIndex: 0,
-        explanation: 'Rudolph the Red-Nosed Reindeer werd in 1939 bedacht door Robert L. May.'
-      },
-      {
-        id: 'kerst_2',
-        category: 'Kerst & Winter',
-        type: 'mc',
-        time: 25,
-        prompt: 'Uit welk land komt de traditie om met Kerst een versierde dennenboom in huis te halen oorspronkelijk?',
-        options: ['Duitsland', 'Zweden', 'Verenigde Staten', 'Oostenrijk'],
-        correctIndex: 0,
-        explanation: 'De versierde kerstboom ontstond in de 16e eeuw in Duitsland.'
-      },
-      {
-        id: 'kerst_3',
-        category: 'Kerst & Winter',
-        type: 'mc',
-        time: 25,
-        prompt: 'Welk beroemd taalwoord danken wij aan Van Kooten & De Bie (en níét ouder Nederlands zoals "kneuterig")?',
-        options: ['Doemdenken & regelneef', 'Polderen & gedogen', 'Gezelligheid & uitwaaien', 'Swaffelen & selfie'],
-        correctIndex: 0,
-        explanation: 'Woorden als "doemdenken", "regelneef" en "jemig de pemig" werden populair door Van Kooten & De Bie.'
+        id: 'puz_1',
+        category: 'Puzzel',
+        type: 'puzzel',
+        time: 50,
+        prompt: 'Noem één of meer verborgen groepen van 3 woorden uit dit raster:',
+        gridWords: ['Kerstboom', 'Dennenappel', 'Maretak', 'Hulst', 'Rudolph', 'Bambi', 'Sven', 'Vixen', 'Gourmet', 'Fondue', 'Raclette', 'Steengrill'],
+        connections: [
+          { label: 'Kerstplanten', words: ['Maretak', 'Hulst', 'Kerstboom'] },
+          { label: 'Beroemde herten/rendieren', words: ['Rudolph', 'Bambi', 'Sven'] },
+          { label: 'Tafelgrillen', words: ['Gourmet', 'Fondue', 'Raclette'] }
+        ],
+        explanation: 'Groepen: Kerstplanten (Maretak, Hulst, Kerstboom), Beroemde herten (Rudolph, Bambi, Sven) en Tafelgrillen (Gourmet, Fondue, Raclette).'
       },
 
       // =====================================================================
-      // CATEGORIE 8: ACTUALITEITEN & SPORT 2026 (AD, NU & SNUFJE IGN)
+      // CATEGORIE 9: KERST, WINTER & ACTUALITEITEN
       // =====================================================================
+      {
+        id: 'kw_1',
+        category: 'Kerst & Winter',
+        type: 'order',
+        time: 40,
+        prompt: 'Zet deze feestdagen en momenten in chronologische volgorde van het jaar (vroegst boven):',
+        options: ['Oudjaarsavond', 'Sinterklaasavond', 'Eerste Kerstdag', 'Driekoningen'],
+        items: ['Driekoningen (6 jan)', 'Sinterklaasavond (5 dec)', 'Eerste Kerstdag (25 dec)', 'Oudjaarsavond (31 dec)'],
+        explanation: 'Driekoningen (6 januari) → Sinterklaasavond (5 december) → Eerste Kerstdag (25 december) → Oudjaarsavond (31 december).'
+      },
+      {
+        id: 'kw_2',
+        category: 'Kerst & Winter',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke Nederlandse woorden werden bedacht door Van Kooten & De Bie en haalden de Dikke Van Dale?',
+        options: ['Doemdenken & regelneef', 'Zelfie & klimaatspijbelaar', 'Appen & ontvrienden', 'Kapsalon & broekzakbellen'],
+        correctIndex: 0,
+        explanation: 'Van Kooten & De Bie bedachten tal van blijvende Nederlandse woorden, waaronder "doemdenken", "regelneef" en "jemig de pemig".'
+      },
       {
         id: 'act_1',
-        category: 'Actualiteiten & Sport 2026',
+        category: 'Actualiteiten & Games',
         type: 'mc',
         time: 30,
         prompt: 'In welke Nederlandse stad stond het Glazen Huis van 3FM Serious Request in december 2026?',
         options: ['Arnhem', 'Zwolle', 'Nijmegen', 'Breda'],
         correctIndex: 0,
-        explanation: 'In december 2026 stonden de 3FM-dj’s in het Glazen Huis op de Markt in Arnhem.'
+        explanation: '3FM Serious Request streek in december 2026 neer op de Markt in Arnhem.'
       },
       {
         id: 'act_2',
-        category: 'Actualiteiten & Sport 2026',
+        category: 'Actualiteiten & Games',
         type: 'mc',
         time: 30,
-        prompt: 'Welk land won in juli 2026 de finale van het WK voetbal voor mannen in de VS, Canada en Mexico?',
-        options: ['Spanje', 'Argentinië', 'Frankrijk', 'Engeland'],
+        prompt: 'Op welke consoles verschijnt Grand Theft Auto VI (GTA VI) bij de geplande lancering als eerste?',
+        options: ['PlayStation 5 & Xbox Series X|S', 'Alleen PC & Nintendo Switch 2', 'PlayStation 4 & Xbox One', 'Exclusief voor PlayStation 5'],
         correctIndex: 0,
-        explanation: 'Spanje kroonde zich in de zomer van 2026 tot wereldkampioen voetbal.'
-      },
-      {
-        id: 'act_3',
-        category: 'Actualiteiten & Sport 2026',
-        type: 'mc',
-        time: 30,
-        prompt: 'Hoeveel gouden medailles veroverde TeamNL op de Olympische Winterspelen van Milaan-Cortina 2026?',
-        options: ['10 gouden medailles', '6 gouden medailles', '8 gouden medailles', '14 gouden medailles'],
-        correctIndex: 0,
-        explanation: 'TeamNL behaalde 10 gouden medailles (20 in totaal) op de Winterspelen van 2026.'
-      },
-      {
-        id: 'act_4',
-        category: 'Actualiteiten & Sport 2026',
-        type: 'mc',
-        time: 30,
-        prompt: 'Voor welke platformen kondigde Rockstar Games de lancering van Grand Theft Auto VI aan (en dus níét direct bij release voor pc)?',
-        options: ['PlayStation 5 en Xbox Series X|S', 'Alleen PC en Steam Deck', 'Nintendo Switch 2 en PS4', 'Alleen PlayStation 5'],
-        correctIndex: 0,
-        explanation: 'GTA VI verschijnt eerst op PlayStation 5 en Xbox Series X|S.'
-      },
-
-      // =====================================================================
-      // CATEGORIE 9: CHRONOLOGIE
-      // =====================================================================
-      {
-        id: 'ord_1',
-        category: 'Chronologie',
-        type: 'order',
-        time: 40,
-        prompt: 'Zet deze kerst- en filmhits van OUDST (boven) naar NIEUWST (onder):',
-        items: [
-          'Last Christmas — Wham! (1984)',
-          'Home Alone in de bioscoop (1990)',
-          'All I Want for Christmas Is You — Mariah Carey (1994)',
-          'Dune: Part Two in de bioscoop (2024)'
-        ],
-        options: [
-          'All I Want for Christmas Is You — Mariah Carey (1994)',
-          'Last Christmas — Wham! (1984)',
-          'Dune: Part Two in de bioscoop (2024)',
-          'Home Alone in de bioscoop (1990)'
-        ],
-        explanation: '1984 (Wham!) → 1990 (Home Alone) → 1994 (Mariah Carey) → 2024 (Dune: Part Two).'
-      },
-
-      // =====================================================================
-      // CATEGORIE 10: WAT WEET JIJ... (MET SIDE NOTE OP TV)
-      // =====================================================================
-      {
-        id: 'open_1',
-        category: 'Wat weet jij...',
-        type: 'open_deur',
-        time: 45,
-        prompt: 'Wat weet jij... Noem zoveel mogelijk rendieren van de Kerstman (naast Rudolph)!',
-        keywords: ['dasher', 'dancer', 'prancer', 'vixen', 'comet', 'cupid', 'donner', 'donder', 'blitzen', 'rudolph'],
-        explanation: 'De acht klassieke rendieren zijn Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner (Donder) en Blitzen — plus Rudolph!'
-      },
-
-      // =====================================================================
-      // CATEGORIE 11: PUZZEL & VERBANDEN
-      // =====================================================================
-      {
-        id: 'puz_1',
-        category: 'Puzzel & Verbanden',
-        type: 'puzzel',
-        time: 50,
-        prompt: 'Welke 3 verbanden van elk 4 woorden zitten er in dit rooster? Typ de drie thema’s!',
-        gridWords: ['KRANS', 'ZUID', 'CHOCOLADE', 'BOOM', 'NOORD', 'MELK', 'STAL', 'OOST', 'WIT', 'ENGEL', 'WEST', 'PUUR'],
-        connections: [
-          { label: 'Kerstdecoratie', words: ['KRANS', 'BOOM', 'STAL', 'ENGEL'] },
-          { label: 'Windstreken', words: ['NOORD', 'OOST', 'ZUID', 'WEST'] },
-          { label: 'Soorten chocolade', words: ['MELK', 'PUUR', 'WIT', 'CHOCOLADE'] }
-        ],
-        explanation: 'De drie groepen zijn: Kerstdecoratie (krans, boom, stal, engel), Windstreken (noord, oost, zuid, west) en Chocolade (melk, puur, wit, chocolade).'
+        explanation: 'Rockstar Games brengt GTA VI eerst uit voor PlayStation 5 en Xbox Series X|S.'
       }
     ]/*__EMBEDDED_QUESTIONS_END__*/;
 
     // =========================================================================
-    // 2. APPLICATIESTATE
+    // 2. GLOBALE APPLICATIESTATUS
     // =========================================================================
     let questions = [];
     let disabledQuestionIds = new Set();
-    let hostPin = EMBEDDED_PIN || '2026';
+    let hostPin = EMBEDDED_PIN;
     let pinUnlocked = false;
 
-    let role = null; // 'host' | 'player' | null
+    let role = 'home'; // 'home' | 'host' | 'player'
     let roomCode = '';
     let peer = null;
+    let hostConnections = {};
     let hostConn = null;
-    let playerConns = {}; // clientId -> DataConnection
 
     let myClientId = '';
     let myName = '';
     let myAvatar = AVATARS[0];
 
-    let phase = 'home'; // 'home' | 'lobby' | 'cat_intro' | 'question' | 'reveal' | 'minigame' | 'podium'
     let players = [];
+    let phase = 'lobby'; // 'lobby' | 'cat_intro' | 'question' | 'reveal' | 'minigame' | 'podium'
     let activeQuizQuestions = [];
     let currentQIdx = 0;
+    let lastAnnouncedCategory = '';
     let timeLeft = 30;
     let timerInterval = null;
     let botTimers = [];
-    let revealPowerupEvents = [];
 
-    let geoguessrCode = '';
-    let geoguessrUrl = '';
+    let soundEnabled = true;
+    let playlistVisible = false;
+    let ytPlaylistPlayer = null;
 
-    // Client-side state
     let latestState = null;
     let playerAnsweredThisQ = false;
     let playerAnswerConfirmed = false;
-    let lastClientQuestionKey = '';
-    let selectedBuffToUse = null;
     let pendingOutbox = null;
-    let outboxRetryTimer = null;
-    let playerHeartbeatTimer = null;
+    let playerRetryInterval = null;
+    let playerHeartbeatInterval = null;
+    let selectedBuffToUse = null;
 
-    // Lingo client state
+    let revealPowerupEvents = [];
+    let geoguessrCode = '';
+    let geoguessrUrl = '';
+
     let lingoQuestionId = '';
     let lingoGuesses = [];
     let lingoCurrentInput = '';
     let lingoSolved = false;
 
-    // Order client state
     let orderQuestionId = '';
     let orderCurrentItems = [];
 
-    // Murdoku bord-state (host & client los van elkaar)
-    let murdokuHostState = {};
-    let murdokuClientState = {};
-
-    // Kerst-winkel state
+    let lastRevealKey = '';
     let shopSelectedItemId = null;
     let shopSelectedTargetId = '';
     let shopDismissedForReveal = false;
-    let lastRevealKey = '';
 
-    // Kamelenrace state
     let kermisQuestionKey = '';
     let kermisBallsUsed = 0;
     let kermisRoundScore = 0;
     let kermisCleanupFn = null;
 
-    // Editor state
+    let murdokuHostState = {};
+    let murdokuClientState = {};
+
     let editorSelectedIdx = 0;
     let editorFilterCat = 'ALL';
 
-    // Audio & Playlist state
-    let soundEnabled = true;
-    let playlistVisible = false;
-    let ytPlaylistPlayer = null;
-    let ytApiReady = false;
-    let pendingPlaylistTrackId = null;
-
     // =========================================================================
-    // 3. INITIALISATIE & OPSLAG
+    // 3. BASIS HULPFUNCTIES (SNEEUW, OPSLAG, TOAST, CLIPBOARD, AUDIO)
     // =========================================================================
     function initSnowflakes() {
       const layer = document.getElementById('snow-layer');
       if (!layer) return;
+      layer.innerHTML = '';
       const glyphs = ['❄', '❅', '❆', '•'];
-      let html = '';
       for (let i = 0; i < 24; i++) {
-        const left = Math.round((i / 24) * 100);
-        const dur = (10 + (i % 9) * 1.7).toFixed(1);
-        const delay = (-1 * (i % 11) * 1.3).toFixed(1);
-        const size = 10 + (i % 4) * 4;
-        html += `<span class="snowflake" style="left:${left}%;font-size:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;">${glyphs[i % glyphs.length]}</span>`;
+        const el = document.createElement('span');
+        el.className = 'snowflake';
+        el.textContent = glyphs[i % glyphs.length];
+        el.style.left = `${Math.random() * 100}vw`;
+        el.style.fontSize = `${10 + Math.random() * 14}px`;
+        el.style.animationDuration = `${9 + Math.random() * 12}s`;
+        el.style.animationDelay = `${-Math.random() * 15}s`;
+        layer.appendChild(el);
       }
-      layer.innerHTML = html;
     }
 
     function loadStoredData() {
       try {
-        const savedPin = localStorage.getItem(STORAGE_KEY_PIN);
-        if (savedPin && savedPin.trim()) hostPin = savedPin.trim();
-      } catch (e) {}
-
-      try {
-        const savedQ = localStorage.getItem(STORAGE_KEY_QUESTIONS);
-        if (savedQ) {
-          const parsed = JSON.parse(savedQ);
+        const rawQ = localStorage.getItem(STORAGE_KEY_QUESTIONS);
+        if (rawQ) {
+          const parsed = JSON.parse(rawQ);
           if (Array.isArray(parsed) && parsed.length > 0) {
             questions = parsed;
           } else {
@@ -1177,31 +1055,30 @@
         } else {
           questions = JSON.parse(JSON.stringify(EMBEDDED_QUESTIONS));
         }
+
+        const rawDis = localStorage.getItem(STORAGE_KEY_DISABLED);
+        if (rawDis) {
+          disabledQuestionIds = new Set(JSON.parse(rawDis));
+        } else {
+          disabledQuestionIds = new Set(EMBEDDED_DISABLED || []);
+        }
+
+        const savedPin = localStorage.getItem(STORAGE_KEY_PIN);
+        if (savedPin) hostPin = savedPin;
       } catch (e) {
         questions = JSON.parse(JSON.stringify(EMBEDDED_QUESTIONS));
+        disabledQuestionIds = new Set(EMBEDDED_DISABLED || []);
       }
 
+      // Lees eventuele kamercode uit ?r=XXXX of ?room=XXXX
       try {
-        const savedDis = localStorage.getItem(STORAGE_KEY_DISABLED);
-        if (savedDis) {
-          const arr = JSON.parse(savedDis);
-          if (Array.isArray(arr)) disabledQuestionIds = new Set(arr);
-        } else if (Array.isArray(EMBEDDED_DISABLED)) {
-          disabledQuestionIds = new Set(EMBEDDED_DISABLED);
+        const params = new URLSearchParams(window.location.search);
+        const paramRoom = (params.get('r') || params.get('room') || '').trim().toUpperCase();
+        if (paramRoom) {
+          roomCode = paramRoom.replace(/[^A-Z0-9]/g, '').slice(0, 6);
         }
       } catch (e) {
-        disabledQuestionIds = new Set();
-      }
-
-      try {
-        let cid = localStorage.getItem('kerstquiz_client_id');
-        if (!cid) {
-          cid = 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-          localStorage.setItem('kerstquiz_client_id', cid);
-        }
-        myClientId = cid;
-      } catch (e) {
-        myClientId = 'p_' + Math.random().toString(36).slice(2, 10);
+        // Negeer URL-parsefouten
       }
     }
 
@@ -1210,11 +1087,25 @@
         localStorage.setItem(STORAGE_KEY_QUESTIONS, JSON.stringify(questions));
         localStorage.setItem(STORAGE_KEY_DISABLED, JSON.stringify(Array.from(disabledQuestionIds)));
         localStorage.setItem(STORAGE_KEY_PIN, hostPin);
-      } catch (e) {}
+      } catch (e) {
+        // Opslaglimiet bereikt
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      if (!banner) return;
+      banner.textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3200);
     }
 
     function escapeHtml(str) {
-      return String(str == null ? '' : str)
+      return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -1222,17 +1113,7 @@
         .replace(/'/g, '&#39;');
     }
 
-    let toastTimer = null;
-    function showToast(msg) {
-      const el = document.getElementById('toast-banner');
-      if (!el) return;
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
-    }
-
-    function copyTextSafe(text, successMsg) {
+    function copyTextSafe(text, toastMsg) {
       try {
         const ta = document.createElement('textarea');
         ta.value = text;
@@ -1242,14 +1123,15 @@
         ta.select();
         document.execCommand('copy');
         document.body.removeChild(ta);
-        showToast(successMsg || 'Gekopieerd!');
+        showToast(toastMsg || 'Gekopieerd!');
       } catch (e) {
-        showToast('Kopiëren gelukt: ' + text);
+        showToast('Kopiëren lukte niet automatisch.');
       }
     }
 
     function getShortJoinUrl(code) {
-      return `${SHORT_BASE_URL}?r=${encodeURIComponent(code)}`;
+      const clean = String(code || '').trim().toUpperCase();
+      return `${SHORT_BASE_URL}?r=${encodeURIComponent(clean)}`;
     }
 
     function updateHeaderControls() {
@@ -1258,101 +1140,89 @@
       const btnJingle = document.getElementById('btn-jingle-toggle');
       const btnEditor = document.getElementById('btn-editor-open');
 
-      if (roomCode && (role === 'host' || role === 'player')) {
-        roomBadge.textContent = `Kamer ${roomCode}`;
-        roomBadge.classList.remove('hidden');
-      } else {
-        roomBadge.classList.add('hidden');
+      if (roomBadge) {
+        if ((role === 'host' || role === 'player') && roomCode) {
+          roomBadge.textContent = `Kamer ${roomCode}`;
+          roomBadge.classList.remove('hidden');
+        } else {
+          roomBadge.classList.add('hidden');
+        }
       }
 
       const isHost = role === 'host';
-      btnPlaylist.classList.toggle('hidden', !isHost);
-      btnJingle.classList.toggle('hidden', !isHost);
-      btnEditor.classList.toggle('hidden', !(isHost || pinUnlocked));
-
-      if (!isHost) {
-        const dock = document.getElementById('playlist-dock');
-        if (dock) dock.classList.add('hidden');
-      }
+      if (btnPlaylist) btnPlaylist.classList.toggle('hidden', !isHost);
+      if (btnJingle) btnJingle.classList.toggle('hidden', !isHost);
+      if (btnEditor) btnEditor.classList.toggle('hidden', !(isHost || pinUnlocked));
     }
 
-    // =========================================================================
-    // 4. WEB AUDIO & YOUTUBE PLAYLIST (ALLEEN HOST)
-    // =========================================================================
+    // Web Audio API (geen externe geluidsbestanden nodig)
     let audioCtx = null;
-    function playTone(freq, duration = 0.25, type = 'sine', gainVal = 0.08) {
+    function playTone(freq, duration = 0.16, type = 'sine', volume = 0.06) {
       if (!soundEnabled) return;
       try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        if (!audioCtx) audioCtx = new Ctx();
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (!audioCtx) return;
         if (audioCtx.state === 'suspended') audioCtx.resume();
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = type;
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start();
         osc.stop(audioCtx.currentTime + duration);
-      } catch (e) {}
+      } catch (e) {
+        // Audio geblokkeerd vóór gebruikersinteractie
+      }
     }
 
     function playJingleChords() {
       const notes = [659.25, 659.25, 659.25, 659.25, 659.25, 659.25, 659.25, 783.99, 523.25, 587.33, 659.25];
-      notes.forEach((n, i) => {
-        setTimeout(() => playTone(n, 0.22, 'triangle', 0.09), i * 190);
+      notes.forEach((f, idx) => {
+        setTimeout(() => playTone(f, 0.18, 'triangle', 0.07), idx * 190);
       });
     }
 
-    function ensureYouTubeApi() {
-      if (window.YT && window.YT.Player) {
-        ytApiReady = true;
-        return;
-      }
-      if (document.getElementById('yt-iframe-api-script')) return;
-      const tag = document.createElement('script');
-      tag.id = 'yt-iframe-api-script';
-      tag.src = 'https://www.youtube.com/iframe_api';
-      document.head.appendChild(tag);
-    }
-
-    window.onYouTubeIframeAPIReady = function () {
-      ytApiReady = true;
-      if (pendingPlaylistTrackId) {
-        const id = pendingPlaylistTrackId;
-        pendingPlaylistTrackId = null;
-        startPlaylistTrack(id);
-      }
-    };
-
     function extractYouTubeId(input) {
-      const raw = String(input || '').trim();
-      if (!raw) return '';
-      if (/^[a-zA-Z0-9_-]{11}$/.test(raw)) return raw;
-      const m = raw.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+      const str = String(input || '').trim();
+      if (!str) return '';
+      if (/^[A-Za-z0-9_-]{11}$/.test(str)) return str;
+      const m = str.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
       return m ? m[1] : '';
     }
 
+    function ensureYouTubeApiLoaded(cb) {
+      if (window.YT && window.YT.Player) {
+        cb();
+        return;
+      }
+      window.onYouTubeIframeAPIReady = cb;
+      if (!document.getElementById('yt-iframe-api-script')) {
+        const s = document.createElement('script');
+        s.id = 'yt-iframe-api-script';
+        s.src = 'https://www.youtube.com/iframe_api';
+        document.head.appendChild(s);
+      }
+    }
+
     function startPlaylistTrack(videoId) {
-      if (role !== 'host' || !videoId) return;
+      if (!videoId) return;
       const wrap = document.getElementById('playlist-player-wrap');
       if (wrap) wrap.classList.remove('hidden');
       const volEl = document.getElementById('playlist-volume');
-      const vol = volEl ? Number(volEl.value) : 35;
+      const startVol = volEl ? Number(volEl.value) : 35;
 
-      ensureYouTubeApi();
-      if (!ytApiReady || !window.YT || !window.YT.Player) {
-        pendingPlaylistTrackId = videoId;
-        return;
-      }
-
-      if (ytPlaylistPlayer && typeof ytPlaylistPlayer.loadVideoById === 'function') {
-        ytPlaylistPlayer.loadVideoById(videoId);
-        ytPlaylistPlayer.setVolume(vol);
-      } else {
+      ensureYouTubeApiLoaded(() => {
+        if (ytPlaylistPlayer && typeof ytPlaylistPlayer.loadVideoById === 'function') {
+          ytPlaylistPlayer.loadVideoById(videoId);
+          ytPlaylistPlayer.setVolume(startVol);
+          return;
+        }
         ytPlaylistPlayer = new YT.Player('yt-playlist-frame', {
           height: '96',
           width: '100%',
@@ -1360,12 +1230,12 @@
           playerVars: { autoplay: 1, loop: 1, playlist: videoId },
           events: {
             onReady: (ev) => {
-              ev.target.setVolume(vol);
+              ev.target.setVolume(startVol);
               ev.target.playVideo();
             }
           }
         });
-      }
+      });
     }
 
     function stopPlaylistTrack() {
@@ -1376,117 +1246,152 @@
       if (wrap) wrap.classList.add('hidden');
     }
 
+    function formatMurdokuClue(clue) {
+      return escapeHtml(clue || '').replace(/\*\*(.+?)\*\*/g, '<strong class="text-white font-extrabold">$1</strong>');
+    }
+
+    function renderHostImage(url, category) {
+      if (!url) return '';
+      return `
+        <div class="rounded-2xl bg-black/45 border border-white/15 p-3 flex flex-col items-center justify-center">
+          <img
+            src="${escapeHtml(url)}"
+            alt="${escapeHtml(category || 'Afbeelding')}"
+            class="max-h-72 w-auto rounded-xl object-contain shadow-lg"
+            onerror="this.parentElement.innerHTML='<div class=\\'text-xs text-amber-200/80 py-6 text-center\\'>Afbeelding (${escapeHtml(url)}) niet gevonden — controleer of het bestand in je GitHub-map staat.</div>'"
+          />
+        </div>
+      `;
+    }
+
+    function renderHostMedia(q) {
+      if (!q || !q.youtubeId) return '';
+      const start = Math.max(0, Number(q.youtubeStart) || 0);
+      const dur = Math.max(5, Number(q.youtubeDuration) || 20);
+      const end = start + dur;
+      const src = `https://www.youtube.com/embed/${encodeURIComponent(q.youtubeId)}?autoplay=1&start=${start}&end=${end}&rel=0`;
+
+      return `
+        <div class="rounded-2xl bg-black/50 border border-white/15 p-3 space-y-2">
+          <div class="aspect-video w-full max-w-xl mx-auto rounded-xl overflow-hidden bg-black">
+            <iframe
+              id="host-yt-clip"
+              src="${src}"
+              class="w-full h-full border-0"
+              allow="autoplay; encrypted-media"
+              allowfullscreen
+            ></iframe>
+          </div>
+          <div class="flex justify-center">
+            <button type="button" data-action="replay-media" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-extrabold text-[#f5c542] cursor-pointer">
+              🔁 Speel fragment (${dur}s) opnieuw
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
     // =========================================================================
-    // 5. STARTSCHERM (HOST STARTEN OF DEELNEMEN)
+    // 4. STARTSCHERM (HOME)
     // =========================================================================
     function renderHome() {
-      role = null;
+      role = 'home';
+      phase = 'lobby';
       updateHeaderControls();
-
-      const params = new URLSearchParams(window.location.search);
-      const urlRoom = (params.get('r') || params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-
       const main = document.getElementById('main-content');
+      if (!main) return;
+
       main.innerHTML = `
-        <div class="w-full max-w-4xl space-y-6">
+        <div class="w-full max-w-5xl space-y-6">
           <div class="text-center space-y-2">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#f5c542]/15 border border-[#f5c542]/40 text-xs font-extrabold text-[#f5c542]">
-              ✨ Kerst Editie 2026 • TV + Telefoons
-            </div>
-            <h1 class="font-festive text-4xl sm:text-6xl font-bold text-white drop-shadow">Welkom bij de Kerst Pubquiz!</h1>
-            <p class="text-sm sm:text-base text-emerald-100/80 max-w-2xl mx-auto">
-              Start de quiz op de TV of laptop als Quizmaster, of doe direct mee vanaf je telefoon met de kamercode.
+            <span class="inline-block px-4 py-1 rounded-full bg-[#f5c542]/15 border border-[#f5c542]/35 text-[#f5c542] text-xs font-extrabold uppercase tracking-wider">
+              🎄 Editie 2026 • TV + Telefoons
+            </span>
+            <h1 class="font-festive text-4xl sm:text-6xl font-bold text-white drop-shadow">
+              Welkom bij de Kerst Pubquiz!
+            </h1>
+            <p class="text-xs sm:text-sm text-emerald-100/80 max-w-xl mx-auto">
+              Start op de laptop of TV als Quizmaster, of doe direct mee vanaf je telefoon met de kamercode.
             </p>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-            <!-- Deelnemer kaart -->
-            <div class="rounded-3xl bg-[#09231b]/95 border border-white/15 p-6 sm:p-7 flex flex-col justify-between space-y-5 shadow-2xl">
-              <div class="space-y-4">
-                <div class="flex items-center gap-3">
-                  <span class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl">📱</span>
-                  <div>
-                    <h2 class="text-xl font-extrabold text-white">Meedoen als Speler</h2>
-                    <p class="text-xs text-emerald-200/75">Vul je naam en de 4-letterige kamercode in</p>
-                  </div>
-                </div>
+            <!-- Kaart 1: Quizmaster (TV / Laptop) -->
+            <div class="rounded-3xl bg-[#09231b]/95 border border-[#f5c542]/40 p-6 sm:p-7 flex flex-col justify-between space-y-5 shadow-2xl">
+              <div class="space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-[#f5c542]/20 border border-[#f5c542]/45 flex items-center justify-center text-2xl">📺</div>
+                <h2 class="text-2xl font-extrabold text-white">Start als Quizmaster</h2>
+                <p class="text-xs sm:text-sm text-emerald-100/80 leading-relaxed">
+                  Open de lobby op het grote scherm, toon de QR-code en deelname-link, beheer de vragen en volg de Kamelenrace live.
+                </p>
+              </div>
 
-                <form id="join-form" class="space-y-3.5">
+              <div class="space-y-2.5 pt-2">
+                <button type="button" data-action="start-host" class="w-full py-3.5 px-5 rounded-2xl bg-[#f5c542] hover:bg-[#ffd666] text-[#061611] font-extrabold text-base shadow-lg transition cursor-pointer">
+                  Maak Quizkamer aan 🚀
+                </button>
+                <button type="button" data-action="${pinUnlocked ? 'open-editor' : 'unlock-editor-home'}" class="w-full py-2.5 px-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-emerald-200 cursor-pointer">
+                  ${pinUnlocked ? '✏️ Vragen & Kaarten beheren' : '🔒 Vragen & Kaarten beheren (Quizmaster)'}
+                </button>
+              </div>
+            </div>
+
+            <!-- Kaart 2: Deelnemer (Telefoon) -->
+            <div class="rounded-3xl bg-[#09231b]/95 border border-white/15 p-6 sm:p-7 flex flex-col justify-between space-y-5 shadow-2xl">
+              <div class="space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl">📱</div>
+                <h2 class="text-2xl font-extrabold text-white">Meedoen als Deelnemer</h2>
+                <p class="text-xs sm:text-sm text-emerald-100/80">
+                  Vul de 4-letterige kamercode van het TV-scherm in en kies jouw kerst-avatar.
+                </p>
+              </div>
+
+              <form id="join-form" class="space-y-3.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-xs font-bold text-emerald-200 mb-1">Kamercode</label>
+                    <label class="block text-[11px] font-bold text-emerald-200 mb-1">Kamercode</label>
                     <input
                       id="join-room-input"
                       type="text"
                       maxlength="6"
-                      value="${escapeHtml(urlRoom || roomCode)}"
-                      placeholder="Bijv. KERS"
-                      class="w-full px-4 py-3 rounded-2xl bg-black/45 border border-white/20 text-center font-mono text-xl font-extrabold uppercase tracking-widest text-[#f5c542] focus:outline-none focus:border-[#f5c542]"
+                      value="${escapeHtml(roomCode)}"
+                      placeholder="BIJV. XMAS"
+                      class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/20 font-mono text-base font-extrabold uppercase tracking-widest text-[#f5c542]"
                       required
                     />
                   </div>
-
                   <div>
-                    <label class="block text-xs font-bold text-emerald-200 mb-1">Jouw naam</label>
+                    <label class="block text-[11px] font-bold text-emerald-200 mb-1">Jouw naam</label>
                     <input
                       id="join-name-input"
                       type="text"
                       maxlength="18"
                       value="${escapeHtml(myName)}"
-                      placeholder="Bijv. Oom Henk"
-                      class="w-full px-4 py-3 rounded-2xl bg-black/45 border border-white/20 text-sm font-bold text-white focus:outline-none focus:border-[#f5c542]"
+                      placeholder="Jouw naam..."
+                      class="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/20 text-sm font-bold text-white"
                       required
                     />
                   </div>
+                </div>
 
-                  <div>
-                    <label class="block text-xs font-bold text-emerald-200 mb-1.5">Kies je kersticoon</label>
-                    <div class="grid grid-cols-6 gap-1.5">
-                      ${AVATARS.map((av) => `
-                        <button
-                          type="button"
-                          data-action="pick-avatar"
-                          data-avatar="${av}"
-                          class="py-2 rounded-xl text-xl border transition cursor-pointer ${myAvatar === av ? 'bg-[#f5c542]/25 border-[#f5c542] scale-105' : 'bg-black/35 border-white/10 hover:bg-white/10'}"
-                        >${av}</button>
-                      `).join('')}
-                    </div>
-                  </div>
-
-                  <button type="submit" class="w-full py-3.5 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-[#05140f] font-extrabold text-base shadow-lg transition cursor-pointer">
-                    Doe mee met de quiz →
-                  </button>
-                </form>
-              </div>
-            </div>
-
-            <!-- Quizmaster kaart -->
-            <div class="rounded-3xl bg-[#09231b]/95 border border-[#f5c542]/35 p-6 sm:p-7 flex flex-col justify-between space-y-5 shadow-2xl">
-              <div class="space-y-4">
-                <div class="flex items-center gap-3">
-                  <span class="w-11 h-11 rounded-2xl bg-[#f5c542]/20 border border-[#f5c542]/45 flex items-center justify-center text-2xl">📺</span>
-                  <div>
-                    <h2 class="text-xl font-extrabold text-white">Quizmaster (TV / Laptop)</h2>
-                    <p class="text-xs text-emerald-200/75">Open de lobby op het grote scherm</p>
+                <div>
+                  <label class="block text-[11px] font-bold text-emerald-200 mb-1.5">Kies je avatar:</label>
+                  <div class="grid grid-cols-6 gap-1.5">
+                    ${AVATARS.map((av) => `
+                      <button
+                        type="button"
+                        data-action="pick-avatar"
+                        data-avatar="${av}"
+                        class="py-2 rounded-xl border text-xl transition cursor-pointer ${myAvatar === av ? 'bg-[#f5c542]/25 border-[#f5c542] scale-105' : 'bg-black/40 border-white/10 hover:bg-white/10'}"
+                      >${av}</button>
+                    `).join('')}
                   </div>
                 </div>
 
-                <ul class="space-y-2.5 text-xs sm:text-sm text-emerald-100/85 bg-black/35 border border-white/10 rounded-2xl p-4">
-                  <li>✅ <strong>QR-code & korte link</strong> voor alle familieleden</li>
-                  <li>✅ <strong>Murdoku, 24-Game, Lingo & Raad de Stad</strong> ingebouwd</li>
-                  <li>✅ <strong>Kamelenrace & Kerst-winkel</strong> met 8 power-ups/downs</li>
-                  <li>✅ <strong>GeoGuessr Party zijstap</strong> met live code-verzending</li>
-                </ul>
-              </div>
-
-              <div class="space-y-2.5">
-                <button type="button" data-action="start-host" class="w-full py-3.5 px-5 rounded-2xl bg-[#f5c542] hover:bg-[#ffd666] text-[#061611] font-extrabold text-base shadow-lg transition cursor-pointer">
-                  Start als Quizmaster 🎄
+                <button type="submit" class="w-full py-3.5 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-[#05140f] font-extrabold text-base shadow-lg transition cursor-pointer">
+                  Stap in de quiz! 🎅
                 </button>
-
-                <button type="button" data-action="unlock-editor-home" class="w-full py-2.5 px-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-emerald-100 transition cursor-pointer">
-                  🔒 Vragen & kaarten beheren (Quizmaster pincode)
-                </button>
-              </div>
+              </form>
             </div>
           </div>
         </div>
@@ -1494,17 +1399,19 @@
     }
 
     // =========================================================================
-    // 6. MULTIPLAYER VERBINDING (PEERJS HOST & PLAYER MET BETROUWBARE ACK)
+    // 5. PEERJS MULTIPLAYER (HOST & DEELNEMER MET AUTOMATISCHE HERVERBINDING)
     // =========================================================================
     function generateRoomCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let out = '';
-      for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      for (let i = 0; i < 4; i++) {
+        out += chars[Math.floor(Math.random() * chars.length)];
+      }
       return out;
     }
 
-    function createPeerInstance(peerId) {
-      return new Peer(peerId, {
+    function getPeerOptions() {
+      return {
         debug: 0,
         config: {
           iceServers: [
@@ -1513,104 +1420,60 @@
             { urls: 'stun:stun2.l.google.com:19302' }
           ]
         }
-      });
+      };
     }
 
     function startAsHost() {
       role = 'host';
-      pinUnlocked = true;
-      roomCode = generateRoomCode();
-      players = [];
-      playerConns = {};
       phase = 'lobby';
+      players = [];
+      hostConnections = {};
+      roomCode = generateRoomCode();
       updateHeaderControls();
+      renderHost();
 
-      if (peer) {
-        try { peer.destroy(); } catch (e) {}
+      if (!window.Peer) {
+        showToast('PeerJS kon niet laden — je kunt wel lokaal met Kerstbots testen.');
+        return;
       }
 
-      peer = createPeerInstance(PEER_PREFIX + roomCode);
-      peer.on('open', () => {
-        renderHost();
-      });
+      try {
+        if (peer) peer.destroy();
+        peer = new Peer(PEER_PREFIX + roomCode, getPeerOptions());
 
-      peer.on('connection', (conn) => {
-        conn.on('data', (msg) => handleHostMessage(conn, msg));
-        conn.on('close', () => {
-          const cid = conn._clientId;
-          if (cid && playerConns[cid] === conn) {
-            delete playerConns[cid];
+        peer.on('open', () => {
+          showToast(`Kamer ${roomCode} is geopend!`);
+          renderHost();
+        });
+
+        peer.on('connection', (conn) => {
+          conn.on('data', (msg) => {
+            handleHostMessage(conn, msg);
+          });
+          conn.on('close', () => {
+            // Verwijder alleen als dit nog steeds de actieve verbinding van deze speler is
+            Object.keys(hostConnections).forEach((cid) => {
+              if (hostConnections[cid] === conn) {
+                delete hostConnections[cid];
+              }
+            });
+          });
+        });
+
+        peer.on('disconnected', () => {
+          if (peer && !peer.destroyed) {
+            try { peer.reconnect(); } catch (e) {}
           }
         });
-      });
 
-      peer.on('disconnected', () => {
-        try { peer.reconnect(); } catch (e) {}
-      });
-
-      peer.on('error', (err) => {
-        if (err && err.type === 'unavailable-id') {
-          roomCode = generateRoomCode();
-          startAsHost();
-        }
-      });
-
-      renderHost();
-    }
-
-    function buildClientStatePayload() {
-      const currentQ = (phase === 'question' || phase === 'reveal') ? activeQuizQuestions[currentQIdx] : null;
-      return {
-        type: 'state',
-        phase,
-        roomCode,
-        qIdx: currentQIdx,
-        totalQ: activeQuizQuestions.length,
-        timeLeft,
-        categoryName: currentQ ? currentQ.category : '',
-        geoguessrCode,
-        geoguessrUrl,
-        players: players.map((p) => ({
-          id: p.id,
-          name: p.name,
-          avatar: p.avatar,
-          score: p.score,
-          isBot: !!p.isBot,
-          inventory: p.inventory || [],
-          activeNerf: p.activeNerf || null,
-          lastAnswered: !!p.lastAnswer
-        })),
-        question: currentQ ? {
-          id: currentQ.id,
-          category: currentQ.category,
-          type: currentQ.type,
-          prompt: currentQ.prompt,
-          options: currentQ.options || [],
-          imageUrl: currentQ.imageUrl || '',
-          numbers: currentQ.numbers || [],
-          word: currentQ.word || '',
-          lingoBonusPos: currentQ.lingoBonusPos || 0,
-          lingoBonusChar: currentQ.lingoBonusChar || '',
-          hint: currentQ.hint || '',
-          murdokuData: currentQ.murdokuData || null
-        } : null
-      };
-    }
-
-    function broadcastState() {
-      if (role !== 'host') return;
-      const payload = buildClientStatePayload();
-      Object.values(playerConns).forEach((conn) => {
-        if (conn && conn.open) {
-          try { conn.send(payload); } catch (e) {}
-        }
-      });
-    }
-
-    function sendToClient(clientId, msg) {
-      const conn = playerConns[clientId];
-      if (conn && conn.open) {
-        try { conn.send(msg); } catch (e) {}
+        peer.on('error', (err) => {
+          if (err && err.type === 'unavailable-id') {
+            roomCode = generateRoomCode();
+            startAsHost();
+          }
+        });
+      } catch (e) {
+        showToast('Verbinding kon niet worden gestart.');
       }
     }
 
@@ -1618,390 +1481,282 @@
       if (!msg || typeof msg !== 'object') return;
 
       if (msg.type === 'join') {
-        const cid = String(msg.clientId || '').trim() || ('c_' + Date.now());
-        conn._clientId = cid;
-        playerConns[cid] = conn;
-
+        const cid = String(msg.clientId || ('p_' + Date.now()));
         const cleanName = String(msg.name || 'Speler').trim().slice(0, 18) || 'Speler';
-        const cleanAvatar = AVATARS.includes(msg.avatar) ? msg.avatar : AVATARS[0];
+        const avatar = msg.avatar || AVATARS[players.length % AVATARS.length];
 
-        let existing = players.find((p) => p.id === cid);
-        if (!existing) {
-          existing = {
+        hostConnections[cid] = conn;
+        let existing = players.find((p) => p.id === cid || p.name.toLowerCase() === cleanName.toLowerCase());
+        if (existing) {
+          existing.id = cid;
+          existing.name = cleanName;
+          existing.avatar = avatar;
+          hostConnections[cid] = conn;
+        } else {
+          players.push({
             id: cid,
             name: cleanName,
-            avatar: cleanAvatar,
+            avatar,
             isBot: false,
             score: 0,
             inventory: [],
             activeNerf: null,
-            pendingNerfs: [],
             lastAnswer: '',
+            lastKeywords: [],
             lastPoints: 0,
-            lastCorrect: false,
-            lastKeywords: []
-          };
-          players.push(existing);
-          playTone(587.33, 0.2, 'triangle', 0.08);
-        } else {
-          existing.name = cleanName;
-          existing.avatar = cleanAvatar;
+            lastCorrect: false
+          });
         }
 
-        sendToClient(cid, { type: 'joined', clientId: cid });
+        try {
+          conn.send({ type: 'joined', clientId: cid });
+        } catch (e) {}
+
         broadcastState();
         renderHost();
         return;
-      }
-
-      const cid = msg.clientId || conn._clientId;
-      if (cid) {
-        conn._clientId = cid;
-        playerConns[cid] = conn;
       }
 
       if (msg.type === 'ping') {
-        sendToClient(cid, { type: 'pong' });
+        if (msg.clientId) hostConnections[msg.clientId] = conn;
         return;
       }
-
-      const player = players.find((p) => p.id === cid);
-      if (!player) return;
 
       if (msg.type === 'answer') {
+        const cid = String(msg.clientId || '');
+        if (cid) hostConnections[cid] = conn;
+        const pl = players.find((p) => p.id === cid);
         const q = activeQuizQuestions[currentQIdx];
-        if (!q || (msg.qId && msg.qId !== q.id)) return;
-
-        sendToClient(cid, { type: 'answer_ack', qId: q.id });
-
-        if (phase !== 'question') return;
-
-        // Verwerk eventuele ingezette buff
-        let usedBuff = null;
-        if (msg.useBuff && Array.isArray(player.inventory)) {
-          const idx = player.inventory.indexOf(msg.useBuff);
-          if (idx !== -1) {
-            player.inventory.splice(idx, 1);
-            usedBuff = msg.useBuff;
-          }
-        }
-
-        const evalRes = evaluatePlayerSubmission(q, msg.answer, usedBuff);
-        player.lastAnswer = evalRes.displayAnswer;
-        player.lastPoints = evalRes.points;
-        player.lastCorrect = evalRes.correct;
-        player.lastKeywords = evalRes.matchedKeywords || [];
-        player.score = Math.max(0, player.score + evalRes.points);
-
-        if (usedBuff === 'double' && evalRes.correct) {
-          revealPowerupEvents.push(`${player.avatar} ${player.name} verdubbelde de score naar +${evalRes.points} pt!`);
-        }
-
-        broadcastState();
-        renderHost();
-        return;
-      }
-
-      if (msg.type === 'buy_powerup') {
-        const item = POWERUPS.find((x) => x.id === msg.itemId);
-        if (!item || player.score < item.cost) return;
-
-        player.score -= item.cost;
-
-        if (item.kind === 'buff') {
-          player.inventory = player.inventory || [];
-          player.inventory.push(item.id);
-          revealPowerupEvents.push(`${player.avatar} ${player.name} kocht ${item.icon} ${item.name}!`);
-        } else {
-          const target = players.find((p) => p.id === msg.targetId && p.id !== player.id);
-          if (target) {
-            const shieldIdx = (target.inventory || []).indexOf('shield');
-            if (shieldIdx !== -1) {
-              target.inventory.splice(shieldIdx, 1);
-              revealPowerupEvents.push(`🛡️ ${target.name} blokkeerde ${item.name} van ${player.name} met een Sneeuwschild!`);
-            } else if (item.id === 'steal') {
-              const stolen = Math.min(2, target.score);
-              target.score -= stolen;
-              player.score += stolen;
-              revealPowerupEvents.push(`🦝 ${player.name} stal ${stolen} punt(en) van ${target.name}!`);
-            } else if (item.id === 'snare') {
-              target.score = Math.max(0, target.score - 2);
-              revealPowerupEvents.push(`🐪 ${player.name} zette ${target.name} 2 stappen terug met de Kameel-strik!`);
-            } else {
-              target.pendingNerfs = target.pendingNerfs || [];
-              target.pendingNerfs.push(item.id);
-              revealPowerupEvents.push(`${item.icon} ${player.name} zette ${item.name} in op ${target.name}!`);
+        if (pl && q && phase === 'question') {
+          if (msg.useBuff) {
+            const idx = pl.inventory.indexOf(msg.useBuff);
+            if (idx !== -1) {
+              pl.inventory.splice(idx, 1);
+              pl.usedBuffThisQ = msg.useBuff;
             }
           }
+          const result = scorePlayerAnswer(q, msg.answer, pl);
+          pl.lastAnswer = result.displayText;
+          pl.lastKeywords = result.matchedKeywords || [];
+          pl.lastPoints = result.points;
+          pl.lastCorrect = result.correct;
+          if (result.points > 0) {
+            pl.score += result.points;
+          }
+          playTone(587.33, 0.12, 'sine', 0.05);
+          renderHost();
+          broadcastState();
         }
-
-        broadcastState();
-        renderHost();
+        try {
+          conn.send({ type: 'answer_ack', qId: msg.qId });
+        } catch (e) {}
         return;
       }
 
       if (msg.type === 'minigame_score') {
+        const pl = players.find((p) => p.id === msg.clientId);
         const pts = Math.max(0, Math.min(4, Number(msg.points) || 0));
-        if (pts > 0) {
-          player.score += pts;
+        if (pl && pts > 0) {
+          pl.score += pts;
           broadcastState();
           renderHost();
         }
-      }
-    }
-
-    function joinAsPlayer(codeInput, nameInput) {
-      roomCode = String(codeInput || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
-      myName = String(nameInput || '').trim().slice(0, 18);
-      if (!roomCode || !myName) {
-        showToast('Vul eerst een kamercode én je naam in.');
         return;
       }
 
-      role = 'player';
-      pinUnlocked = false;
-      updateHeaderControls();
-      connectPlayerToHost();
-      renderPlayer();
+      if (msg.type === 'buy_powerup') {
+        const pl = players.find((p) => p.id === msg.clientId);
+        const item = POWERUPS.find((x) => x.id === msg.itemId);
+        if (!pl || !item || pl.score < item.cost) return;
+
+        pl.score -= item.cost;
+        if (item.kind === 'buff') {
+          pl.inventory.push(item.id);
+          revealPowerupEvents.push(`${pl.name} kocht ${item.icon} ${item.name}!`);
+        } else {
+          const target = players.find((p) => p.id === msg.targetId);
+          if (target) {
+            const shieldIdx = target.inventory.indexOf('shield');
+            if (shieldIdx !== -1) {
+              target.inventory.splice(shieldIdx, 1);
+              revealPowerupEvents.push(`🛡️ ${target.name} blokkeerde ${item.name} van ${pl.name}!`);
+            } else if (item.id === 'steal') {
+              const stolen = Math.min(2, target.score);
+              target.score -= stolen;
+              pl.score += stolen;
+              revealPowerupEvents.push(`🦝 ${pl.name} stal ${stolen} punt(en) van ${target.name}!`);
+            } else if (item.id === 'camel_trip') {
+              target.score = Math.max(0, target.score - 2);
+              revealPowerupEvents.push(`🐪 ${pl.name} zette ${target.name} 2 stappen terug!`);
+            } else {
+              target.activeNerf = item.id;
+              revealPowerupEvents.push(`${item.icon} ${pl.name} gebruikte ${item.name} op ${target.name}!`);
+            }
+          }
+        }
+        broadcastState();
+        renderHost();
+      }
     }
 
-    function connectPlayerToHost() {
-      if (role !== 'player' || !roomCode) return;
+    function broadcastState() {
+      if (role !== 'host') return;
+      const q = activeQuizQuestions[currentQIdx] || null;
+      const safeQuestion = q ? {
+        id: q.id,
+        category: q.category,
+        type: q.type,
+        prompt: q.prompt,
+        options: q.options || [],
+        imageUrl: q.imageUrl || '',
+        word: q.type === 'lingo' ? q.word : undefined,
+        lingoBonusPos: q.lingoBonusPos,
+        lingoBonusChar: q.lingoBonusChar,
+        hint: q.hint || (q.clues && q.clues[0]) || q.explanation || '',
+        murdokuData: q.type === 'murdoku' && q.murdokuData ? {
+          title: q.murdokuData.title,
+          gridSize: q.murdokuData.gridSize,
+          rooms: q.murdokuData.rooms,
+          items: q.murdokuData.items,
+          suspects: q.murdokuData.suspects
+        } : null
+      } : null;
 
-      if (peer) {
-        try { peer.destroy(); } catch (e) {}
+      const payload = {
+        type: 'state',
+        phase,
+        qIdx: currentQIdx,
+        timeLeft,
+        categoryName: q ? q.category : '',
+        question: safeQuestion,
+        geoguessrCode,
+        geoguessrUrl,
+        players: players.map((p) => ({
+          id: p.id,
+          name: p.name,
+          avatar: p.avatar,
+          score: p.score,
+          inventory: p.inventory || [],
+          activeNerf: p.activeNerf || null
+        }))
+      };
+
+      Object.values(hostConnections).forEach((conn) => {
+        if (conn && conn.open) {
+          try { conn.send(payload); } catch (e) {}
+        }
+      });
+    }
+
+    function joinAsPlayer(rawRoom, rawName) {
+      const cleanRoom = String(rawRoom || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const cleanName = String(rawName || '').trim().slice(0, 18);
+      if (!cleanRoom || !cleanName) {
+        showToast('Vul een kamercode en naam in.');
+        return;
       }
 
-      peer = createPeerInstance();
-      peer.on('open', () => {
-        openConnToHost();
-      });
-      peer.on('disconnected', () => {
-        try { peer.reconnect(); } catch (e) {}
-      });
+      roomCode = cleanRoom;
+      myName = cleanName;
+      if (!myClientId) {
+        myClientId = 'player_' + Math.random().toString(36).slice(2, 9);
+      }
 
-      clearInterval(playerHeartbeatTimer);
-      playerHeartbeatTimer = setInterval(() => {
+      role = 'player';
+      updateHeaderControls();
+      renderPlayer();
+
+      function connectToHostPeer() {
+        if (role !== 'player') return;
+        if (!peer || peer.destroyed) {
+          peer = new Peer(getPeerOptions());
+          peer.on('open', () => openDataConn());
+          peer.on('disconnected', () => {
+            if (peer && !peer.destroyed) {
+              try { peer.reconnect(); } catch (e) {}
+            }
+          });
+        } else if (peer.open) {
+          openDataConn();
+        }
+      }
+
+      function openDataConn() {
+        if (hostConn && hostConn.open) return;
+        try {
+          const conn = peer.connect(PEER_PREFIX + roomCode, { serialization: 'json' });
+          hostConn = conn;
+
+          conn.on('open', () => {
+            conn.send({
+              type: 'join',
+              clientId: myClientId,
+              name: myName,
+              avatar: myAvatar
+            });
+            if (pendingOutbox) {
+              conn.send({ ...pendingOutbox, clientId: myClientId });
+            }
+          });
+
+          conn.on('data', (msg) => {
+            if (!msg || typeof msg !== 'object') return;
+            if (msg.type === 'answer_ack') {
+              playerAnswerConfirmed = true;
+              pendingOutbox = null;
+              renderPlayer();
+            } else if (msg.type === 'state') {
+              const prevQKey = latestState && latestState.question ? `${latestState.phase}_${latestState.qIdx}_${latestState.question.id}` : '';
+              const nextQKey = msg.question ? `${msg.phase}_${msg.qIdx}_${msg.question.id}` : '';
+              if (msg.phase === 'question' && prevQKey !== nextQKey) {
+                playerAnsweredThisQ = false;
+                playerAnswerConfirmed = false;
+                pendingOutbox = null;
+                selectedBuffToUse = null;
+              }
+              latestState = msg;
+              renderPlayer();
+            }
+          });
+
+          conn.on('close', () => {
+            if (hostConn === conn) hostConn = null;
+          });
+        } catch (e) {}
+      }
+
+      connectToHostPeer();
+
+      clearInterval(playerHeartbeatInterval);
+      playerHeartbeatInterval = setInterval(() => {
         if (role !== 'player') return;
         if (!hostConn || !hostConn.open) {
-          openConnToHost();
+          connectToHostPeer();
         } else {
           try { hostConn.send({ type: 'ping', clientId: myClientId }); } catch (e) {}
         }
       }, 4500);
-    }
 
-    function openConnToHost() {
-      if (!peer || peer.disconnected || peer.destroyed) return;
-      if (hostConn && hostConn.open) return;
-
-      const conn = peer.connect(PEER_PREFIX + roomCode, { serialization: 'json' });
-      hostConn = conn;
-
-      conn.on('open', () => {
-        conn.send({
-          type: 'join',
-          clientId: myClientId,
-          name: myName,
-          avatar: myAvatar
-        });
-        if (pendingOutbox) {
-          try { conn.send(pendingOutbox); } catch (e) {}
+      clearInterval(playerRetryInterval);
+      playerRetryInterval = setInterval(() => {
+        if (role === 'player' && pendingOutbox && hostConn && hostConn.open) {
+          try { hostConn.send({ ...pendingOutbox, clientId: myClientId }); } catch (e) {}
         }
-      });
-
-      conn.on('data', (msg) => {
-        if (!msg || typeof msg !== 'object') return;
-        if (msg.type === 'answer_ack') {
-          playerAnswerConfirmed = true;
-          pendingOutbox = null;
-          clearInterval(outboxRetryTimer);
-          renderPlayer();
-          return;
-        }
-        if (msg.type === 'state') {
-          const newQKey = `${msg.phase}_${msg.qIdx}_${msg.question ? msg.question.id : ''}`;
-          if (msg.phase === 'question' && newQKey !== lastClientQuestionKey) {
-            lastClientQuestionKey = newQKey;
-            playerAnsweredThisQ = false;
-            playerAnswerConfirmed = false;
-            selectedBuffToUse = null;
-            pendingOutbox = null;
-            clearInterval(outboxRetryTimer);
-          }
-          latestState = msg;
-          renderPlayer();
-        }
-      });
+      }, 3000);
     }
 
     function sendToHostReliable(payload) {
-      const enriched = Object.assign({}, payload, { clientId: myClientId });
+      const packet = { ...payload, clientId: myClientId };
       if (payload.type === 'answer') {
-        pendingOutbox = enriched;
-        clearInterval(outboxRetryTimer);
-        outboxRetryTimer = setInterval(() => {
-          if (!pendingOutbox || playerAnswerConfirmed) {
-            clearInterval(outboxRetryTimer);
-            return;
-          }
-          if (hostConn && hostConn.open) {
-            try { hostConn.send(pendingOutbox); } catch (e) {}
-          } else {
-            openConnToHost();
-          }
-        }, 3000);
+        pendingOutbox = packet;
       }
-
       if (hostConn && hostConn.open) {
-        try { hostConn.send(enriched); } catch (e) {}
-      } else {
-        openConnToHost();
+        try { hostConn.send(packet); } catch (e) {}
       }
     }
 
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && role === 'player') {
-        if (!peer || peer.destroyed) connectPlayerToHost();
-        else if (!hostConn || !hostConn.open) openConnToHost();
-      }
-    });
-
     // =========================================================================
-    // 7. ANTWOORDEVALUATIE (24-GAME, MURDOKU, LINGO, OPEN DEUR, PUZZEL, ENZ.)
-    // =========================================================================
-    function evaluate24Expression(exprRaw, requiredNums) {
-      const cleaned = String(exprRaw || '')
-        .replace(/×|x|X|\*/g, '*')
-        .replace(/÷|:/g, '/')
-        .replace(/−|–/g, '-')
-        .replace(/,/g, '.')
-        .trim();
-
-      if (!cleaned || !/^[0-9+\-*/().\s]+$/.test(cleaned)) return false;
-
-      const usedNums = (cleaned.match(/\d+(?:\.\d+)?/g) || []).map(Number);
-      if (usedNums.length !== 4) return false;
-
-      if (Array.isArray(requiredNums) && requiredNums.length === 4) {
-        const a = [...usedNums].sort((x, y) => x - y);
-        const b = [...requiredNums].map(Number).sort((x, y) => x - y);
-        for (let i = 0; i < 4; i++) {
-          if (Math.abs(a[i] - b[i]) > 1e-6) return false;
-        }
-      }
-
-      try {
-        const val = Function('"use strict"; return (' + cleaned + ');')();
-        return typeof val === 'number' && Number.isFinite(val) && Math.abs(val - 24) < 1e-6;
-      } catch (e) {
-        return false;
-      }
-    }
-
-    function evaluatePlayerSubmission(q, rawAnswer, usedBuff) {
-      const mult = usedBuff === 'double' ? 2 : 1;
-
-      if (q.type === 'mc' || q.type === 'murdoku') {
-        const idx = Number(rawAnswer);
-        const optText = (q.options && q.options[idx]) ? q.options[idx] : String(rawAnswer);
-        const correct = idx === Number(q.correctIndex);
-        const basePts = q.type === 'murdoku' ? 4 : 3;
-        return {
-          correct,
-          points: correct ? basePts * mult : 0,
-          displayAnswer: optText
-        };
-      }
-
-      if (q.type === '24game') {
-        const ok = evaluate24Expression(rawAnswer, q.numbers);
-        return {
-          correct: ok,
-          points: ok ? 3 * mult : 0,
-          displayAnswer: String(rawAnswer || '')
-        };
-      }
-
-      if (q.type === 'lingo') {
-        const guess = String(rawAnswer || '').trim().toUpperCase();
-        const target = String(q.word || '').trim().toUpperCase();
-        const ok = guess === target;
-        return {
-          correct: ok,
-          points: ok ? 4 * mult : 0,
-          displayAnswer: guess
-        };
-      }
-
-      if (q.type === 'city') {
-        const given = String(rawAnswer || '').trim().toLowerCase();
-        const accepted = [String(q.answer || '').toLowerCase(), ...(q.acceptedAnswers || []).map((a) => String(a).toLowerCase())];
-        const ok = given.length >= 2 && accepted.some((acc) => acc && (given === acc || acc.includes(given) || given.includes(acc)));
-        return {
-          correct: ok,
-          points: ok ? 3 * mult : 0,
-          displayAnswer: String(rawAnswer || '')
-        };
-      }
-
-      if (q.type === 'order') {
-        const arr = Array.isArray(rawAnswer) ? rawAnswer : [];
-        const target = q.items || [];
-        let matches = 0;
-        for (let i = 0; i < target.length; i++) {
-          if (arr[i] === target[i]) matches++;
-        }
-        const ok = matches === target.length;
-        return {
-          correct: ok,
-          points: matches * mult,
-          displayAnswer: arr.join(' → ')
-        };
-      }
-
-      if (q.type === 'open_deur') {
-        const text = String(rawAnswer || '').toLowerCase();
-        const kws = (q.keywords || []).map((k) => String(k).toLowerCase());
-        const matched = kws.filter((k) => k && text.includes(k));
-        return {
-          correct: matched.length > 0,
-          points: matched.length * mult,
-          displayAnswer: String(rawAnswer || ''),
-          matchedKeywords: matched
-        };
-      }
-
-      if (q.type === 'puzzel') {
-        const text = String(rawAnswer || '').toLowerCase();
-        const conns = q.connections || [];
-        const matched = [];
-        conns.forEach((c) => {
-          const lbl = String(c.label || '').toLowerCase();
-          if (lbl && (text.includes(lbl) || lbl.split(/\s+/).some((w) => w.length > 3 && text.includes(w)))) {
-            matched.push(c.label);
-          }
-        });
-        return {
-          correct: matched.length > 0,
-          points: matched.length * 2 * mult,
-          displayAnswer: String(rawAnswer || ''),
-          matchedKeywords: matched
-        };
-      }
-
-      const given = String(rawAnswer || '').trim().toLowerCase();
-      const target = String(q.answer || '').trim().toLowerCase();
-      const ok = given === target;
-      return {
-        correct: ok,
-        points: ok ? 3 * mult : 0,
-        displayAnswer: String(rawAnswer || '')
-      };
-    }
-
-    // =========================================================================
-    // 8. QUIZVERLOOP (HOST)
+    // 6. QUIZVERLOOP & SCORELOGICA
     // =========================================================================
     function buildActiveQuestionList() {
       return questions.filter((q) => !disabledQuestionIds.has(q.id));
@@ -2015,105 +1770,32 @@
     function startQuizFlow() {
       activeQuizQuestions = buildActiveQuestionList();
       if (activeQuizQuestions.length === 0) {
-        showToast('Vink eerst minstens 1 vraag aan via "Kies vragen"!');
+        showToast('Vink eerst minstens 1 vraag aan bij Kies vragen!');
         return;
       }
       currentQIdx = 0;
-      phase = 'cat_intro';
-      broadcastState();
-      renderHost();
-    }
-
-    function beginCurrentQuestion() {
-      clearInterval(timerInterval);
-      clearBotTimers();
-      revealPowerupEvents = [];
-
-      const q = activeQuizQuestions[currentQIdx];
-      timeLeft = Number(q.time) || 30;
-      phase = 'question';
-
+      lastAnnouncedCategory = '';
       players.forEach((p) => {
-        p.lastAnswer = '';
-        p.lastPoints = 0;
-        p.lastCorrect = false;
-        p.lastKeywords = [];
-        p.activeNerf = (p.pendingNerfs && p.pendingNerfs.length > 0) ? p.pendingNerfs.shift() : null;
+        p.score = 0;
+        p.inventory = [];
+        p.activeNerf = null;
       });
-
-      broadcastState();
-      renderHost();
-      scheduleBotsForQuestion(q);
-
-      timerInterval = setInterval(() => {
-        timeLeft -= 1;
-        const timerEl = document.getElementById('host-timer-pill');
-        if (timerEl) timerEl.textContent = `⏱️ ${Math.max(0, timeLeft)}s`;
-        if (timeLeft <= 0) {
-          revealCurrentQuestion();
-        }
-      }, 1000);
+      prepareQuestionOrCatIntro();
     }
 
-    function scheduleBotsForQuestion(q) {
-      const bots = players.filter((p) => p.isBot);
-      bots.forEach((bot) => {
-        const delay = 2500 + Math.random() * 5500;
-        const t = setTimeout(() => {
-          if (phase !== 'question') return;
-          const isSmart = Math.random() < 0.65;
-          let ans = '';
-          if (q.type === 'mc' || q.type === 'murdoku') {
-            const len = (q.options || []).length || 4;
-            ans = isSmart ? Number(q.correctIndex) : Math.floor(Math.random() * len);
-          } else if (q.type === '24game') {
-            ans = isSmart ? '8 * (4 - 2) + 8' : '2 + 4 + 8 + 8';
-          } else if (q.type === 'lingo') {
-            ans = isSmart ? q.word : 'KERST';
-          } else if (q.type === 'city') {
-            ans = isSmart ? q.answer : 'Amsterdam';
-          } else if (q.type === 'order') {
-            ans = isSmart ? [...(q.items || [])] : [...(q.options || [])];
-          } else if (q.type === 'open_deur') {
-            ans = isSmart ? (q.keywords || []).slice(0, 3).join(', ') : 'Geen idee';
-          } else if (q.type === 'puzzel') {
-            ans = isSmart ? (q.connections || []).map((c) => c.label).join(', ') : 'Winter';
-          }
-
-          const res = evaluatePlayerSubmission(q, ans, null);
-          bot.lastAnswer = res.displayAnswer;
-          bot.lastPoints = res.points;
-          bot.lastCorrect = res.correct;
-          bot.lastKeywords = res.matchedKeywords || [];
-          bot.score += res.points;
-          broadcastState();
-          renderHost();
-        }, delay);
-        botTimers.push(t);
-      });
-    }
-
-    function revealCurrentQuestion() {
+    function prepareQuestionOrCatIntro() {
       clearInterval(timerInterval);
       clearBotTimers();
-      phase = 'reveal';
-      playTone(523.25, 0.25, 'triangle', 0.08);
-      broadcastState();
-      renderHost();
-    }
-
-    function advanceAfterReveal() {
-      const prevCat = activeQuizQuestions[currentQIdx] ? activeQuizQuestions[currentQIdx].category : '';
-      currentQIdx += 1;
-      if (currentQIdx >= activeQuizQuestions.length) {
+      const q = activeQuizQuestions[currentQIdx];
+      if (!q) {
         phase = 'podium';
-        playJingleChords();
         broadcastState();
         renderHost();
         return;
       }
-      const nextCat = activeQuizQuestions[currentQIdx].category;
-      if (nextCat !== prevCat) {
+
+      if (q.category !== lastAnnouncedCategory) {
+        lastAnnouncedCategory = q.category;
         phase = 'cat_intro';
         broadcastState();
         renderHost();
@@ -2122,55 +1804,194 @@
       }
     }
 
+    function beginCurrentQuestion() {
+      clearInterval(timerInterval);
+      clearBotTimers();
+      const q = activeQuizQuestions[currentQIdx];
+      if (!q) return;
+
+      phase = 'question';
+      timeLeft = Math.max(10, Number(q.time) || 30);
+      revealPowerupEvents = [];
+
+      players.forEach((p) => {
+        p.lastAnswer = '';
+        p.lastKeywords = [];
+        p.lastPoints = 0;
+        p.lastCorrect = false;
+        p.usedBuffThisQ = null;
+      });
+
+      broadcastState();
+      renderHost();
+      scheduleBotsForQuestion(q);
+
+      timerInterval = setInterval(() => {
+        timeLeft -= 1;
+        const pill = document.getElementById('host-timer-pill');
+        if (pill) pill.textContent = `⏱️ ${Math.max(0, timeLeft)}s`;
+        if (timeLeft <= 0) {
+          revealCurrentQuestion();
+        }
+      }, 1000);
+    }
+
+    function revealCurrentQuestion() {
+      clearInterval(timerInterval);
+      clearBotTimers();
+      phase = 'reveal';
+      players.forEach((p) => {
+        p.activeNerf = null;
+      });
+      playTone(523.25, 0.16, 'triangle', 0.07);
+      setTimeout(() => playTone(659.25, 0.24, 'triangle', 0.07), 140);
+      broadcastState();
+      renderHost();
+    }
+
+    function advanceAfterReveal() {
+      currentQIdx += 1;
+      if (currentQIdx >= activeQuizQuestions.length) {
+        phase = 'podium';
+        playJingleChords();
+        broadcastState();
+        renderHost();
+      } else {
+        prepareQuestionOrCatIntro();
+      }
+    }
+
+    function scheduleBotsForQuestion(q) {
+      const bots = players.filter((p) => p.isBot);
+      bots.forEach((bot) => {
+        const delay = 2500 + Math.random() * 5500;
+        const t = setTimeout(() => {
+          if (phase !== 'question') return;
+          const lucky = Math.random() < 0.55;
+          let ans = '';
+          if (q.type === 'mc' || q.type === 'murdoku') {
+            ans = lucky ? Number(q.correctIndex) : Math.floor(Math.random() * (q.options ? q.options.length : 4));
+          } else if (q.type === 'lingo') {
+            ans = lucky ? q.word : 'KERST';
+          } else if (q.type === '24game') {
+            ans = lucky ? (q.sampleSolution || '8 * (4 - 2) + 8') : '12 + 10';
+          } else if (q.type === 'city') {
+            ans = lucky ? q.answer : 'Brussel';
+          } else if (q.type === 'order') {
+            ans = lucky ? [...(q.items || [])] : [...(q.options || [])];
+          } else {
+            ans = lucky && q.keywords ? q.keywords.slice(0, 2).join(', ') : 'geen idee';
+          }
+          const res = scorePlayerAnswer(q, ans, bot);
+          bot.lastAnswer = res.displayText;
+          bot.lastKeywords = res.matchedKeywords || [];
+          bot.lastPoints = res.points;
+          bot.lastCorrect = res.correct;
+          bot.score += res.points;
+          renderHost();
+        }, delay);
+        botTimers.push(t);
+      });
+    }
+
+    function evaluate24Expression(expr, requiredNumbers) {
+      const raw = String(expr || '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/=.*/, '').trim();
+      if (!raw || /[^0-9+\-*/().\s]/.test(raw)) return false;
+
+      const usedNums = (raw.match(/\d+/g) || []).map(Number);
+      if (usedNums.length !== 4) return false;
+
+      if (Array.isArray(requiredNumbers) && requiredNumbers.length === 4) {
+        const a = [...usedNums].sort((x, y) => x - y);
+        const b = [...requiredNumbers].map(Number).sort((x, y) => x - y);
+        for (let i = 0; i < 4; i++) {
+          if (a[i] !== b[i]) return false;
+        }
+      }
+
+      try {
+        const val = Function(`"use strict"; return (${raw});`)();
+        return typeof val === 'number' && Number.isFinite(val) && Math.abs(val - 24) < 0.0001;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function scorePlayerAnswer(q, rawAnswer, playerObj) {
+      let basePoints = 0;
+      let correct = false;
+      let displayText = '';
+      let matchedKeywords = [];
+
+      if (q.type === 'mc' || q.type === 'murdoku') {
+        const chosenIdx = Number(rawAnswer);
+        displayText = (q.options && q.options[chosenIdx]) || String(rawAnswer);
+        correct = chosenIdx === Number(q.correctIndex);
+        if (correct) basePoints = q.type === 'murdoku' ? 4 : 3;
+      } else if (q.type === '24game') {
+        displayText = String(rawAnswer || '');
+        correct = evaluate24Expression(displayText, q.numbers);
+        if (correct) basePoints = 3;
+      } else if (q.type === 'lingo') {
+        displayText = String(rawAnswer || '').trim().toUpperCase();
+        correct = displayText === String(q.word || '').trim().toUpperCase();
+        if (correct) basePoints = 4;
+      } else if (q.type === 'city') {
+        displayText = String(rawAnswer || '').trim();
+        const norm = displayText.toLowerCase();
+        const accepted = [String(q.answer || '').toLowerCase(), ...(q.acceptedAnswers || []).map((x) => x.toLowerCase())];
+        correct = accepted.some((a) => a && norm.includes(a));
+        if (correct) basePoints = 3;
+      } else if (q.type === 'order') {
+        const arr = Array.isArray(rawAnswer) ? rawAnswer : [];
+        displayText = arr.join(' → ');
+        const target = q.items || [];
+        let matches = 0;
+        target.forEach((it, idx) => {
+          const cleanTarget = it.replace(/\s*\(.*?\)\s*/g, '').trim().toLowerCase();
+          const cleanGiven = String(arr[idx] || '').replace(/\s*\(.*?\)\s*/g, '').trim().toLowerCase();
+          if (cleanTarget === cleanGiven) matches += 1;
+        });
+        basePoints = matches;
+        correct = matches === target.length;
+      } else if (q.type === 'puzzel') {
+        displayText = String(rawAnswer || '').trim();
+        const norm = displayText.toLowerCase();
+        (q.connections || []).forEach((conn) => {
+          const hitLabel = norm.includes(conn.label.toLowerCase());
+          const wordHits = (conn.words || []).filter((w) => norm.includes(w.toLowerCase())).length;
+          if (hitLabel || wordHits >= 2) {
+            matchedKeywords.push(conn.label);
+          }
+        });
+        basePoints = matchedKeywords.length * 2;
+        correct = basePoints > 0;
+      } else {
+        displayText = String(rawAnswer || '').trim();
+        const norm = displayText.toLowerCase();
+        const kws = q.keywords || [];
+        matchedKeywords = kws.filter((kw) => norm.includes(kw.toLowerCase()));
+        basePoints = Math.min(5, matchedKeywords.length);
+        correct = basePoints > 0;
+      }
+
+      if (playerObj && basePoints > 0) {
+        if (playerObj.activeNerf === 'freeze') {
+          basePoints = Math.max(1, Math.floor(basePoints / 2));
+        }
+        if (playerObj.usedBuffThisQ === 'double') {
+          basePoints *= 2;
+        } else if (playerObj.usedBuffThisQ === 'extratime') {
+          basePoints += 2;
+        }
+      }
+
+      return { correct, points: basePoints, displayText, matchedKeywords };
+    }
+
     // =========================================================================
-    // 9. MEDIA- & MURDOKU-HELPERS (INCLUSIEF AUTOMATISCHE RIJ- & KOLOMKRUISEN)
+    // 7. MURDOKU BORDLOGICA & RENDERING
     // =========================================================================
-    function renderHostImage(url, altText) {
-      if (!url) return '';
-      return `
-        <div class="rounded-2xl bg-black/45 border border-white/15 p-3 flex items-center justify-center">
-          <img
-            src="${escapeHtml(url)}"
-            alt="${escapeHtml(altText || 'Afbeelding')}"
-            class="max-h-72 sm:max-h-80 w-auto rounded-xl object-contain shadow-lg"
-            onerror="this.parentElement.innerHTML='<div class=\\'text-xs text-amber-300 py-4\\'>Afbeelding nog niet gevonden op GitHub: <code>${escapeHtml(url)}</code></div>'"
-          />
-        </div>
-      `;
-    }
-
-    function renderHostMedia(q) {
-      if (!q.youtubeId) return '';
-      const start = Number(q.youtubeStart) || 0;
-      const dur = Number(q.youtubeDuration) || 20;
-      const end = start + dur;
-      const src = `https://www.youtube.com/embed/${encodeURIComponent(q.youtubeId)}?autoplay=1&start=${start}&end=${end}&rel=0`;
-      return `
-        <div class="rounded-2xl bg-black/55 border border-[#f5c542]/35 p-3 space-y-2">
-          <div class="aspect-video max-h-64 w-full mx-auto rounded-xl overflow-hidden bg-black">
-            <iframe
-              id="host-yt-clip"
-              class="w-full h-full"
-              src="${src}"
-              title="YouTube fragment"
-              allow="autoplay; encrypted-media"
-              allowfullscreen
-            ></iframe>
-          </div>
-          <div class="flex items-center justify-between text-xs">
-            <span class="text-emerald-200/80">🎬 Fragment speelt ${dur} seconden (${start}s – ${end}s)</span>
-            <button type="button" data-action="replay-media" class="px-3 py-1 rounded-lg bg-[#f5c542]/20 hover:bg-[#f5c542]/30 text-[#f5c542] font-bold cursor-pointer">
-              🔁 Speel fragment (${dur}s) opnieuw
-            </button>
-          </div>
-        </div>
-      `;
-    }
-
-    function formatMurdokuClue(clueText) {
-      return escapeHtml(clueText).replace(/\*\*(.+?)\*\*/g, '<strong class="text-[#f5c542] font-extrabold">$1</strong>');
-    }
-
     function ensureMurdokuBoardState(store, qId) {
       if (!store[qId]) {
         store[qId] = {
@@ -2178,7 +1999,7 @@
           marks: {},
           eliminated: {},
           chosenKillerIdx: null,
-          showBoardOnPhone: false,
+          showBoardOnPhone: true,
           lastPlacedKey: null
         };
       }
@@ -2203,25 +2024,25 @@
 
     function renderMurdokuBoard(q, isRevealed, isClient) {
       const md = q.murdokuData;
-      if (!md) return '';
+      if (!md || !Array.isArray(md.rooms)) return '';
       const size = Number(md.gridSize) || 6;
       const scope = isClient ? 'player' : 'host';
       const st = ensureMurdokuBoardState(isClient ? murdokuClientState : murdokuHostState, q.id);
 
-      const roomColors = {
-        'Eetkamer': 'bg-amber-950/55 border-amber-500/35',
-        'Slaapkamer': 'bg-yellow-900/45 border-yellow-400/35',
-        'Keuken': 'bg-orange-950/55 border-orange-400/35',
-        'Veranda': 'bg-stone-800/70 border-stone-400/35',
-        'Voortuin': 'bg-emerald-950/65 border-emerald-400/35',
-        'Badkamer': 'bg-sky-950/60 border-sky-400/35',
-        'Woonkamer': 'bg-cyan-950/55 border-cyan-400/35',
-        'Vijver': 'bg-blue-950/65 border-blue-400/35',
-        'Bos': 'bg-emerald-950/70 border-emerald-400/35',
-        'Stoep': 'bg-slate-800/75 border-slate-400/35',
-        'Modderig Erf': 'bg-amber-950/70 border-amber-500/35',
-        'Weiland': 'bg-lime-950/60 border-lime-400/35',
-        'Varkensstal': 'bg-stone-900/75 border-stone-400/35'
+      const roomBgStyles = {
+        'Eetkamer': 'background-color: rgba(146, 118, 78, 0.42);',
+        'Slaapkamer': 'background-color: rgba(180, 152, 62, 0.40);',
+        'Keuken': 'background-color: rgba(194, 120, 56, 0.42);',
+        'Veranda': 'background-color: rgba(120, 102, 82, 0.48);',
+        'Voortuin': 'background-color: rgba(52, 138, 96, 0.44);',
+        'Badkamer': 'background-color: rgba(56, 132, 168, 0.44);',
+        'Woonkamer': 'background-color: rgba(68, 148, 162, 0.40);',
+        'Vijver': 'background-color: rgba(45, 118, 178, 0.48);',
+        'Bos': 'background-color: rgba(46, 125, 68, 0.48);',
+        'Stoep': 'background-color: rgba(100, 116, 139, 0.48);',
+        'Modderig Erf': 'background-color: rgba(133, 94, 54, 0.50);',
+        'Weiland': 'background-color: rgba(101, 138, 52, 0.46);',
+        'Varkensstal': 'background-color: rgba(92, 74, 62, 0.54);'
       };
 
       const suspectByCode = {};
@@ -2235,29 +2056,38 @@
         for (let c = 1; c <= size; c++) {
           const key = `${r},${c}`;
           const roomName = (md.rooms[r - 1] && md.rooms[r - 1][c - 1]) || '';
-          const baseColor = roomColors[roomName] || 'bg-slate-900/70 border-white/15';
+          const bgStyle = roomBgStyles[roomName] || 'background-color: rgba(30, 41, 59, 0.65);';
           const item = md.items ? md.items[key] : null;
           const markVal = activeMarks[key] || '';
           const placedSuspect = markVal && markVal !== 'X' ? suspectByCode[markVal] : null;
 
-          const topBorder = (r === 1 || (md.rooms[r - 2] && md.rooms[r - 2][c - 1] !== roomName)) ? 'border-t-2 border-t-white/75' : 'border-t border-t-white/15';
-          const leftBorder = (c === 1 || (md.rooms[r - 1] && md.rooms[r - 1][c - 2] !== roomName)) ? 'border-l-2 border-l-white/75' : 'border-l border-l-white/15';
-          const rightBorder = (c === size) ? 'border-r-2 border-r-white/75' : '';
-          const bottomBorder = (r === size) ? 'border-b-2 border-b-white/75' : '';
+          const topBorder = (r === 1 || (md.rooms[r - 2] && md.rooms[r - 2][c - 1] !== roomName)) ? 'border-t-2 border-t-white/85' : 'border-t border-t-white/20';
+          const leftBorder = (c === 1 || (md.rooms[r - 1] && md.rooms[r - 1][c - 2] !== roomName)) ? 'border-l-2 border-l-white/85' : 'border-l border-l-white/20';
+          const rightBorder = (c === size) ? 'border-r-2 border-r-white/85' : '';
+          const bottomBorder = (r === size) ? 'border-b-2 border-b-white/85' : '';
 
           const isKillerOrVictim = isRevealed && placedSuspect && (placedSuspect.code === md.killerCode || placedSuspect.code === md.victimCode);
 
-          let innerCell = '';
+          // Meubel/object blijft altijd zichtbaar in de cel, ook als er een kruisje overheen komt
+          const itemLayer = item
+            ? `<span class="text-base sm:text-lg leading-none select-none ${markVal === 'X' ? 'opacity-65' : ''}" title="${escapeHtml(item.label)}">${item.icon}</span>`
+            : '';
+
+          let overlayLayer = '';
           if (placedSuspect) {
-            innerCell = `
-              <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-black text-xs sm:text-sm text-slate-950 shadow-md ${isKillerOrVictim ? 'ring-2 ring-emerald-300 scale-110' : ''}" style="background:${placedSuspect.color || '#f5c542'}">
-                ${escapeHtml(placedSuspect.code)}
+            overlayLayer = `
+              <span class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-black text-xs sm:text-sm text-slate-950 shadow-md ${isKillerOrVictim ? 'ring-2 ring-emerald-300 scale-110' : ''}" style="background:${placedSuspect.color || '#f5c542'}">
+                  ${escapeHtml(placedSuspect.code)}
+                </span>
               </span>
             `;
           } else if (markVal === 'X') {
-            innerCell = `<span class="text-white/55 font-black text-base sm:text-lg leading-none">✕</span>`;
-          } else if (item) {
-            innerCell = `<span class="text-sm sm:text-base leading-none" title="${escapeHtml(item.label)}">${item.icon}</span>`;
+            overlayLayer = `
+              <span class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <span class="text-white/85 font-black text-lg sm:text-xl leading-none drop-shadow">✕</span>
+              </span>
+            `;
           }
 
           const showRoomTag = (r === size || (md.rooms[r] && md.rooms[r][c - 1] !== roomName)) &&
@@ -2266,12 +2096,14 @@
           gridHtml += `
             <button
               type="button"
+              style="${bgStyle}"
               ${isRevealed ? 'disabled' : `data-action="murdoku-cell" data-scope="${scope}" data-key="${key}"`}
-              class="relative aspect-square flex items-center justify-center ${baseColor} ${topBorder} ${leftBorder} ${rightBorder} ${bottomBorder} hover:brightness-125 transition cursor-pointer"
+              class="relative aspect-square flex items-center justify-center ${topBorder} ${leftBorder} ${rightBorder} ${bottomBorder} hover:brightness-125 transition cursor-pointer"
               title="${escapeHtml(roomName)}${item ? ' • ' + escapeHtml(item.label) : ''}"
             >
-              ${innerCell}
-              ${showRoomTag ? `<span class="absolute bottom-0.5 left-1 text-[8px] sm:text-[9px] font-black uppercase tracking-tight text-white/90 drop-shadow pointer-events-none">${escapeHtml(roomName)}</span>` : ''}
+              ${itemLayer}
+              ${overlayLayer}
+              ${showRoomTag ? `<span class="absolute bottom-0.5 left-1 text-[8px] sm:text-[9px] font-black uppercase tracking-tight text-white bg-black/45 px-1 rounded pointer-events-none">${escapeHtml(roomName)}</span>` : ''}
             </button>
           `;
         }
@@ -2336,8 +2168,8 @@
             `}
 
             <div class="${isClient ? 'w-full' : 'md:col-span-6'}">
-              <div class="relative max-w-[310px] w-full mx-auto">
-                <div class="grid ${gridColsClass} rounded-xl overflow-hidden shadow-xl select-none">
+              <div class="relative max-w-[330px] w-full mx-auto">
+                <div class="grid ${gridColsClass} rounded-xl overflow-hidden shadow-xl select-none border border-white/40">
                   ${gridHtml}
                 </div>
                 ${!isRevealed ? `
@@ -2359,7 +2191,7 @@
     }
 
     // =========================================================================
-    // 10. HOST WEERGAVE (TV / LAPTOP)
+    // 8. HOST WEERGAVE (TV / LAPTOP)
     // =========================================================================
     function renderCamelTrackSidebar() {
       const sorted = [...players].sort((a, b) => b.score - a.score);
@@ -2764,7 +2596,7 @@
     }
 
     // =========================================================================
-    // 11. DEELNEMER WEERGAVE (TELEFOON: VRAGEN, MURDOKU, LINGO, WINKEL, KAMELENRACE)
+    // 9. DEELNEMER WEERGAVE (TELEFOON: VRAGEN, MURDOKU, LINGO, WINKEL, KAMELENRACE)
     // =========================================================================
     function renderKerstShopHtml(me, allPlayers) {
       const selectedItem = POWERUPS.find((x) => x.id === shopSelectedItemId) || null;
@@ -3266,7 +3098,7 @@
     }
 
     // =========================================================================
-    // 12. KAMELENRACE CANVAS-FYSICA (3 BALLEN, ACHTERWAND = 0 PT)
+    // 10. KAMELENRACE CANVAS-FYSICA (3 BALLEN, ACHTERWAND = 0 PT)
     // =========================================================================
     function mountKermisCanvas() {
       if (typeof kermisCleanupFn === 'function') {
@@ -3438,7 +3270,7 @@
     }
 
     // =========================================================================
-    // 13. MODALS: VRAGENKIEZER, GEOGUESSR ZIJSTAP & VRAGEN-EDITOR
+    // 11. MODALS: VRAGENKIEZER, GEOGUESSR ZIJSTAP & VRAGEN-EDITOR
     // =========================================================================
     function openModal(html) {
       const overlay = document.getElementById('modal-overlay');
@@ -3707,7 +3539,7 @@
     }
 
     // =========================================================================
-    // 14. CENTRALE EVENT LISTENERS (KLIK, FORMULIEREN & EDITOR-INVOER)
+    // 12. CENTRALE EVENT LISTENERS (KLIK, FORMULIEREN & EDITOR-INVOER)
     // =========================================================================
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-action]');
@@ -3773,6 +3605,7 @@
           score: 0,
           inventory: [],
           lastAnswer: '',
+          lastKeywords: [],
           lastPoints: 0,
           lastCorrect: false
         });
