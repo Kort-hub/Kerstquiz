@@ -113,7 +113,7 @@
         <span class="w-10 h-10 rounded-2xl bg-[#f5c542]/15 border border-[#f5c542]/40 flex items-center justify-center text-2xl shadow-inner group-hover:scale-105 transition">🎄</span>
         <span>
           <span class="block font-festive text-2xl sm:text-3xl leading-none text-[#f5c542]">De Grote Kerst Pubquiz</span>
-          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Lingo • Murdoku • v9.5</span>
+          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Lingo • Murdoku • v9.6</span>
         </span>
       </button>
 
@@ -184,7 +184,7 @@
 
   <!-- Versiebadge rechtsonder -->
   <div id="version-badge" class="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-[#061611]/90 border border-[#f5c542]/30 text-[11px] font-mono font-bold text-[#f5c542]/90">
-    v9.5 • set v22
+    v9.6 • set v23
   </div>
 
   <!-- Modaal venster -->
@@ -194,17 +194,17 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v9.5 • set v22)
+    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v9.6 • set v23)
     // =========================================================================
     const PEER_PREFIX = 'kerstquiz-';
-    const APP_VERSION = 'v9.5';
-    const DEFAULT_QUESTIONS_VERSION = 22;
-    const STORAGE_QUESTIONS_KEY = 'kerstquiz_questions_v22';
-    const STORAGE_FACTS_KEY = 'kerstquiz_catfacts_v22';
-    const STORAGE_DISABLED_KEY = 'kerstquiz_disabled_ids_v22';
-    const STORAGE_DIRTY_KEY = 'kerstquiz_custom_dirty_v22';
-    const STORAGE_PIN_KEY = 'kerstquiz_host_pin_v22';
-    const CLIENT_ID_KEY = 'kerstquiz_client_id_v22';
+    const APP_VERSION = 'v9.6';
+    const DEFAULT_QUESTIONS_VERSION = 23;
+    const STORAGE_QUESTIONS_KEY = 'kerstquiz_questions_v23';
+    const STORAGE_FACTS_KEY = 'kerstquiz_catfacts_v23';
+    const STORAGE_DISABLED_KEY = 'kerstquiz_disabled_ids_v23';
+    const STORAGE_DIRTY_KEY = 'kerstquiz_custom_dirty_v23';
+    const STORAGE_PIN_KEY = 'kerstquiz_host_pin_v23';
+    const CLIENT_ID_KEY = 'kerstquiz_client_id_v23';
 
     const AVATARS = ['🎅', '🤶', '🦌', '⛄', '🧝', '🍪', '🎄', '🎁', '🔔', '🕯️', '🧦', '🐧', '🐻‍❄️', '🌟'];
 
@@ -304,504 +304,61 @@
 
     const EMBEDDED_QUESTIONS = /*__EMBEDDED_QUESTIONS_START__*/[
       // =====================================================================
-      // CATEGORIE 1: FILM (Hedendaagse films & series + Film by the Sea 2026)
-      // =====================================================================
-      {
-        id: 'film_1',
-        type: 'mc',
-        category: 'Film',
-        roundTag: 'Film • MovieMeter Topper',
-        prompt: 'Welke acteur speelt de hoofdrol in Paul Thomas Andersons veelgeprezen film "One Battle After Another"?',
-        time: 25,
-        options: ['Leonardo DiCaprio', 'Timothée Chalamet', 'Cillian Murphy', 'Ryan Gosling'],
-        correctIndex: 0,
-        hint: 'Hij won eerder een Oscar voor The Revenant.',
-        explanation: 'Leonardo DiCaprio schittert in Paul Thomas Andersons "One Battle After Another", een van de hoogst gewaardeerde films op MovieMeter.'
-      },
-      {
-        id: 'film_2',
-        type: 'mc',
-        category: 'Film',
-        roundTag: 'Film • Bioscoophit',
-        prompt: 'In de bovennatuurlijke thriller "Sinners" van regisseur Ryan Coogler speelt één acteur een tweeling. Wie is dat?',
-        time: 25,
-        options: ['Michael B. Jordan', 'Daniel Kaluuya', 'John Boyega', 'Idris Elba'],
-        correctIndex: 0,
-        hint: 'Hij werkte eerder met Ryan Coogler aan Creed en Black Panther.',
-        explanation: 'Michael B. Jordan vertolkt beide tweelingbroers in Ryan Cooglers bioscoophit "Sinners".'
-      },
-      {
-        id: 'film_3',
-        type: 'mc',
-        category: 'Film',
-        roundTag: 'Film • Trailerfragment (20s)',
-        prompt: 'Uit welke grootschalige sci-fi bioscoopfilm van Denis Villeneuve komt dit trailerfragment?',
-        time: 30,
-        youtubeId: 'Way9Dexny3w',
-        youtubeStart: 15,
-        youtubeDuration: 20,
-        options: ['Dune: Part Two', 'The Creator', 'Rebel Moon', 'Foundation'],
-        correctIndex: 0,
-        hint: 'Zandwormen op de woestijnplaneet Arrakis!',
-        explanation: 'Dit is de officiële trailer van "Dune: Part Two" (met Timothée Chalamet en Zendaya).'
-      },
-      {
-        id: 'film_4',
-        type: 'mc',
-        category: 'Film',
-        roundTag: 'Film & Series • Streaminghit',
-        prompt: 'Hoe heet het mysterieuze bedrijf uit de hitserie "Severance" waar werknemers hun werk- en privégeheugen laten scheiden?',
-        time: 25,
-        options: ['Lumon Industries', 'Waystar Royco', 'Vought International', 'Cyberdyne Systems'],
-        correctIndex: 0,
-        hint: 'De naam begint met een L en doet denken aan licht.',
-        explanation: 'Mark Scout en zijn collega’s werken op de "severed floor" van Lumon Industries.'
-      },
-      {
-        id: 'film_5',
-        type: 'mc',
-        category: 'Film',
-        roundTag: 'Film & Series • Netflix',
-        prompt: 'Welke veelbesproken Britse Netflix-miniserie met Stephen Graham werd elke aflevering in één ononderbroken camerashot gefilmd?',
-        time: 25,
-        options: ['Adolescence', 'Baby Reindeer', 'Black Doves', 'The Gentlemen'],
-        correctIndex: 0,
-        hint: 'De titel betekent letterlijk "puberteit / jeugdjaren".',
-        explanation: 'De Britse serie "Adolescence" maakte wereldwijd indruk door elke aflevering in één doorlopende take op te nemen.'
-      },
-      {
-        id: 'film_6',
-        type: 'mc',
-        category: 'Film',
-        roundTag: 'Film & Series • HBO',
-        prompt: 'In welk Aziatisch land speelt het derde seizoen van de satirische hitserie "The White Lotus" zich af?',
-        time: 25,
-        options: ['Thailand', 'Japan', 'Zuid-Korea', 'Indonesië'],
-        correctIndex: 0,
-        hint: 'Na Hawaï (S1) en Sicilië (S2) reisde de crew naar het "Land van de Glimlach".',
-        explanation: 'Seizoen 3 van The White Lotus werd opgenomen op Koh Samui, Phuket en in Bangkok (Thailand).'
-      },
-      {
-        id: 'film_7',
-        type: 'mc',
-        category: 'Film',
-        roundTag: 'Film • Bioscoop 2026',
-        prompt: 'Welk epos van Homerus verfilmde regisseur Christopher Nolan als zijn grote opvolger van Oppenheimer?',
-        time: 25,
-        options: ['The Odyssey', 'The Iliad', 'Aeneid', 'Troy'],
-        correctIndex: 0,
-        hint: 'De tienjarige thuisreis van Odysseus na de Trojaanse Oorlog.',
-        explanation: 'Christopher Nolan bracht in 2026 "The Odyssey" uit met o.a. Matt Damon en Tom Holland.'
-      },
-      {
-        id: 'film_8',
-        type: 'mc',
-        category: 'Film',
-        roundTag: 'Film • Film by the Sea 2026 (Vlissingen)',
-        prompt: 'Welk iconische Nederlandse filmduo ontving op Film by the Sea 2026 in Vlissingen de Career Achievement Award?',
-        time: 25,
-        options: ['Dick Maas & Huub Stapel', 'Paul Verhoeven & Rutger Hauer', 'Martin Koolhoven & Carice van Houten', 'Alex van Warmerdam & Pierre Bokma'],
-        correctIndex: 0,
-        hint: 'Bekend van De Lift, Flodder en Amsterdamned!',
-        explanation: 'Regisseur Dick Maas en acteur Huub Stapel werden op Film by the Sea 2026 in Vlissingen geëerd met de Career Achievement Award.'
-      },
-
-      // =====================================================================
-      // CATEGORIE 2: MUZIEK & FILMMUZIEK (Mix 60+ & 30/40 + Top 2000)
-      // =====================================================================
-      {
-        id: 'muz_1',
-        type: 'mc',
-        category: 'Muziek & Filmmuziek',
-        roundTag: 'Muziek • Klassieker (~60 jaar)',
-        prompt: 'In welk jaar bracht Wham! hun onverwoestbare kerstklassieker "Last Christmas" oorspronkelijk uit?',
-        time: 25,
-        youtubeId: 'E8gmARGvPlI',
-        youtubeStart: 45,
-        youtubeDuration: 20,
-        options: ['1984', '1981', '1987', '1989'],
-        correctIndex: 0,
-        hint: 'Het jaar van George Orwells beroemde boek én Band Aid.',
-        explanation: 'George Michael en Andrew Ridgeley brachten "Last Christmas" uit in december 1984.'
-      },
-      {
-        id: 'muz_2',
-        type: 'mc',
-        category: 'Muziek & Filmmuziek',
-        roundTag: 'Muziek • 00s Anthem (30’ers & 40’ers)',
-        prompt: 'Van welke Amerikaanse rockband uit Las Vegas is deze wereldhit die al sinds 2004 onafgebroken in de Britse hitlijsten staat?',
-        time: 25,
-        youtubeId: 'j8tZs6G_h7U',
-        youtubeStart: 30,
-        youtubeDuration: 20,
-        options: ['The Killers', 'Kings of Leon', 'Franz Ferdinand', 'Interpol'],
-        correctIndex: 0,
-        hint: 'Zanger Brandon Flowers zingt "Coming out of my cage..."',
-        explanation: '"Mr. Brightside" van The Killers (2003/2004) is een van de grootste meezingers voor dertigers en veertigers.'
-      },
-      {
-        id: 'muz_3',
-        type: 'mc',
-        category: 'Muziek & Filmmuziek',
-        roundTag: 'Filmmuziek • 20s Fragment',
-        prompt: 'Welke beroemde filmcomponist schreef dit kerkorgel-thema voor Christopher Nolans "Interstellar"?',
-        time: 30,
-        youtubeId: '2YA0OK7OFkk',
-        youtubeStart: 60,
-        youtubeDuration: 20,
-        options: ['Hans Zimmer', 'John Williams', 'Ludwig Göransson', 'Howard Shore'],
-        correctIndex: 0,
-        hint: 'Duitse grootmeester achter o.a. The Lion King, Gladiator en Inception.',
-        explanation: 'Hans Zimmer componeerde de iconische orgelmuziek voor Interstellar (2014).'
-      },
-      {
-        id: 'muz_4',
-        type: 'mc',
-        category: 'Muziek & Filmmuziek',
-        roundTag: 'Muziek • 80s Videoclip (~60 jaar)',
-        prompt: 'Uit welk Scandinavisch land komt het trio a-ha, bekend van "Take On Me"?',
-        time: 25,
-        youtubeId: 'djV11Xbc914',
-        youtubeStart: 50,
-        youtubeDuration: 20,
-        options: ['Noorwegen', 'Zweden', 'Denemarken', 'Finland'],
-        correctIndex: 0,
-        hint: 'Morten Harket, Magne Furuholmen en Pål Waaktaar komen uit Oslo.',
-        explanation: 'a-ha is de succesvolste popband uit Noorwegen!'
-      },
-      {
-        id: 'muz_5',
-        type: 'mc',
-        category: 'Muziek & Filmmuziek',
-        roundTag: 'Muziek • NPO Radio 2 Top 2000 (Dec 2026)',
-        prompt: 'Voor de hoeveelste keer voert Queen met "Bohemian Rhapsody" in december 2026 de NPO Radio 2 Top 2000 aan?',
-        time: 25,
-        options: ['Voor de 23e keer', 'Voor de 15e keer', 'Voor de 28e keer', 'Voor de 19e keer'],
-        correctIndex: 0,
-        hint: 'De lijst bestaat sinds 1999 (28 edities), en Queen miste slechts 5 keer de koppositie.',
-        explanation: 'Queen staat in de Top 2000 van december 2026 voor de 23e keer op nummer 1!'
-      },
-      {
-        id: 'muz_6',
-        type: 'mc',
-        category: 'Muziek & Filmmuziek',
-        roundTag: 'Muziek & Series • Generatiebrug',
-        prompt: 'Welk nummer van Kate Bush uit 1985 keerde dankzij de Netflix-serie "Stranger Things" terug naar nummer 1 wereldwijd?',
-        time: 25,
-        options: ['Running Up That Hill', 'Wuthering Heights', 'Babooshka', 'Cloudbusting'],
-        correctIndex: 0,
-        hint: 'Het was het favoriete cassettebandje van personage Max Mayfield.',
-        explanation: '"Running Up That Hill (A Deal with God)" werd in 2022 opnieuw een wereldhit door Stranger Things.'
-      },
-      {
-        id: 'muz_7',
-        type: 'mc',
-        category: 'Muziek & Filmmuziek',
-        roundTag: 'Muziek • Disco & Soul (~60 jaar)',
-        prompt: 'Welke datum bezingt Earth, Wind & Fire in de openingszin van hun wereldhit "September"?',
-        time: 25,
-        options: ['De 21e nacht van september', 'De 1e nacht van september', 'De 14e nacht van september', 'De 30e nacht van september'],
-        correctIndex: 0,
-        hint: '"Do you remember, the ... night of September?"',
-        explanation: '"Do you remember, the 21st night of September?" — uitgebracht in 1978.'
-      },
-      {
-        id: 'muz_8',
-        type: 'mc',
-        category: 'Muziek & Filmmuziek',
-        roundTag: 'Muziek • Nederrock (30’ers & 40’ers)',
-        prompt: 'Met welke debuutsingle brak de Haagse zangeres Anouk in 1997 in één klap door in heel Europa?',
-        time: 25,
-        options: ["Nobody's Wife", 'Girl', 'R U Kiddin’ Me', 'Birds'],
-        correctIndex: 0,
-        hint: 'Stond op haar debuutalbum "Together Alone".',
-        explanation: '"Nobody’s Wife" (1997) maakte Anouk direct tot Nederlands grootste rockzangeres.'
-      },
-
-      // =====================================================================
-      // CATEGORIE 3: 24-GAME (kaarten/kaart-1.png t/m kaarten/kaart-8.png)
-      // =====================================================================
-      {
-        id: '24_1',
-        type: '24game',
-        category: '24-Game',
-        roundTag: '24-Game • Kaart 1',
-        prompt: 'Maak precies 24 met de 4 getallen van Kaart 1 (+, −, ×, ÷):',
-        time: 55,
-        imageUrl: 'kaarten/kaart-1.png',
-        numbers: [2, 4, 8, 8],
-        sampleSolution: '8 × (4 - 2) + 8 = 24',
-        hint: 'Combineer 8 × 2 + 8 of (8 − 2) × (8 − 4).',
-        explanation: 'Bijvoorbeeld: 8 × (4 - 2) + 8 = 24 of (8 - 2) × (8 - 4) = 24.'
-      },
-      {
-        id: '24_2',
-        type: '24game',
-        category: '24-Game',
-        roundTag: '24-Game • Kaart 2',
-        prompt: 'Maak precies 24 met de 4 getallen van Kaart 2 (+, −, ×, ÷):',
-        time: 55,
-        imageUrl: 'kaarten/kaart-2.png',
-        numbers: [],
-        sampleSolution: 'Geldige som met de 4 getallen van Kaart 2 = 24',
-        hint: 'Kijk goed naar de 4 getallen op de kaart op het TV-scherm.',
-        explanation: 'Elke geldige som met de 4 getallen van Kaart 2 die uitkomt op 24 telt goed!'
-      },
-      {
-        id: '24_3',
-        type: '24game',
-        category: '24-Game',
-        roundTag: '24-Game • Kaart 3',
-        prompt: 'Maak precies 24 met de 4 getallen van Kaart 3 (+, −, ×, ÷):',
-        time: 55,
-        imageUrl: 'kaarten/kaart-3.png',
-        numbers: [],
-        sampleSolution: 'Geldige som met de 4 getallen van Kaart 3 = 24',
-        hint: 'Gebruik alle 4 getallen op de kaart precies één keer.',
-        explanation: 'Elke geldige som met de 4 getallen van Kaart 3 die uitkomt op 24 telt goed!'
-      },
-      {
-        id: '24_4',
-        type: '24game',
-        category: '24-Game',
-        roundTag: '24-Game • Kaart 4',
-        prompt: 'Maak precies 24 met de 4 getallen van Kaart 4 (+, −, ×, ÷):',
-        time: 55,
-        imageUrl: 'kaarten/kaart-4.png',
-        numbers: [],
-        sampleSolution: 'Geldige som met de 4 getallen van Kaart 4 = 24',
-        hint: 'Denk aan vermenigvuldigen richting 24 (zoals 3 × 8, 4 × 6 of 2 × 12).',
-        explanation: 'Elke geldige som met de 4 getallen van Kaart 4 die uitkomt op 24 telt goed!'
-      },
-      {
-        id: '24_5',
-        type: '24game',
-        category: '24-Game',
-        roundTag: '24-Game • Kaart 5',
-        prompt: 'Maak precies 24 met de 4 getallen van Kaart 5 (+, −, ×, ÷):',
-        time: 55,
-        imageUrl: 'kaarten/kaart-5.png',
-        numbers: [],
-        sampleSolution: 'Geldige som met de 4 getallen van Kaart 5 = 24',
-        hint: 'Soms helpt een breuk of delen om precies op 24 uit te komen!',
-        explanation: 'Elke geldige som met de 4 getallen van Kaart 5 die uitkomt op 24 telt goed!'
-      },
-      {
-        id: '24_6',
-        type: '24game',
-        category: '24-Game',
-        roundTag: '24-Game • Kaart 6',
-        prompt: 'Maak precies 24 met de 4 getallen van Kaart 6 (+, −, ×, ÷):',
-        time: 55,
-        imageUrl: 'kaarten/kaart-6.png',
-        numbers: [],
-        sampleSolution: 'Geldige som met de 4 getallen van Kaart 6 = 24',
-        hint: 'Gebruik haakjes ( ) als je eerst wilt optellen of aftrekken.',
-        explanation: 'Elke geldige som met de 4 getallen van Kaart 6 die uitkomt op 24 telt goed!'
-      },
-      {
-        id: '24_7',
-        type: '24game',
-        category: '24-Game',
-        roundTag: '24-Game • Kaart 7',
-        prompt: 'Maak precies 24 met de 4 getallen van Kaart 7 (+, −, ×, ÷):',
-        time: 55,
-        imageUrl: 'kaarten/kaart-7.png',
-        numbers: [],
-        sampleSolution: 'Geldige som met de 4 getallen van Kaart 7 = 24',
-        hint: 'Controleer of je alle 4 getallen op de kaart hebt verwerkt.',
-        explanation: 'Elke geldige som met de 4 getallen van Kaart 7 die uitkomt op 24 telt goed!'
-      },
-      {
-        id: '24_8',
-        type: '24game',
-        category: '24-Game',
-        roundTag: '24-Game • Kaart 8',
-        prompt: 'Maak precies 24 met de 4 getallen van Kaart 8 (+, −, ×, ÷):',
-        time: 55,
-        imageUrl: 'kaarten/kaart-8.png',
-        numbers: [],
-        sampleSolution: 'Geldige som met de 4 getallen van Kaart 8 = 24',
-        hint: 'Laatste 24-kaart: pak die 4 punten!',
-        explanation: 'Elke geldige som met de 4 getallen van Kaart 8 die uitkomt op 24 telt goed!'
-      },
-
-      // =====================================================================
-      // CATEGORIE 4: LINGO (120 seconden + willekeurige startletter)
-      // =====================================================================
-      {
-        id: 'lingo_1',
-        type: 'lingo',
-        category: 'Lingo',
-        roundTag: 'Lingo • Kerstwoord 1',
-        prompt: 'Raad het 5-letterwoord binnen 6 beurten!',
-        time: 120,
-        word: 'LICHT',
-        hint: 'Brandt in de kerstboom én in de duisternis.',
-        explanation: 'Het Lingo-woord was LICHT!'
-      },
-      {
-        id: 'lingo_2',
-        type: 'lingo',
-        category: 'Lingo',
-        roundTag: 'Lingo • Kerstwoord 2',
-        prompt: 'Raad het 5-letterwoord binnen 6 beurten!',
-        time: 120,
-        word: 'KRANS',
-        hint: 'Hangt vaak met dennengroen en linten aan de voordeur.',
-        explanation: 'Het Lingo-woord was KRANS!'
-      },
-      {
-        id: 'lingo_3',
-        type: 'lingo',
-        category: 'Lingo',
-        roundTag: 'Lingo • Kerstwoord 3',
-        prompt: 'Raad het 5-letterwoord binnen 6 beurten!',
-        time: 120,
-        word: 'ENGEL',
-        hint: 'Zweeft boven de kribbe of staat als piek op de boom.',
-        explanation: 'Het Lingo-woord was ENGEL!'
-      },
-
-      // =====================================================================
-      // CATEGORIE 5: RAAD DE STAD (maps/maps-1.png t/m maps/maps-5.png)
-      // =====================================================================
-      {
-        id: 'city_1',
-        type: 'city',
-        category: 'Raad de Stad',
-        roundTag: 'Raad de Stad • Kaart 1',
-        prompt: 'Welke Europese hoofdstad zie je op deze kaart?',
-        time: 45,
-        imageUrl: 'maps/maps-1.png',
-        answer: 'Parijs',
-        acceptedAnswers: ['parijs', 'paris'],
-        clues: ['De Seine stroomt in een boog door de stad', 'Bekend van de Eiffeltoren en het Louvre', 'Hoofdstad van Frankrijk'],
-        explanation: 'Dit is Parijs, aan de rivier de Seine!'
-      },
-      {
-        id: 'city_2',
-        type: 'city',
-        category: 'Raad de Stad',
-        roundTag: 'Raad de Stad • Kaart 2',
-        prompt: 'Welke klassieke muziekstad zie je op deze kaart?',
-        time: 45,
-        imageUrl: 'maps/maps-2.png',
-        answer: 'Wenen',
-        acceptedAnswers: ['wenen', 'wien', 'vienna'],
-        clues: ['Ligt aan de Donau', 'Stad van Mozart, Strauss en de Sachertorte', 'Hoofdstad van Oostenrijk'],
-        explanation: 'Dit is Wenen (Wien), de hoofdstad van Oostenrijk!'
-      },
-      {
-        id: 'city_3',
-        type: 'city',
-        category: 'Raad de Stad',
-        roundTag: 'Raad de Stad • Kaart 3',
-        prompt: 'Welke stad zie je op deze kaart?',
-        time: 45,
-        imageUrl: 'maps/maps-3.png',
-        answer: 'Praag',
-        acceptedAnswers: ['praag', 'prague', 'praha'],
-        clues: ['De rivier de Moldau slingert door het centrum', 'Beroemd om de Karelsbrug en de Astronomische Klok', 'Hoofdstad van Tsjechië'],
-        explanation: 'Dit is Praag (Praha) aan de Moldau!'
-      },
-      {
-        id: 'city_4',
-        type: 'city',
-        category: 'Raad de Stad',
-        roundTag: 'Raad de Stad • Kaart 4',
-        prompt: 'Welke wereldstad zie je op deze kaart?',
-        time: 45,
-        imageUrl: 'maps/maps-4.png',
-        answer: 'Tokio',
-        acceptedAnswers: ['tokio', 'tokyo'],
-        clues: ['Ligt aan een grote baai in Oost-Azië', 'Bekend van Shibuya Crossing en de Skytree', 'Hoofdstad van Japan'],
-        explanation: 'Dit is Tokio (Tokyo) in Japan!'
-      },
-      {
-        id: 'city_5',
-        type: 'city',
-        category: 'Raad de Stad',
-        roundTag: 'Raad de Stad • Kaart 5',
-        prompt: 'Welke metropool zie je op deze kaart?',
-        time: 45,
-        imageUrl: 'maps/maps-5.png',
-        answer: 'New York',
-        acceptedAnswers: ['new york', 'new york city', 'nyc', 'manhattan'],
-        clues: ['Een langwerpig eiland tussen de Hudson en East River', 'Met een groot rechthoekig park in het midden', 'The Big Apple'],
-        explanation: 'Dit is New York (Manhattan met Central Park)!'
-      },
-
-      // =====================================================================
-      // CATEGORIE 6: SHOWBIZ
-      // =====================================================================
-      {
-        id: 'show_1',
-        type: 'mc',
-        category: 'Showbiz',
-        roundTag: 'Showbiz • Nederlandse TV-geschiedenis',
-        prompt: 'Welk van deze begrippen werd in de Nederlandse taal geïntroduceerd door het legendarische duo Van Kooten & De Bie?',
-        time: 25,
-        options: ['Doemdenken', 'Poldermodel', 'Glazen plafond', 'Zwevende kiezer'],
-        correctIndex: 0,
-        hint: 'Zij bedachten ook woorden als "regelneef" en "jemig de pemig".',
-        explanation: 'Van Kooten & De Bie introduceerden o.a. "doemdenken", "regelneef" en "jemig de pemig" in de Nederlandse taal.'
-      },
-      {
-        id: 'show_2',
-        type: 'mc',
-        category: 'Showbiz',
-        roundTag: 'Showbiz • Theater & Cultuur',
-        prompt: 'Aan welke rivier in Amsterdam staat het moderne gebouw van Nationale Opera & Ballet (de Stopera)?',
-        time: 25,
-        options: ['De Amstel', 'Het IJ', 'De Prinsengracht', 'De Singel'],
-        correctIndex: 0,
-        hint: 'Vlak bij het Waterlooplein en de Blauwbrug.',
-        explanation: 'Nationale Opera & Ballet ligt direct aan de Amstel in het centrum van Amsterdam.'
-      },
-
-      // =====================================================================
-      // CATEGORIE 7: MURDOKU (4 interactieve zaken + ruimte voor meer!)
+      // CATEGORIE 7: MURDOKU (Jouw zaken + ruimte voor meer!)
       // =====================================================================
       {
         id: 'murdoku_24h',
         type: 'murdoku',
         category: 'Murdoku',
-        roundTag: 'Murdoku • 24-uurs Levering (6×6)',
-        prompt: 'Wie is de moordenaar van Viraj in deze Murdoku ("24-uurs Levering 6×6")?',
+        roundTag: 'Murdoku • 24-uurs levering (6×6)',
+        prompt: 'Wie is de moordenaar van Viraj in "24-uurs levering (6×6)"?',
         time: 95,
         options: ['Carol', 'Alexander', 'Bella', 'Dalia', 'Evangeline'],
         correctIndex: 0,
         murdokuData: {
           gridSize: 6,
-          title: '24-uurs Levering (6×6)',
+          title: '24-uurs levering (6×6)',
           solvedRoom: 'Keuken',
           suspects: [
-            { code: 'A', name: 'Alexander', clue: 'Hij was naast de doos.', row: 6, col: 1, color: '#f97316' },
-            { code: 'B', name: 'Bella', clue: 'Zij zat op een stoel.', row: 1, col: 2, color: '#38bdf8' },
-            { code: 'C', name: 'Carol', clue: 'Zij was de enige persoon op een kleed.', row: 3, col: 5, color: '#34d399', isKiller: true },
-            { code: 'D', name: 'Dalia', clue: 'Zij was in de Slaapkamer.', row: 2, col: 4, color: '#fde047' },
-            { code: 'E', name: 'Evangeline', clue: 'Zij was naast een struik of een plant.', row: 5, col: 3, color: '#c084fc' },
-            { code: 'V', name: 'Viraj', clue: 'Het Slachtoffer. Hij was alleen met de moordenaar.', row: 4, col: 6, color: '#fb7185', isVictim: true }
+            { code: 'A', name: 'Alexander', clue: 'Hij stond naast de doos.', row: 6, col: 1, color: '#9a5b4a' },
+            { code: 'B', name: 'Bella', clue: 'Zij zat op een stoel.', row: 1, col: 2, color: '#4d8b55' },
+            { code: 'C', name: 'Carol', clue: 'Zij was de enige persoon op een tapijt.', row: 3, col: 5, color: '#5d9aa6', isKiller: true },
+            { code: 'D', name: 'Dalia', clue: 'Zij was in de slaapkamer.', row: 2, col: 4, color: '#6b79b8' },
+            { code: 'E', name: 'Evangeline', clue: 'Zij stond naast een struik of een plant.', row: 5, col: 3, color: '#6b5385' },
+            { code: 'V', name: 'Viraj', clue: 'Het Slachtoffer. Hij was alleen met de moordenaar.', row: 4, col: 6, color: '#c49799', isVictim: true }
           ],
           rooms: [
-            { name: 'SLAAPKAMER', bg: '#475569', cells: ['1,1','1,2','1,3','1,4','2,1','2,2','2,3','2,4'] },
-            { name: 'KEUKEN', bg: '#785c42', cells: ['1,5','1,6','2,5','2,6','3,5','3,6','4,5','4,6'] },
-            { name: 'WOONKAMER', bg: '#2c5266', cells: ['3,1','3,2','3,3','3,4','4,1','4,2','4,3','4,4','5,1','5,2','5,3','5,4','5,5','5,6','6,1','6,2','6,3','6,4','6,5','6,6'] }
+            { name: 'EETKAMER', bg: '#b8ad96', labelCell: '4,2', cells: ['1,1','1,2','1,3','2,1','2,2','2,3','3,1','3,2','3,3','4,1','4,2','4,3'] },
+            { name: 'SLAAPKAMER', bg: '#c9b975', labelCell: '2,5', cells: ['1,4','1,5','1,6','2,4','2,5','2,6'] },
+            { name: 'KEUKEN', bg: '#c7a77b', labelCell: '4,5', cells: ['3,4','3,5','3,6','4,4','4,5','4,6'] },
+            { name: 'VERANDA', bg: '#a89374', labelCell: '6,1', cells: ['5,1','5,2','6,1','6,2'] },
+            { name: 'VOORTUIN', bg: '#84b5a6', labelCell: '6,4', cells: ['5,3','5,4','5,5','5,6','6,3','6,4','6,5','6,6'] }
           ],
           furniture: [
             { row: 1, col: 2, icon: '🪑', label: 'Stoel' },
-            { row: 2, col: 3, icon: '🟫', label: 'Kleed' },
-            { row: 2, col: 6, icon: '🪴', label: 'Plant' },
-            { row: 3, col: 5, icon: '🟫', label: 'Kleed' },
-            { row: 4, col: 1, icon: '🪑', label: 'Stoel' },
-            { row: 5, col: 2, icon: '🌿', label: 'Struik' },
+            { row: 1, col: 4, icon: '🛏️', label: 'Bed' },
+            { row: 1, col: 5, icon: '🛏️', label: 'Bed' },
+            { row: 1, col: 6, icon: '🟨', label: 'Tapijt' },
+            { row: 2, col: 1, icon: '🪑', label: 'Stoel' },
+            { row: 2, col: 2, icon: '🍽️', label: 'Eettafel' },
+            { row: 2, col: 5, icon: '🪴', label: 'Plant' },
+            { row: 2, col: 6, icon: '🟨', label: 'Tapijt' },
+            { row: 3, col: 1, icon: '🪑', label: 'Stoel' },
+            { row: 3, col: 2, icon: '🍽️', label: 'Eettafel' },
+            { row: 3, col: 4, icon: '🟨', label: 'Tapijt' },
+            { row: 3, col: 5, icon: '🟨', label: 'Tapijt' },
+            { row: 4, col: 1, icon: '🪴', label: 'Plant' },
+            { row: 4, col: 4, icon: '🍳', label: 'Aanrecht' },
+            { row: 4, col: 5, icon: '🍳', label: 'Aanrecht' },
+            { row: 5, col: 1, icon: '🟨', label: 'Tapijt' },
+            { row: 5, col: 2, icon: '🟨', label: 'Tapijt' },
+            { row: 5, col: 4, icon: '🌿', label: 'Struik' },
             { row: 6, col: 2, icon: '📦', label: 'Doos' },
-            { row: 6, col: 3, icon: '🟫', label: 'Kleed' }
+            { row: 6, col: 5, icon: '🌿', label: 'Struik' }
           ]
         },
-        hint: 'Carol is de enige op een kleed, dus Alexander mag niet op het kleed naast de doos (6,3) en staat op (6,1). Dan blijft voor Bella stoel (1,2) over!',
-        explanation: 'Carol (3,5) en slachtoffer Viraj (4,6) zijn als enigen samen in de Keuken — Carol is de moordenaar! Overige plekken: Alexander (6,1), Bella (1,2), Dalia (2,4) en Evangeline (5,3).'
+        hint: 'Dalia is in de Slaapkamer op (2,4). Carol is de enige op een tapijt, dus Alexander kan niet op het tapijt (5,2) en staat op (6,1) naast de doos. Bella zit op stoel (1,2), Evangeline staat op (5,3) naast de struik — zo blijven Carol (3,5) en Viraj (4,6) alleen over in de Keuken!',
+        explanation: 'Carol (3,5) en slachtoffer Viraj (4,6) zijn als enigen samen in de Keuken — Carol is de moordenaar! Overige plekken: Bella (1,2), Dalia (2,4), Evangeline (5,3) en Alexander (6,1).'
       },
       {
         id: 'murdoku_1',
@@ -1121,7 +678,9 @@
       selectedTool: 'X',
       marks: {},
       lastPlacedKey: '',
-      chosenKillerIdx: null
+      chosenKillerIdx: null,
+      eliminated: {},
+      showBoardOnPhone: false
     };
     let murdokuHostState = {
       qId: '',
@@ -2307,7 +1866,7 @@
     function formatMurdokuClue(clueText) {
       const escaped = escapeHtml(clueText || '');
       return escaped.replace(
-        /(naast de doos|naast een kast|op het bed|enige persoon|een stoel|op een stoel|op een kleed|Slaapkamer|Badkamer|Keuken|Woonkamer|Vijver|Bos|Stoep|Modderig Erf|Weiland|Varkensstal|modderpoel|naast de tafel|naast de TV|naast de kei|naast de ezel|eerste kolom|één rij ten zuiden|struik|plant|Het Slachtoffer|Het slachtoffer|alleen met)/g,
+        /(naast de doos|naast een kast|op het bed|enige persoon|een stoel|op een stoel|een tapijt|op een tapijt|op een kleed|slaapkamer|Slaapkamer|Badkamer|Keuken|Woonkamer|Vijver|Bos|Stoep|Modderig Erf|Weiland|Varkensstal|modderpoel|naast de tafel|naast de TV|naast de kei|naast de ezel|eerste kolom|één rij ten zuiden|een struik|een plant|struik|plant|Het Slachtoffer|Het slachtoffer|alleen met)/g,
         '<strong class="text-white font-extrabold underline decoration-[#f5c542]/60">$1</strong>'
       );
     }
@@ -2319,6 +1878,8 @@
         targetObj.marks = {};
         targetObj.lastPlacedKey = '';
         if ('chosenKillerIdx' in targetObj) targetObj.chosenKillerIdx = null;
+        if ('eliminated' in targetObj) targetObj.eliminated = {};
+        if ('showBoardOnPhone' in targetObj) targetObj.showBoardOnPhone = false;
       }
       return targetObj;
     }
@@ -2342,8 +1903,11 @@
       const scopeAttr = isPhoneClient ? 'player' : 'host';
 
       const cellRoomMap = {};
+      const roomLabelMap = {};
       (md.rooms || []).forEach((rm) => {
         (rm.cells || []).forEach((key) => { cellRoomMap[key] = rm; });
+        const anchor = rm.labelCell || (rm.cells && rm.cells[rm.cells.length - 1]);
+        if (anchor) roomLabelMap[anchor] = rm.name;
       });
 
       const furnMap = {};
@@ -2371,8 +1935,8 @@
           const rm = cellRoomMap[key] || { name: '', bg: '#1e293b' };
           const topRm = cellRoomMap[`${r - 1},${c}`];
           const leftRm = cellRoomMap[`${r},${c - 1}`];
-          const bTop = !topRm || topRm.name !== rm.name ? 'border-t-[3px] border-t-slate-950' : 'border-t border-t-black/35';
-          const bLeft = !leftRm || leftRm.name !== rm.name ? 'border-l-[3px] border-l-slate-950' : 'border-l border-l-black/35';
+          const bTop = !topRm || topRm.name !== rm.name ? 'border-t-[3px] border-t-slate-950' : 'border-t border-t-black/30';
+          const bLeft = !leftRm || leftRm.name !== rm.name ? 'border-l-[3px] border-l-slate-950' : 'border-l border-l-black/30';
           const bRight = c === gridSize ? 'border-r-[3px] border-r-slate-950' : '';
           const bBottom = r === gridSize ? 'border-b-[3px] border-b-slate-950' : '';
 
@@ -2380,27 +1944,30 @@
           const revealedPerson = placedMap[key];
           const userMark = !isRevealed ? boardState.marks[key] : null;
           const userPerson = userMark && userMark !== 'X' ? suspectByCode[userMark] : null;
+          const roomLabelHere = roomLabelMap[key]
+            ? `<span class="pointer-events-none absolute bottom-0.5 left-1/2 -translate-x-1/2 px-1 rounded bg-slate-950/75 text-[7px] sm:text-[8px] font-black tracking-tight text-white whitespace-nowrap z-10">${escapeHtml(roomLabelMap[key])}</span>`
+            : '';
 
           let inner = '';
           if (revealedPerson) {
             const ring = (revealedPerson.isKiller || revealedPerson.isVictim)
-              ? 'ring-2 ring-emerald-300 bg-emerald-500/40 text-white'
-              : 'ring-2 ring-emerald-500/60 bg-black/60 text-emerald-100';
+              ? 'ring-2 ring-emerald-300 bg-emerald-600/85 text-white'
+              : 'ring-2 ring-white/80 bg-slate-900/85 text-emerald-100';
             inner = `
-              <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex flex-col items-center justify-center font-extrabold text-xs shadow ${ring}">
+              <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex flex-col items-center justify-center font-extrabold text-xs shadow-lg ${ring}">
                 <span>${escapeHtml(revealedPerson.code)}</span>
                 <span class="text-[8px] leading-none">${revealedPerson.isKiller ? '🔪' : revealedPerson.isVictim ? '💀' : ''}</span>
               </div>
             `;
           } else if (userPerson) {
             inner = `
-              <div style="border-color:${userPerson.color || '#f5c542'}" class="w-8 h-8 rounded-full border-2 bg-slate-950/85 text-white flex flex-col items-center justify-center font-extrabold text-xs shadow-md">
+              <div style="border-color:${userPerson.color || '#f5c542'}" class="w-8 h-8 rounded-full border-2 bg-slate-950/90 text-white flex flex-col items-center justify-center font-extrabold text-xs shadow-md">
                 <span>${escapeHtml(userPerson.code)}</span>
                 <span class="text-[8px] leading-none">${userPerson.isVictim ? '💀' : ''}</span>
               </div>
             `;
           } else {
-            const furnEl = furn ? `<span class="text-base sm:text-lg select-none ${userMark === 'X' ? 'opacity-45' : ''}" title="${escapeHtml(furn.label)}">${furn.icon}</span>` : '';
+            const furnEl = furn ? `<span class="text-base sm:text-lg select-none drop-shadow ${userMark === 'X' ? 'opacity-45' : ''}" title="${escapeHtml(furn.label)}">${furn.icon}</span>` : '';
             const crossEl = (isRevealed && !furn) || userMark === 'X'
               ? `<span class="absolute inset-0 flex items-center justify-center text-slate-950/85 font-black text-lg select-none">✕</span>`
               : '';
@@ -2414,6 +1981,7 @@
           gridHtml += `
             <div ${interactiveAttrs} style="background:${rm.bg}" class="relative aspect-square flex items-center justify-center ${!isRevealed ? 'cursor-pointer hover:brightness-110 active:scale-95 transition' : ''} ${bTop} ${bLeft} ${bRight} ${bBottom}">
               ${inner}
+              ${roomLabelHere}
             </div>
           `;
         }
@@ -2494,13 +2062,13 @@
               }).join('')}
             </div>
 
-            <div class="relative max-w-[300px] w-full mx-auto">
+            <div class="relative max-w-[310px] w-full mx-auto">
               <div class="grid ${gridColsClass} rounded-xl overflow-hidden shadow-xl select-none">
                 ${gridHtml}
               </div>
               ${!isRevealed ? `
                 <p class="text-[10px] text-emerald-200/70 text-center mt-1.5">
-                  Tip: tik op een verdachte (of ✕ Kruisje) en daarna op een vakje om te plaatsen (1 persoon per rij & kolom).
+                  Tip: tik op een verdachte (of ✕ Kruisje) en daarna op een vakje op de plattegrond (1 persoon per rij & kolom).
                 </p>
               ` : `
                 <div class="mt-2 text-center">
@@ -3102,10 +2670,49 @@
         if (q.type === 'murdoku') {
           const opts = q.options || [];
           const mState = ensureMurdokuBoardState(murdokuClientState, q.id);
+          const suspects = (q.murdokuData && q.murdokuData.suspects) || [];
           inputHtml = `
-            <div class="space-y-3">
-              ${q.murdokuData ? renderMurdokuBoard(q, false, true) : ''}
-              <div class="rounded-2xl bg-black/40 border border-[#f5c542]/35 p-3 space-y-2.5 text-left">
+            <div class="space-y-3 text-left">
+              ${q.imageUrl ? `<img src="${escapeHtml(q.imageUrl)}" alt="Murdoku kaart" class="max-h-52 mx-auto rounded-xl border border-white/15" onerror="this.style.display='none'" />` : ''}
+
+              ${suspects.length > 0 ? `
+                <div class="rounded-2xl bg-black/40 border border-white/10 p-3 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-extrabold text-emerald-200">📋 Aanwijzingen (tik op een naam om weg te strepen)</span>
+                    ${q.murdokuData ? `
+                      <button type="button" data-action="murdoku-toggle-board" class="px-2 py-1 rounded-lg bg-white/10 text-[10px] font-bold text-[#f5c542] cursor-pointer">
+                        ${mState.showBoardOnPhone ? 'Verberg rooster ▲' : 'Bekijk rooster ▼'}
+                      </button>
+                    ` : ''}
+                  </div>
+                  <div class="grid grid-cols-1 gap-1.5">
+                    ${suspects.map((s) => {
+                      const isElim = !!mState.eliminated[s.code];
+                      return `
+                        <button
+                          type="button"
+                          data-action="murdoku-toggle-elim"
+                          data-code="${escapeHtml(s.code)}"
+                          class="w-full text-left rounded-xl px-3 py-2 border transition cursor-pointer flex items-start justify-between gap-2 ${isElim ? 'bg-black/25 border-white/5 opacity-45 line-through' : 'bg-black/45 border-white/10 hover:bg-white/10'}"
+                        >
+                          <div>
+                            <div class="text-xs font-extrabold text-white flex items-center gap-1.5">
+                              <span class="w-4 h-4 rounded-full inline-flex items-center justify-center text-[10px] text-slate-950 font-black" style="background:${s.color || '#f5c542'}">${escapeHtml(s.code)}</span>
+                              <span>${escapeHtml(s.name)}</span>
+                            </div>
+                            <div class="text-[11px] text-emerald-100/80 mt-0.5">${formatMurdokuClue(s.clue)}</div>
+                          </div>
+                          <span class="text-[10px] font-bold text-white/50 shrink-0">${isElim ? 'Weggestreept' : 'Streep weg'}</span>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              ${q.murdokuData && mState.showBoardOnPhone ? renderMurdokuBoard(q, false, true) : ''}
+
+              <div class="rounded-2xl bg-black/40 border border-[#f5c542]/35 p-3 space-y-2.5">
                 <div class="text-xs font-extrabold text-[#f5c542]">🔪 Wie was alleen met het slachtoffer (de moordenaar)?</div>
                 <div class="grid grid-cols-2 gap-2">
                   ${opts.map((opt, idx) => {
@@ -4052,6 +3659,21 @@
         if (!q) return;
         const st = ensureMurdokuBoardState(murdokuClientState, q.id);
         st.chosenKillerIdx = Number(btn.dataset.idx);
+        renderPlayer();
+      } else if (action === 'murdoku-toggle-elim') {
+        const q = latestState && latestState.question;
+        if (!q) return;
+        const st = ensureMurdokuBoardState(murdokuClientState, q.id);
+        const code = btn.dataset.code;
+        if (code) {
+          st.eliminated[code] = !st.eliminated[code];
+          renderPlayer();
+        }
+      } else if (action === 'murdoku-toggle-board') {
+        const q = latestState && latestState.question;
+        if (!q) return;
+        const st = ensureMurdokuBoardState(murdokuClientState, q.id);
+        st.showBoardOnPhone = !st.showBoardOnPhone;
         renderPlayer();
       } else if (action === 'submit-murdoku') {
         const q = latestState && latestState.question;
