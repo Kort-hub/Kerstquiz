@@ -113,7 +113,7 @@
         <span class="w-10 h-10 rounded-2xl bg-[#f5c542]/15 border border-[#f5c542]/40 flex items-center justify-center text-2xl shadow-inner group-hover:scale-105 transition">🎄</span>
         <span>
           <span class="block font-festive text-2xl sm:text-3xl leading-none text-[#f5c542]">De Grote Kerst Pubquiz</span>
-          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Lingo • Murdoku • v10.0</span>
+          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Lingo • Murdoku • v10.1</span>
         </span>
       </button>
 
@@ -184,7 +184,7 @@
 
   <!-- Versiebadge rechtsonder -->
   <div id="version-badge" class="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-[#061611]/90 border border-[#f5c542]/30 text-[11px] font-mono font-bold text-[#f5c542]/90">
-    v10.0 • set v25
+    v10.1 • set v26
   </div>
 
   <!-- Modaal venster -->
@@ -194,15 +194,15 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v10.0 • set v25)
+    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v10.1 • set v26)
     // =========================================================================
     const PEER_PREFIX = 'kerstquiz-';
-    const APP_VERSION = 'v10.0';
-    const DEFAULT_QUESTIONS_VERSION = 25;
+    const APP_VERSION = 'v10.1';
+    const DEFAULT_QUESTIONS_VERSION = 26;
     const SHORT_BASE_URL = 'https://kort-hub.github.io/Kerstquiz';
 
-    const STORAGE_KEY_QUESTIONS = 'kerstquiz_questions_v25';
-    const STORAGE_KEY_DISABLED = 'kerstquiz_disabled_v25';
+    const STORAGE_KEY_QUESTIONS = 'kerstquiz_questions_v26';
+    const STORAGE_KEY_DISABLED = 'kerstquiz_disabled_v26';
     const STORAGE_KEY_PIN = 'kerstquiz_host_pin_v1';
 
     const EMBEDDED_PIN = /*__EMBEDDED_PIN_START__*/"2026"/*__EMBEDDED_PIN_END__*/;
@@ -296,20 +296,21 @@
     const categoryFacts = {
       'Murdoku': 'Logisch deduceren! Iedere persoon staat op zijn eigen unieke rij én kolom. Zodra je iemand plaatst, vallen de hele rij en kolom direct af.',
       '24-Game': 'Gebruik alle vier de getallen precies één keer met +, −, × of ÷ om op exact 24 uit te komen.',
-      'Raad de Stad': 'Bekijk de kaart en de 3 aanwijzingen op het scherm — herken jij welke stad hier ligt?',
+      'Raad de Stad': 'Bekijk de kaart en de 3 aanwijzingen op het scherm — herken jij welke stad hier wordt bedoeld?',
       'Lingo': 'Groen = juiste plek, Geel = goede letter op een andere plek. Je krijgt alvast één bonusletter cadeau!',
-      'Muziek & Filmmuziek': 'Van kerstklassiekers en Top 2000-krakers voor de zestigers tot meezingers en soundtracks voor dertigers en veertigers.',
-      'Film & Series': 'Hedendaagse bioscoopfilms, bekroonde series en een vleugje Film by the Sea in Vlissingen.',
+      'Muziek & Filmmuziek': 'Van kerstklassiekers en Top 2000-krakers voor de zestigers tot meezingers, Zeeuwse favorieten en soundtracks voor dertigers en veertigers.',
+      'Film & Series': 'Hedendaagse bioscoopfilms, bekroonde series, Oscar-winnaars 2026 en een vleugje Film by the Sea in Vlissingen.',
+      'Showbiz, Kunst & Cultuur': 'Nederlandse cabaretklassiekers, grote meesterwerken, theater en iconische televisie.',
       'Wat weet jij...': 'Noem zoveel mogelijk goede antwoorden binnen de tijd — elk herkend antwoord levert punten op!',
-      'Open Deur': 'Welke vier begrippen of namen horen bij dit onderwerp? Denk als het grote publiek!',
-      'Puzzel': 'Zoek de verborgen verbanden tussen de 12 begrippen op het scherm (4 groepjes van 3).',
+      'Open Deur': 'Welke typische begrippen of namen horen bij dit onderwerp? Denk zo breed mogelijk!',
+      'Puzzel': 'Zoek de 3 verborgen verbanden van elk 4 woorden tussen de 12 begrippen op het scherm.',
       'Kerst & Winter': 'Feestelijke tradities, winterse weetjes en kerstgeschiedenis.',
-      'Actualiteiten & Games': 'Het opvallendste nieuws en game-weetjes van het afgelopen jaar.'
+      'Sport, Actualiteiten & Games': 'De grootste sportmomenten, het nieuws en de games van 2026 — én een vleugje game-nostalgie.'
     };
 
     const EMBEDDED_QUESTIONS = /*__EMBEDDED_QUESTIONS_START__*/[
       // =====================================================================
-      // CATEGORIE 1: MURDOKU (4 ZAKEN)
+      // CATEGORIE 1: MURDOKU (4 COMPLETE INTERACTIEVE ZAKEN)
       // =====================================================================
       {
         id: 'murdoku_24h',
@@ -317,8 +318,8 @@
         type: 'murdoku',
         time: 120,
         prompt: 'Murdoku — 24-uurs levering (6×6): Wie was alleen met Viraj in dezelfde kamer?',
-        options: ['Carol', 'Alexander', 'Bella', 'Dalia', 'Evangeline'],
-        correctIndex: 0,
+        options: ['Alexander', 'Bella', 'Carol', 'Dalia', 'Evangeline'],
+        correctIndex: 2,
         explanation: 'Carol was de enige op een tapijt (rij 3, kolom 5 in de Keuken) en was daar alleen met slachtoffer Viraj (rij 4, kolom 6).',
         murdokuData: {
           title: '24-uurs levering (6×6)',
@@ -379,8 +380,8 @@
         type: 'murdoku',
         time: 120,
         prompt: 'Murdoku — Netflix and Kill (6×6): Wie is de moordenaar van Victor?',
-        options: ['Brigitte', 'Alexander', 'Camille', 'David', 'Elodie'],
-        correctIndex: 0,
+        options: ['Alexander', 'Brigitte', 'Camille', 'David', 'Elodie'],
+        correctIndex: 1,
         explanation: 'Brigitte lag op het bed (rij 1, kolom 1 in de Slaapkamer) en was daar alleen met slachtoffer Victor (rij 2, kolom 3).',
         murdokuData: {
           title: 'Netflix and Kill (6×6)',
@@ -439,8 +440,8 @@
         type: 'murdoku',
         time: 120,
         prompt: 'Murdoku — Vijver, Bos & Stoep (6×6): Wie is de moordenaar van Vincenza?',
-        options: ['Donovan', 'Allison', 'Brandon', 'Clark', 'Ellie'],
-        correctIndex: 0,
+        options: ['Allison', 'Brandon', 'Clark', 'Donovan', 'Ellie'],
+        correctIndex: 3,
         explanation: 'Donovan stond naast de ezel (rij 4, kolom 5 in het Bos) en was daar alleen met slachtoffer Vincenza (rij 3, kolom 3).',
         murdokuData: {
           title: 'Vijver, Bos & Stoep (6×6)',
@@ -491,8 +492,8 @@
         type: 'murdoku',
         time: 100,
         prompt: 'Murdoku — Modderig Erf & Varkensstal (5×5): Wie is de moordenaar van Valerio?',
-        options: ['Brent', 'Andy', 'Carissa', 'Dolores'],
-        correctIndex: 0,
+        options: ['Andy', 'Brent', 'Carissa', 'Dolores'],
+        correctIndex: 1,
         explanation: 'Brent stond niet op een modderpoel (rij 1, kolom 1 op het Modderig Erf) en was daar alleen met Valerio (rij 2, kolom 3).',
         murdokuData: {
           title: 'Modderig Erf, Weiland & Varkensstal (5×5)',
@@ -627,7 +628,7 @@
       },
 
       // =====================================================================
-      // CATEGORIE 3: RAAD DE STAD (maps/maps-1.png t/m maps-5.png)
+      // CATEGORIE 3: RAAD DE STAD (5 KAARTEN + 3 EXTRA AANWIJZINGEN-STEDEN)
       // =====================================================================
       {
         id: 'city_1',
@@ -689,9 +690,42 @@
         clues: ['Bekend om de Oudegracht met werfkelders', 'Omringd door de singel en spoorlijnen rond Hoog Catharijne', 'De Domtoren staat midden in het centrum'],
         explanation: 'Utrecht — de historische singel en de Oudegracht dwars door de binnenstad.'
       },
+      {
+        id: 'city_6',
+        category: 'Raad de Stad',
+        type: 'city',
+        time: 35,
+        prompt: 'Bonusstad (zonder kaart): Welke stad herken je aan deze 3 aanwijzingen?',
+        answer: 'Lissabon',
+        acceptedAnswers: ['lissabon', 'lisboa', 'lisbon'],
+        clues: ['Gebouwd op zeven heuvels aan de rivier de Taag', 'Beroemd om de gele tram 28', 'Hoofdstad van Portugal'],
+        explanation: 'Lissabon — de zonnige hoofdstad van Portugal aan de Taag.'
+      },
+      {
+        id: 'city_7',
+        category: 'Raad de Stad',
+        type: 'city',
+        time: 35,
+        prompt: 'Bonusstad (zonder kaart): Welke Belgische stad zoeken we?',
+        answer: 'Gent',
+        acceptedAnswers: ['gent', 'ghent'],
+        clues: ['Ligt waar de rivieren de Schelde en de Leie samenkomen', 'Heeft een middeleeuwse burcht genaamd het Gravensteen', 'Thuisbasis van de Gentse Feesten'],
+        explanation: 'Gent — met de Graslei, Korenlei en het imposante Gravensteen.'
+      },
+      {
+        id: 'city_8',
+        category: 'Raad de Stad',
+        type: 'city',
+        time: 35,
+        prompt: 'Bonusstad (zonder kaart): Welke kerstmarktstad aan de Rijn zoeken we?',
+        answer: 'Keulen',
+        acceptedAnswers: ['keulen', 'koln', 'köln', 'cologne'],
+        clues: ['De beroemde tweelingtoren-kathedraal staat direct naast het hoofdstation', 'Gelegen aan de Rijn in Noordrijn-Westfalen', 'Gaf zijn naam aan Eau de Cologne'],
+        explanation: 'Keulen — beroemd om de Dom, het carnaval en de sfeervolle kerstmarkten.'
+      },
 
       // =====================================================================
-      // CATEGORIE 4: LINGO (5 LETTERS + WILLEKEURIGE STARTLETTER)
+      // CATEGORIE 4: LINGO (6 WOORDEN VAN 5 LETTERS + BONUSLETTER)
       // =====================================================================
       {
         id: 'lingo_1',
@@ -726,9 +760,42 @@
         lingoBonusChar: 'N',
         explanation: 'Het gezochte woord was ENGEL.'
       },
+      {
+        id: 'lingo_4',
+        category: 'Lingo',
+        type: 'lingo',
+        time: 90,
+        prompt: 'Raad het vierde 5-letterwoord (1 bonusletter cadeau):',
+        word: 'SLEDE',
+        lingoBonusPos: 0,
+        lingoBonusChar: 'S',
+        explanation: 'Het gezochte woord was SLEDE.'
+      },
+      {
+        id: 'lingo_5',
+        category: 'Lingo',
+        type: 'lingo',
+        time: 90,
+        prompt: 'Raad het vijfde 5-letterwoord (1 bonusletter cadeau):',
+        word: 'TAFEL',
+        lingoBonusPos: 2,
+        lingoBonusChar: 'F',
+        explanation: 'Het gezochte woord was TAFEL.'
+      },
+      {
+        id: 'lingo_6',
+        category: 'Lingo',
+        type: 'lingo',
+        time: 90,
+        prompt: 'Raad het zesde 5-letterwoord (1 bonusletter cadeau):',
+        word: 'SFEER',
+        lingoBonusPos: 1,
+        lingoBonusChar: 'F',
+        explanation: 'Het gezochte woord was SFEER.'
+      },
 
       // =====================================================================
-      // CATEGORIE 5: MUZIEK & FILMMUZIEK (MIX ~60 JAAR & 30'ERS/40'ERS)
+      // CATEGORIE 5: MUZIEK & FILMMUZIEK (12 VRAGEN, JONG + OUD + TOP 2000 2026)
       // =====================================================================
       {
         id: 'muz_1',
@@ -736,8 +803,8 @@
         type: 'mc',
         time: 30,
         prompt: 'In welk jaar bracht Wham! de kerstklassieker "Last Christmas" oorspronkelijk uit?',
-        options: ['1984', '1981', '1987', '1989'],
-        correctIndex: 0,
+        options: ['1981', '1984', '1987', '1989'],
+        correctIndex: 1,
         explanation: 'George Michael schreef en produceerde "Last Christmas" in 1984.'
       },
       {
@@ -745,9 +812,9 @@
         category: 'Muziek & Filmmuziek',
         type: 'mc',
         time: 30,
-        prompt: 'Welke rockhit uit 2003 van The Killers staat al meer dan 400 weken in de Britse hitlijsten?',
-        options: ['Mr. Brightside', 'Somebody Told Me', 'Human', 'When You Were Young'],
-        correctIndex: 0,
+        prompt: 'Welke rockhit uit 2003 van The Killers staat al honderden weken in de Britse hitlijsten?',
+        options: ['Somebody Told Me', 'Human', 'Mr. Brightside', 'When You Were Young'],
+        correctIndex: 2,
         explanation: '"Mr. Brightside" (2003) is een van de grootste klassiekers voor dertigers en veertigers.'
       },
       {
@@ -759,8 +826,8 @@
         youtubeId: '2LqzF5WauAw',
         youtubeStart: 15,
         youtubeDuration: 20,
-        options: ['Hans Zimmer', 'John Williams', 'Ludwig Göransson', 'Howard Shore'],
-        correctIndex: 0,
+        options: ['John Williams', 'Ludwig Göransson', 'Howard Shore', 'Hans Zimmer'],
+        correctIndex: 3,
         explanation: 'Hans Zimmer nam het pijporgel van de Temple Church in Londen op voor Interstellar.'
       },
       {
@@ -768,10 +835,10 @@
         category: 'Muziek & Filmmuziek',
         type: 'mc',
         time: 30,
-        prompt: 'Welk nummer van Queen stond in december 2026 voor de 23e keer op nummer 1 in de NPO Radio 2 Top 2000?',
-        options: ['Bohemian Rhapsody', 'Love of My Life', 'Don\'t Stop Me Now', 'Somebody to Love'],
-        correctIndex: 0,
-        explanation: 'Queen voerde met "Bohemian Rhapsody" opnieuw de Top 2000 aan (met Dolly Parton nieuw in de top 10!).'
+        prompt: 'Welk nummer van Queen staat in december 2026 voor de 23e keer op nummer 1 in de NPO Radio 2 Top 2000?',
+        options: ['Love of My Life', 'Bohemian Rhapsody', 'Don\'t Stop Me Now', 'Somebody to Love'],
+        correctIndex: 1,
+        explanation: 'Queen voerde met "Bohemian Rhapsody" opnieuw de Top 2000 aan (met Billy Joel op 2 en Eagles op 3).'
       },
       {
         id: 'muz_5',
@@ -789,13 +856,73 @@
         type: 'mc',
         time: 30,
         prompt: 'Welke jaren-80 hit van Kate Bush beleefde dankzij de Netflix-serie "Stranger Things" een enorme comeback?',
-        options: ['Running Up That Hill', 'Wuthering Heights', 'Babooshka', 'Cloudbusting'],
-        correctIndex: 0,
+        options: ['Wuthering Heights', 'Babooshka', 'Running Up That Hill', 'Cloudbusting'],
+        correctIndex: 2,
         explanation: '"Running Up That Hill (A Deal with God)" uit 1985 werd door Stranger Things een wereldhit voor een nieuwe generatie.'
+      },
+      {
+        id: 'muz_7',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'In welke Nederlandse provincie werd Queen in de Top 2000 van 2026 als enige verslagen door Danny Vera ("Roller Coaster") op plek 1?',
+        options: ['Limburg', 'Friesland', 'Zeeland', 'Brabant'],
+        correctIndex: 2,
+        explanation: 'In Zeeland stemden luisteraars massaal op "Roller Coaster" van Middelburger Danny Vera — de enige provincie zonder Queen op #1!'
+      },
+      {
+        id: 'muz_8',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke Zeeuwse band won in december 2026 de NPO Radio 2 Top 2000 Award met maar liefst 17 noteringen in de lijst?',
+        options: ['Racoon', 'BLØF', 'DI-RECT', 'Kensington'],
+        correctIndex: 1,
+        explanation: 'BLØF sleepte in 2026 de Top 2000 Award in de wacht met 17 nummers in de lijst der lijsten.'
+      },
+      {
+        id: 'muz_9',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke countrylegende kwam in december 2026 als eerbetoon met "Jolene" voor het eerst de top 10 van de Top 2000 binnen (van 98 naar 10)?',
+        options: ['Tammy Wynette', 'Shania Twain', 'Carrie Underwood', 'Dolly Parton'],
+        correctIndex: 3,
+        explanation: 'Na het overlijden van Dolly Parton in augustus 2026 stemden luisteraars "Jolene" naar plek 10 in de Top 2000.'
+      },
+      {
+        id: 'muz_10',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welk kerstliedje maakte in de Top 2000 van 2026 de grootste sprong omhoog (van plek 1656 naar 56)?',
+        options: ['Flappie — Youp van \'t Hek', 'Driving Home for Christmas — Chris Rea', 'All I Want for Christmas Is You — Mariah Carey', 'Do They Know It\'s Christmas? — Band Aid'],
+        correctIndex: 0,
+        explanation: '"Flappie" van Youp van \'t Hek klom in 2026 maar liefst 1600 plaatsen in de Top 2000!'
+      },
+      {
+        id: 'muz_11',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'Met welk nummer won de Zweedse popgroep ABBA in 1974 het Eurovisie Songfestival?',
+        options: ['Dancing Queen', 'Mamma Mia', 'Fernando', 'Waterloo'],
+        correctIndex: 3,
+        explanation: 'ABBA won op 6 april 1974 in Brighton het Eurovisie Songfestival met "Waterloo".'
+      },
+      {
+        id: 'muz_12',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welk Nederlandstalig nummer staat ook in 2026 weer als hoogste genoteerd in de Top 2000 (plek 6)?',
+        options: ['Het Dorp — Wim Sonneveld', 'Avond — Boudewijn de Groot', 'Mag Ik Dan Bij Jou — Claudia de Breij', 'Pastorale — Ramses Shaffy & Liesbeth List'],
+        correctIndex: 1,
+        explanation: '"Avond" van Boudewijn de Groot steeg in 2026 van plek 8 naar plek 6 en bleef daarmee het hoogste Nederlandstalige lied.'
       },
 
       // =====================================================================
-      // CATEGORIE 6: FILM & SERIES (HEDENDAAGS + FILM BY THE SEA)
+      // CATEGORIE 6: FILM & SERIES (10 VRAGEN)
       // =====================================================================
       {
         id: 'film_1',
@@ -806,8 +933,8 @@
         youtubeId: 'Way9Dexny3w',
         youtubeStart: 10,
         youtubeDuration: 20,
-        options: ['Denis Villeneuve', 'Christopher Nolan', 'Ridley Scott', 'Alex Garland'],
-        correctIndex: 0,
+        options: ['Christopher Nolan', 'Denis Villeneuve', 'Ridley Scott', 'Alex Garland'],
+        correctIndex: 1,
         explanation: 'Denis Villeneuve regisseerde zowel Dune (2021) als Dune: Part Two (2024).'
       },
       {
@@ -815,13 +942,23 @@
         category: 'Film & Series',
         type: 'mc',
         time: 30,
-        prompt: 'Welke film van Paul Thomas Anderson met Leonardo DiCaprio werd op MovieMeter verkozen tot beste film van het jaar?',
-        options: ['One Battle After Another', 'Killers of the Flower Moon', 'The Brutalist', 'Anora'],
-        correctIndex: 0,
-        explanation: '"One Battle After Another" van Paul Thomas Anderson was de grote publieksfavoriet op MovieMeter.'
+        prompt: 'Welke film van Paul Thomas Anderson (met o.a. Leonardo DiCaprio) won bij de Oscars van 2026 maar liefst 6 beeldjes, waaronder Beste Film?',
+        options: ['Killers of the Flower Moon', 'The Brutalist', 'One Battle After Another', 'Anora'],
+        correctIndex: 2,
+        explanation: '"One Battle After Another" won in maart 2026 de Oscar voor Beste Film, Beste Regie en Beste Bewerkte Scenario.'
       },
       {
         id: 'film_3',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke bovennatuurlijke thriller van Ryan Coogler (met Michael B. Jordan) brak in 2026 het record met 16 Oscarnominaties?',
+        options: ['Marty Supreme', 'Hamnet', 'Frankenstein', 'Sinners'],
+        correctIndex: 3,
+        explanation: '"Sinners" kreeg 16 Oscarnominaties en won er 4, waaronder Beste Acteur (Michael B. Jordan) en Beste Muziek (Ludwig Göransson).'
+      },
+      {
+        id: 'film_4',
         category: 'Film & Series',
         type: 'mc',
         time: 30,
@@ -831,38 +968,132 @@
         explanation: 'In "Severance" (van o.a. Ben Stiller) zijn de "Innie" en "Outie" strikt van elkaar gescheiden.'
       },
       {
-        id: 'film_4',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke vierdelige Britse Netflix-miniserie (gefilmd in één ononderbroken shot per aflevering) maakte wereldwijd diepe indruk?',
-        options: ['Adolescence', 'Baby Reindeer', 'The Gentlemen', 'Ripley'],
-        correctIndex: 0,
-        explanation: '"Adolescence" (met Stephen Graham) werd geprezen om het camerawerk in één lange take per aflevering.'
-      },
-      {
         id: 'film_5',
         category: 'Film & Series',
         type: 'mc',
         time: 30,
-        prompt: 'Welk Nederlands regie- en acteursduo werd op Film by the Sea in Vlissingen geëerd voor o.a. De Lift en Amsterdamned?',
-        options: ['Dick Maas & Huub Stapel', 'Paul Verhoeven & Rutger Hauer', 'Martin Koolhoven & Barry Atsma', 'Alex van Warmerdam & Pierre Bokma'],
-        correctIndex: 0,
-        explanation: 'Dick Maas en Huub Stapel vormden een iconisch duo op Film by the Sea in Vlissingen.'
+        prompt: 'Welke vierdelige Britse Netflix-miniserie (gefilmd in één ononderbroken shot per aflevering) maakte wereldwijd diepe indruk?',
+        options: ['Baby Reindeer', 'Adolescence', 'The Gentlemen', 'Ripley'],
+        correctIndex: 1,
+        explanation: '"Adolescence" (met Stephen Graham) werd geprezen om het camerawerk in één lange take per aflevering.'
       },
       {
         id: 'film_6',
         category: 'Film & Series',
         type: 'mc',
         time: 30,
-        prompt: 'Welk Grieks epos van Homerus verfilmde Christopher Nolan voor de bioscoopzomer van 2026?',
+        prompt: 'Welk Nederlands regie- en acteursduo werd op Film by the Sea in Vlissingen geëerd voor o.a. De Lift en Amsterdamned?',
+        options: ['Paul Verhoeven & Rutger Hauer', 'Martin Koolhoven & Barry Atsma', 'Dick Maas & Huub Stapel', 'Alex van Warmerdam & Pierre Bokma'],
+        correctIndex: 2,
+        explanation: 'Dick Maas en Huub Stapel vormden een iconisch duo op Film by the Sea in Vlissingen.'
+      },
+      {
+        id: 'film_7',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke film won in september 2026 de Film & Literature Award op Film by the Sea in Vlissingen?',
+        options: ['Paradis', 'Prosecution', 'Church of Glass', 'Everybody Digs Bill Evans'],
+        correctIndex: 3,
+        explanation: '"Everybody Digs Bill Evans" van regisseur Grant Gee won de Film & Literature Award 2026 in Vlissingen.'
+      },
+      {
+        id: 'film_8',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welk Grieks epos van Homerus bracht Christopher Nolan in juli 2026 naar de bioscoop (met o.a. Matt Damon en Tom Holland)?',
         options: ['The Odyssey', 'The Iliad', 'Troy', 'Medea'],
         correctIndex: 0,
-        explanation: 'Christopher Nolan verfilmde "The Odyssey" met o.a. Matt Damon, Tom Holland en Zendaya.'
+        explanation: 'Christopher Nolans "The Odyssey" was de eerste speelfilm ooit die volledig met IMAX-filmcamera\'s werd geschoten.'
+      },
+      {
+        id: 'film_9',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'In welke wolkenkrabber speelt de eeuwige kerstfilm-discussie "Die Hard" (1988) zich vrijwel helemaal af?',
+        options: ['Empire State Building', 'Nakatomi Plaza', 'Stark Tower', 'Chrysler Building'],
+        correctIndex: 1,
+        explanation: 'John McClane neemt het op kerstavond op tegen Hans Gruber in Nakatomi Plaza in Los Angeles.'
+      },
+      {
+        id: 'film_10',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'Naar welke stad vliegt de familie McCallister in "Home Alone" (1990) terwijl ze Kevin per ongeluk thuis vergeten?',
+        options: ['Londen', 'Rome', 'Parijs', 'Miami'],
+        correctIndex: 2,
+        explanation: 'Ze vliegen naar Parijs — al beseft Kevins moeder halverwege de vlucht dat ze iemand zijn vergeten!'
       },
 
       // =====================================================================
-      // CATEGORIE 7: WAT WEET JIJ... & OPEN DEUR
+      // CATEGORIE 7: SHOWBIZ, KUNST & CULTUUR (6 KLASSIEKE VRAGEN)
+      // =====================================================================
+      {
+        id: 'show_1',
+        category: 'Showbiz, Kunst & Cultuur',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke Nederlandse woorden werden bedacht door Van Kooten & De Bie en haalden de Dikke Van Dale?',
+        options: ['Zelfie & klimaatspijbelaar', 'Appen & ontvrienden', 'Doemdenken & regelneef', 'Kapsalon & broekzakbellen'],
+        correctIndex: 2,
+        explanation: 'Van Kooten & De Bie bedachten tal van blijvende Nederlandse woorden, waaronder "doemdenken", "regelneef" en "jemig de pemig".'
+      },
+      {
+        id: 'show_2',
+        category: 'Showbiz, Kunst & Cultuur',
+        type: 'mc',
+        time: 30,
+        prompt: 'Onder welke bekende bijnaam staat het Amsterdamse theatercomplex van Nationale Opera & Ballet (stadhuis + opera) bekend?',
+        options: ['Het Paleis op de Dam', 'De Stopera', 'De Doelen', 'Het Concertgebouw'],
+        correctIndex: 1,
+        explanation: 'Het complex aan de Amstel (geopend in 1986) kreeg de bijnaam Stopera — een samentrekking van Stadhuis en Opera.'
+      },
+      {
+        id: 'show_3',
+        category: 'Showbiz, Kunst & Cultuur',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke Nederlandse komiek werd beroemd met typetjes als Meneer de Bok, Willempie en Flip Fluitketel?',
+        options: ['André van Duin', 'Toon Hermans', 'Herman van Veen', 'Bert Visscher'],
+        correctIndex: 0,
+        explanation: 'André van Duin is al decennia een van de geliefdste Nederlandse komieken en presentatoren (o.a. Heel Holland Bakt).'
+      },
+      {
+        id: 'show_4',
+        category: 'Showbiz, Kunst & Cultuur',
+        type: 'mc',
+        time: 30,
+        prompt: 'In welk museum in Den Haag hangt het beroemde schilderij "Meisje met de parel" van Johannes Vermeer?',
+        options: ['Rijksmuseum', 'Kunstmuseum Den Haag', 'Kröller-Müller Museum', 'Mauritshuis'],
+        correctIndex: 3,
+        explanation: 'Het Mauritshuis in Den Haag is het thuis van Vermeers wereldberoemde "Meisje met de parel".'
+      },
+      {
+        id: 'show_5',
+        category: 'Showbiz, Kunst & Cultuur',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke beroemde groene kikker presenteerde jarenlang "The Muppet Show"?',
+        options: ['Fozzie', 'Gonzo', 'Kermit', 'Rowlf'],
+        correctIndex: 2,
+        explanation: 'Kermit de Kikker (Kermit the Frog) is sinds 1955 het gezicht van de Muppets!'
+      },
+      {
+        id: 'show_6',
+        category: 'Showbiz, Kunst & Cultuur',
+        type: 'mc',
+        time: 30,
+        prompt: 'In welk jaar schilderde Rembrandt van Rijn zijn meesterwerk "De Nachtwacht"?',
+        options: ['1602', '1642', '1688', '1712'],
+        correctIndex: 1,
+        explanation: 'Rembrandt voltooide "De Nachtwacht" in 1642 — het schilderij hangt in het Rijksmuseum in Amsterdam.'
+      },
+
+      // =====================================================================
+      // CATEGORIE 8: WAT WEET JIJ... (4 OPEN DENKVRAGEN)
       // =====================================================================
       {
         id: 'wwj_1',
@@ -883,42 +1114,110 @@
         explanation: 'Oostenrijk grenst aan 8 landen: Duitsland, Tsjechië, Slowakije, Hongarije, Slovenië, Italië, Zwitserland en Liechtenstein.'
       },
       {
+        id: 'wwj_3',
+        category: 'Wat weet jij...',
+        type: 'wat_weet_jij',
+        time: 45,
+        prompt: 'Noem zoveel mogelijk eilanden, schiereilanden of streken van Zeeland:',
+        keywords: ['walcheren', 'zuid-beveland', 'noord-beveland', 'schouwen', 'duiveland', 'tholen', 'philipsland', 'zeeuws-vlaanderen'],
+        explanation: 'Walcheren, Zuid-Beveland, Noord-Beveland, Schouwen-Duiveland, Tholen, Sint Philipsland en Zeeuws-Vlaanderen.'
+      },
+      {
+        id: 'wwj_4',
+        category: 'Wat weet jij...',
+        type: 'wat_weet_jij',
+        time: 45,
+        prompt: 'Noem zoveel mogelijk bekende Nederlandse kerstgerechten of -lekkernijen:',
+        keywords: ['kerststol', 'kerstbrood', 'spijs', 'gourmet', 'rollade', 'kalkoen', 'kerstkrans', 'oliebol', 'appelflap', 'gluhwein', 'fondue'],
+        explanation: 'Van kerststol met spijs, kerstkransjes en rollade tot gourmetten, fondue en glühwein!'
+      },
+
+      // =====================================================================
+      // CATEGORIE 9: OPEN DEUR (3 VRAGEN)
+      // =====================================================================
+      {
         id: 'od_1',
         category: 'Open Deur',
         type: 'open_deur',
         time: 40,
-        prompt: 'Open Deur: Noem de 4 bekendste onderdelen van een klassiek Nederlands gourmetstel-avondje:',
+        prompt: 'Open Deur: Noem de bekendste onderdelen van een klassiek Nederlands gourmetstel-avondje:',
         keywords: ['stokbrood', 'kruidenboter', 'pannenkoek', 'beslag', 'biefstuk', 'hamburger', 'champignons', 'ui', 'paprika', 'saus'],
         explanation: 'Typische gourmet-klassiekers zijn o.a. stokbrood met kruidenboter, mini-pannenkoekjes, vlees/groenten en sausjes!'
       },
+      {
+        id: 'od_2',
+        category: 'Open Deur',
+        type: 'open_deur',
+        time: 40,
+        prompt: 'Open Deur: Noem typische Nederlandse Oud & Nieuw-tradities:',
+        keywords: ['oliebol', 'appelflap', 'champagne', 'vuurwerk', 'conference', 'top 2000', 'aftellen', 'staatslot', 'carbid', 'sterretjes'],
+        explanation: 'Oliebollen, champagne, de oudejaarsconference, het aftellen, de nummer 1 van de Top 2000 en sterretjes!'
+      },
+      {
+        id: 'od_3',
+        category: 'Open Deur',
+        type: 'open_deur',
+        time: 40,
+        prompt: 'Open Deur: Noem klassieke voorwerpen die je aan of rond de kerstboom ziet:',
+        keywords: ['piek', 'ballen', 'kerstbal', 'slingers', 'lampjes', 'verlichting', 'engelenhaar', 'ster', 'cadeau', 'rok', 'voet'],
+        explanation: 'Piek of ster, kerstballen, slingers, lichtjes, engelenhaar en cadeautjes onder de boom!'
+      },
 
       // =====================================================================
-      // CATEGORIE 8: PUZZEL (4 GROEPJES VAN 3)
+      // CATEGORIE 10: PUZZEL (3 SLIMSTE MENS 3×4-RASTERS)
       // =====================================================================
       {
         id: 'puz_1',
         category: 'Puzzel',
         type: 'puzzel',
-        time: 50,
-        prompt: 'Noem één of meer verborgen groepen van 3 woorden uit dit raster:',
+        time: 55,
+        prompt: 'Zoek de 3 verborgen groepen van elk 4 woorden in dit raster:',
         gridWords: ['Kerstboom', 'Dennenappel', 'Maretak', 'Hulst', 'Rudolph', 'Bambi', 'Sven', 'Vixen', 'Gourmet', 'Fondue', 'Raclette', 'Steengrill'],
         connections: [
-          { label: 'Kerstplanten', words: ['Maretak', 'Hulst', 'Kerstboom'] },
-          { label: 'Beroemde herten/rendieren', words: ['Rudolph', 'Bambi', 'Sven'] },
-          { label: 'Tafelgrillen', words: ['Gourmet', 'Fondue', 'Raclette'] }
+          { label: 'Kerstplanten & -groen', words: ['Kerstboom', 'Dennenappel', 'Maretak', 'Hulst'] },
+          { label: 'Beroemde herten / rendieren', words: ['Rudolph', 'Bambi', 'Sven', 'Vixen'] },
+          { label: 'Tafelgrillen', words: ['Gourmet', 'Fondue', 'Raclette', 'Steengrill'] }
         ],
-        explanation: 'Groepen: Kerstplanten (Maretak, Hulst, Kerstboom), Beroemde herten (Rudolph, Bambi, Sven) en Tafelgrillen (Gourmet, Fondue, Raclette).'
+        explanation: '1) Kerstplanten (Kerstboom, Dennenappel, Maretak, Hulst) • 2) Beroemde herten (Rudolph, Bambi, Sven, Vixen) • 3) Tafelgrillen (Gourmet, Fondue, Raclette, Steengrill).'
+      },
+      {
+        id: 'puz_2',
+        category: 'Puzzel',
+        type: 'puzzel',
+        time: 55,
+        prompt: 'Zoek de 3 verborgen groepen van elk 4 woorden in dit raster:',
+        gridWords: ['Vlissingen', 'Middelburg', 'Goes', 'Veere', 'Monopoly', 'Catan', 'Risk', 'Cluedo', 'Sjaal', 'Muts', 'Wanten', 'Handschoen'],
+        connections: [
+          { label: 'Zeeuwse steden', words: ['Vlissingen', 'Middelburg', 'Goes', 'Veere'] },
+          { label: 'Bordspellen', words: ['Monopoly', 'Catan', 'Risk', 'Cluedo'] },
+          { label: 'Winterkleding', words: ['Sjaal', 'Muts', 'Wanten', 'Handschoen'] }
+        ],
+        explanation: '1) Zeeuwse steden (Vlissingen, Middelburg, Goes, Veere) • 2) Bordspellen (Monopoly, Catan, Risk, Cluedo) • 3) Winterkleding (Sjaal, Muts, Wanten, Handschoen).'
+      },
+      {
+        id: 'puz_3',
+        category: 'Puzzel',
+        type: 'puzzel',
+        time: 55,
+        prompt: 'Zoek de 3 verborgen groepen van elk 4 woorden in dit raster:',
+        gridWords: ['Piano', 'Viool', 'Trompet', 'Harp', 'Oliebol', 'Appelflap', 'Kerststol', 'Kransje', 'Kramer', 'Wüst', 'Leerdam', 'Kok'],
+        connections: [
+          { label: 'Muziekinstrumenten', words: ['Piano', 'Viool', 'Trompet', 'Harp'] },
+          { label: 'December-lekkernijen', words: ['Oliebol', 'Appelflap', 'Kerststol', 'Kransje'] },
+          { label: 'Nederlandse schaatskampioenen', words: ['Kramer', 'Wüst', 'Leerdam', 'Kok'] }
+        ],
+        explanation: '1) Muziekinstrumenten (Piano, Viool, Trompet, Harp) • 2) December-lekkernijen (Oliebol, Appelflap, Kerststol, Kransje) • 3) Schaatskampioenen (Kramer, Wüst, Leerdam, Kok).'
       },
 
       // =====================================================================
-      // CATEGORIE 9: KERST, WINTER & ACTUALITEITEN
+      // CATEGORIE 11: KERST & WINTER (6 VRAGEN)
       // =====================================================================
       {
         id: 'kw_1',
         category: 'Kerst & Winter',
         type: 'order',
         time: 40,
-        prompt: 'Zet deze feestdagen en momenten in chronologische volgorde van het jaar (vroegst boven):',
+        prompt: 'Zet deze feestdagen in chronologische volgorde van het kalenderjaar (vroegst boven):',
         options: ['Oudjaarsavond', 'Sinterklaasavond', 'Eerste Kerstdag', 'Driekoningen'],
         items: ['Driekoningen (6 jan)', 'Sinterklaasavond (5 dec)', 'Eerste Kerstdag (25 dec)', 'Oudjaarsavond (31 dec)'],
         explanation: 'Driekoningen (6 januari) → Sinterklaasavond (5 december) → Eerste Kerstdag (25 december) → Oudjaarsavond (31 december).'
@@ -928,30 +1227,134 @@
         category: 'Kerst & Winter',
         type: 'mc',
         time: 30,
-        prompt: 'Welke Nederlandse woorden werden bedacht door Van Kooten & De Bie en haalden de Dikke Van Dale?',
-        options: ['Doemdenken & regelneef', 'Zelfie & klimaatspijbelaar', 'Appen & ontvrienden', 'Kapsalon & broekzakbellen'],
-        correctIndex: 0,
-        explanation: 'Van Kooten & De Bie bedachten tal van blijvende Nederlandse woorden, waaronder "doemdenken", "regelneef" en "jemig de pemig".'
+        prompt: 'In welk land werd het wereldberoemde kerstlied "Stille Nacht" in 1818 voor het eerst gezongen?',
+        options: ['Duitsland', 'Oostenrijk', 'Zwitserland', 'Engeland'],
+        correctIndex: 1,
+        explanation: 'Joseph Mohr en Franz Xaver Gruber voerden "Stille Nacht" op kerstavond 1818 uit in Oberndorf bei Salzburg (Oostenrijk).'
       },
       {
+        id: 'kw_3',
+        category: 'Kerst & Winter',
+        type: 'mc',
+        time: 30,
+        prompt: 'Hoe heet Tweede Kerstdag (26 december) in het Verenigd Koninkrijk en veel andere Engelstalige landen?',
+        options: ['Gifting Day', 'Winter Eve', 'Boxing Day', 'Holly Day'],
+        correctIndex: 2,
+        explanation: '26 december heet "Boxing Day", genoemd naar de traditionele kerstdozen ("boxes") met giften voor bedienden en armen.'
+      },
+      {
+        id: 'kw_4',
+        category: 'Kerst & Winter',
+        type: 'mc',
+        time: 30,
+        prompt: 'In welke stad werd in 1843 de allereerste commerciële kerstkaart ter wereld gedrukt en verkocht?',
+        options: ['Londen', 'Berlijn', 'Parijs', 'Wenen'],
+        correctIndex: 0,
+        explanation: 'Sir Henry Cole liet in 1843 in Londen duizend kerstkaarten drukken omdat hij te weinig tijd had om iedereen een brief te schrijven.'
+      },
+      {
+        id: 'kw_5',
+        category: 'Kerst & Winter',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke kleur had het pak van de Kerstman meestal in oude illustraties vóórdat rood (o.a. door Coca-Cola) wereldwijd de standaard werd?',
+        options: ['Geel of paars', 'Alleen zwart', 'Zilverwit', 'Groen of bruin'],
+        correctIndex: 3,
+        explanation: 'Vroegere afbeeldingen lieten de Kerstman vaak in groen, bruin of blauw zien — pas begin 20e eeuw werd rood de norm.'
+      },
+      {
+        id: 'kw_6',
+        category: 'Kerst & Winter',
+        type: 'mc',
+        time: 30,
+        prompt: 'Uit welke traditionele vrucht wordt klassieke Engelse kerstpudding of glühwein vooral op smaak gebracht?',
+        options: ['Banaan & mango', 'Gedroogde krenten & kruidnagel', 'Aardbei & munt', 'Kiwi & limoen'],
+        correctIndex: 1,
+        explanation: 'Warme winterkruiden zoals kruidnagel, kaneel, steranijs en gedroogde vruchten geven de echte kerstsmaak.'
+      },
+
+      // =====================================================================
+      // CATEGORIE 12: SPORT, ACTUALITEITEN & GAMES (8 VRAGEN — BIJGEWERKT T/M DEC 2026)
+      // =====================================================================
+      {
         id: 'act_1',
-        category: 'Actualiteiten & Games',
+        category: 'Sport, Actualiteiten & Games',
         type: 'mc',
         time: 30,
         prompt: 'In welke Nederlandse stad stond het Glazen Huis van 3FM Serious Request in december 2026?',
-        options: ['Arnhem', 'Zwolle', 'Nijmegen', 'Breda'],
-        correctIndex: 0,
-        explanation: '3FM Serious Request streek in december 2026 neer op de Markt in Arnhem.'
+        options: ['Zwolle', 'Nijmegen', 'Arnhem', 'Breda'],
+        correctIndex: 2,
+        explanation: 'Van 18 t/m 24 december 2026 stond het Glazen Huis op de Markt in Arnhem, voor de Nederlandse Brandwonden Stichting.'
       },
       {
         id: 'act_2',
-        category: 'Actualiteiten & Games',
+        category: 'Sport, Actualiteiten & Games',
         type: 'mc',
         time: 30,
-        prompt: 'Op welke consoles verschijnt Grand Theft Auto VI (GTA VI) bij de geplande lancering als eerste?',
-        options: ['PlayStation 5 & Xbox Series X|S', 'Alleen PC & Nintendo Switch 2', 'PlayStation 4 & Xbox One', 'Exclusief voor PlayStation 5'],
+        prompt: 'Grand Theft Auto VI (GTA VI) verscheen op 19 november 2026 voor PS5 en Xbox Series X|S. In welke fictieve staat speelt het spel zich af?',
+        options: ['Leonida (met Vice City)', 'San Andreas (met Los Santos)', 'Liberty State (met Liberty City)', 'New Austin'],
         correctIndex: 0,
-        explanation: 'Rockstar Games brengt GTA VI eerst uit voor PlayStation 5 en Xbox Series X|S.'
+        explanation: 'GTA VI keert terug naar een modern Vice City, gelegen in de fictieve staat Leonida (geïnspireerd op Florida).'
+      },
+      {
+        id: 'act_3',
+        category: 'Sport, Actualiteiten & Games',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welk land won in juli 2026 de finale van het WK voetbal (1–0 na verlenging tegen Argentinië)?',
+        options: ['Frankrijk', 'Engeland', 'Brazilië', 'Spanje'],
+        correctIndex: 3,
+        explanation: 'Spanje pakte in 2026 zijn tweede wereldtitel door titelverdediger Argentinië met 1–0 na verlenging te verslaan!'
+      },
+      {
+        id: 'act_4',
+        category: 'Sport, Actualiteiten & Games',
+        type: 'mc',
+        time: 30,
+        prompt: 'Hoeveel gouden medailles won Nederland op de Olympische Winterspelen van 2026 in Milaan-Cortina (3e in het medailleklassement)?',
+        options: ['6 goud', '10 goud', '14 goud', '18 goud'],
+        correctIndex: 1,
+        explanation: 'TeamNL won maar liefst 10× goud (en 20 medailles totaal!), o.a. door Femke Kok, Jutta Leerdam, Jens van \'t Wout en Xandra Velzeboer.'
+      },
+      {
+        id: 'act_5',
+        category: 'Sport, Actualiteiten & Games',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welk land won het Eurovisie Songfestival van 2026 met het nummer "Bangaranga" van Dara?',
+        options: ['Zweden', 'Italië', 'Bulgarije', 'Griekenland'],
+        correctIndex: 2,
+        explanation: 'Bulgarije won het Eurovisie Songfestival 2026 met 516 punten!'
+      },
+      {
+        id: 'act_6',
+        category: 'Sport, Actualiteiten & Games',
+        type: 'mc',
+        time: 30,
+        prompt: 'Hoe heette Nintendo\'s beroemde loodgieter Mario toen hij in 1981 voor het eerst verscheen in het arcadespel "Donkey Kong"?',
+        options: ['Jumpman', 'Red Cap', 'Plumber Joe', 'Luigi Sr.'],
+        correctIndex: 0,
+        explanation: 'Mario heette in 1981 oorspronkelijk "Jumpman", en werd later vernoemd naar de huisbaas van Nintendo of America!'
+      },
+      {
+        id: 'act_7',
+        category: 'Sport, Actualiteiten & Games',
+        type: 'mc',
+        time: 30,
+        prompt: 'In welk jaar werd de allereerste Nederlandse ruimtevaarder (Wubbo Ockels) in de ruimte gelanceerd?',
+        options: ['1975', '1985', '1992', '1999'],
+        correctIndex: 1,
+        explanation: 'Wubbo Ockels vloog in oktober 1985 mee met de Spaceshuttle Challenger (STS-61-A).'
+      },
+      {
+        id: 'act_8',
+        category: 'Sport, Actualiteiten & Games',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke beroemde spelconsole van Sony vierde in december 2024 zijn 30e verjaardag en is bekend van het opstartgeluid met "PS1"?',
+        options: ['PlayStation', 'Nintendo 64', 'Sega Mega Drive', 'Xbox 360'],
+        correctIndex: 0,
+        explanation: 'De oorspronkelijke PlayStation kwam op 3 december 1994 uit in Japan.'
       }
     ]/*__EMBEDDED_QUESTIONS_END__*/;
 
@@ -1305,7 +1708,7 @@
         <div class="w-full max-w-5xl space-y-6">
           <div class="text-center space-y-2">
             <span class="inline-block px-4 py-1 rounded-full bg-[#f5c542]/15 border border-[#f5c542]/35 text-[#f5c542] text-xs font-extrabold uppercase tracking-wider">
-              🎄 Editie 2026 • TV + Telefoons
+              🎄 Editie 2026 • TV + Telefoons • ${questions.length} vragen klaar
             </span>
             <h1 class="font-festive text-4xl sm:text-6xl font-bold text-white drop-shadow">
               Welkom bij de Kerst Pubquiz!
@@ -1322,7 +1725,7 @@
                 <div class="w-12 h-12 rounded-2xl bg-[#f5c542]/20 border border-[#f5c542]/45 flex items-center justify-center text-2xl">📺</div>
                 <h2 class="text-2xl font-extrabold text-white">Start als Quizmaster</h2>
                 <p class="text-xs sm:text-sm text-emerald-100/80 leading-relaxed">
-                  Open de lobby op het grote scherm, toon de QR-code en deelname-link, beheer de vragen en volg de Kamelenrace live.
+                  Open de lobby op het grote scherm, toon de QR-code en deelname-link, kies welke vragen meedoen en volg de Kamelenrace live.
                 </p>
               </div>
 
@@ -1451,7 +1854,6 @@
             handleHostMessage(conn, msg);
           });
           conn.on('close', () => {
-            // Verwijder alleen als dit nog steeds de actieve verbinding van deze speler is
             Object.keys(hostConnections).forEach((cid) => {
               if (hostConnections[cid] === conn) {
                 delete hostConnections[cid];
@@ -2006,10 +2408,6 @@
       return store[qId];
     }
 
-    /**
-     * Plaatst een verdachte op (row, col) en kruist direct de gehele rij en kolom af.
-     * Reeds geplaatste andere verdachten op het rooster blijven behouden.
-     */
     function autoCrossRowColInMarks(marks, row, col, gridSize, suspectCode) {
       for (let idx = 1; idx <= gridSize; idx++) {
         const rowKey = `${row},${idx}`;
@@ -2068,7 +2466,6 @@
 
           const isKillerOrVictim = isRevealed && placedSuspect && (placedSuspect.code === md.killerCode || placedSuspect.code === md.victimCode);
 
-          // Meubel/object blijft altijd zichtbaar in de cel, ook als er een kruisje overheen komt
           const itemLayer = item
             ? `<span class="text-base sm:text-lg leading-none select-none ${markVal === 'X' ? 'opacity-65' : ''}" title="${escapeHtml(item.label)}">${item.icon}</span>`
             : '';
