@@ -113,7 +113,7 @@
         <span class="w-10 h-10 rounded-2xl bg-[#f5c542]/15 border border-[#f5c542]/40 flex items-center justify-center text-2xl shadow-inner group-hover:scale-105 transition">🎄</span>
         <span>
           <span class="block font-festive text-2xl sm:text-3xl leading-none text-[#f5c542]">De Grote Kerst Pubquiz</span>
-          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Lingo • Murdoku • v10.2</span>
+          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Slimste Mens • Lingo • Murdoku • v10.3</span>
         </span>
       </button>
 
@@ -184,7 +184,7 @@
 
   <!-- Versiebadge rechtsonder -->
   <div id="version-badge" class="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-[#061611]/90 border border-[#f5c542]/30 text-[11px] font-mono font-bold text-[#f5c542]/90">
-    v10.2 • set v27
+    v10.3 • set v28
   </div>
 
   <!-- Modaal venster -->
@@ -194,33 +194,37 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v10.2 • set v27)
+    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v10.3 • set v28)
     // =========================================================================
     const PEER_PREFIX = 'kerstquiz-';
-    const APP_VERSION = 'v10.2';
-    const DEFAULT_QUESTIONS_VERSION = 27;
+    const APP_VERSION = 'v10.3';
+    const DEFAULT_QUESTIONS_VERSION = 28;
     const SHORT_BASE_URL = 'https://kort-hub.github.io/Kerstquiz';
 
-    const STORAGE_KEY_QUESTIONS = 'kerstquiz_questions_v27';
-    const STORAGE_KEY_DISABLED = 'kerstquiz_disabled_v27';
+    const STORAGE_KEY_QUESTIONS = 'kerstquiz_questions_v28';
+    const STORAGE_KEY_DISABLED = 'kerstquiz_disabled_v28';
     const STORAGE_KEY_PIN = 'kerstquiz_host_pin_v1';
 
-    // Vaste speelvolgorde: eerst normale pubquiz-vragen, daarna pas extra games (+ GeoGuessr zijstap)
+    // Vaste speelvolgorde: Deel 1 (normaal) → Deel 2 (De Slimste Mens) → Deel 3 (extra games + GeoGuessr)
     const CATEGORY_ORDER = [
+      // Deel 1 — Normale pubquiz-vragen
       'Kerst & Winter',
       'Muziek & Filmmuziek',
       'Film & Series',
       'Showbiz, Kunst & Cultuur',
       'Sport, Actualiteiten & Games',
       'Wat weet jij...',
+      // Deel 2 — De Slimste Mens (zonder Collectief Geheugen)
       'Open Deur',
       'Puzzel',
-      // Extra games aan het einde
+      'Galerij / Ingelijst',
+      // Deel 3 — Extra games aan het einde (+ GeoGuessr zijstap)
       '24-Game',
       'Lingo',
       'Murdoku',
       'Raad de Stad'
     ];
+    const SLIMSTE_MENS_CATEGORIES = new Set(['Open Deur', 'Puzzel', 'Galerij / Ingelijst']);
     const EXTRA_GAME_CATEGORIES = new Set(['24-Game', 'Lingo', 'Murdoku', 'Raad de Stad']);
 
     const EMBEDDED_PIN = /*__EMBEDDED_PIN_START__*/"2026"/*__EMBEDDED_PIN_END__*/;
@@ -312,23 +316,924 @@
     ];
 
     const categoryFacts = {
-      'Murdoku': 'Logisch deduceren! Iedere persoon staat op zijn eigen unieke rij én kolom. Zodra je iemand plaatst, vallen de hele rij en kolom direct af.',
-      '24-Game': 'Gebruik alle vier de getallen precies één keer met +, −, × of ÷ om op exact 24 uit te komen.',
-      'Raad de Stad': 'Finale-ronde! Bekijk de kaart en de 3 aanwijzingen — en sluit daarna eventueel af met een live zijstap naar GeoGuessr!',
-      'Lingo': 'Groen = juiste plek, Geel = goede letter op een andere plek. Je krijgt alvast één bonusletter cadeau!',
+      'Kerst & Winter': 'Feestelijke tradities, winterse weetjes en kerstgeschiedenis.',
       'Muziek & Filmmuziek': 'Van kerstklassiekers en Top 2000-krakers voor de zestigers tot meezingers, Zeeuwse favorieten en soundtracks voor dertigers en veertigers.',
       'Film & Series': 'Hedendaagse bioscoopfilms, bekroonde series, Oscar-winnaars 2026 en een vleugje Film by the Sea in Vlissingen.',
       'Showbiz, Kunst & Cultuur': 'Nederlandse cabaretklassiekers, grote meesterwerken, theater en iconische televisie.',
+      'Sport, Actualiteiten & Games': 'De grootste sportmomenten, het nieuws en de games van 2026 — én een vleugje game-nostalgie.',
       'Wat weet jij...': 'Noem zoveel mogelijk goede antwoorden binnen de tijd — elk herkend antwoord levert punten op!',
-      'Open Deur': 'Welke typische begrippen of namen horen bij dit onderwerp? Denk zo breed mogelijk!',
-      'Puzzel': 'Zoek de 3 verborgen verbanden van elk 4 woorden tussen de 12 begrippen op het scherm.',
-      'Kerst & Winter': 'Feestelijke tradities, winterse weetjes en kerstgeschiedenis.',
-      'Sport, Actualiteiten & Games': 'De grootste sportmomenten, het nieuws en de games van 2026 — én een vleugje game-nostalgie.'
+      'Open Deur': 'De Slimste Mens! Eén onderwerp en precies 4 gezochte antwoorden (+1 pt per goed antwoord, +1 pt bonus bij alle 4 goed).',
+      'Puzzel': 'De Slimste Mens! De 12 woorden staan door elkaar gehusseld — vind de 3 verborgen thema’s (+2 pt per thema).',
+      'Galerij / Ingelijst': 'De Slimste Mens! Herken zoveel mogelijk van de 8 foto’s binnen de tijd. Gebruik “Pas” om later terug te gaan (+1 pt per goede foto).',
+      '24-Game': 'Gebruik alle vier de getallen precies één keer met +, −, × of ÷ om op exact 24 uit te komen.',
+      'Lingo': 'Groen = juiste plek, Geel = goede letter op een andere plek. Je krijgt alvast één bonusletter cadeau!',
+      'Murdoku': 'Logisch deduceren! Iedere persoon staat op zijn eigen unieke rij én kolom. Zodra je iemand plaatst, vallen de hele rij en kolom direct af.',
+      'Raad de Stad': 'Finale-ronde! Bekijk de kaart en de 3 aanwijzingen — en sluit daarna eventueel af met een live zijstap naar GeoGuessr!'
     };
 
     const EMBEDDED_QUESTIONS = /*__EMBEDDED_QUESTIONS_START__*/[
       // =====================================================================
-      // CATEGORIE 1: MURDOKU (4 COMPLETE INTERACTIEVE ZAKEN)
+      // DEEL 1 — NORMALE VRAGEN: KERST & WINTER (6)
+      // =====================================================================
+      {
+        id: 'kw_1',
+        category: 'Kerst & Winter',
+        type: 'order',
+        time: 40,
+        prompt: 'Zet deze feestdagen in chronologische volgorde van het kalenderjaar (vroegst boven):',
+        options: ['Oudjaarsavond', 'Sinterklaasavond', 'Eerste Kerstdag', 'Driekoningen'],
+        items: ['Driekoningen (6 jan)', 'Sinterklaasavond (5 dec)', 'Eerste Kerstdag (25 dec)', 'Oudjaarsavond (31 dec)'],
+        explanation: 'Driekoningen (6 januari) → Sinterklaasavond (5 december) → Eerste Kerstdag (25 december) → Oudjaarsavond (31 december).'
+      },
+      {
+        id: 'kw_2',
+        category: 'Kerst & Winter',
+        type: 'mc',
+        time: 30,
+        prompt: 'In welk land werd het wereldberoemde kerstlied "Stille Nacht" in 1818 voor het eerst gezongen?',
+        options: ['Duitsland', 'Oostenrijk', 'Zwitserland', 'Engeland'],
+        correctIndex: 1,
+        explanation: 'Joseph Mohr en Franz Xaver Gruber voerden "Stille Nacht" op kerstavond 1818 uit in Oberndorf bei Salzburg (Oostenrijk).'
+      },
+      {
+        id: 'kw_3',
+        category: 'Kerst & Winter',
+        type: 'mc',
+        time: 30,
+        prompt: 'Hoe heet Tweede Kerstdag (26 december) in het Verenigd Koninkrijk en veel andere Engelstalige landen?',
+        options: ['Gifting Day', 'Winter Eve', 'Boxing Day', 'Holly Day'],
+        correctIndex: 2,
+        explanation: '26 december heet "Boxing Day", genoemd naar de traditionele kerstdozen ("boxes") met giften voor bedienden en armen.'
+      },
+      {
+        id: 'kw_4',
+        category: 'Kerst & Winter',
+        type: 'mc',
+        time: 30,
+        prompt: 'In welke stad werd in 1843 de allereerste commerciële kerstkaart ter wereld gedrukt en verkocht?',
+        options: ['Londen', 'Berlijn', 'Parijs', 'Wenen'],
+        correctIndex: 0,
+        explanation: 'Sir Henry Cole liet in 1843 in Londen duizend kerstkaarten drukken omdat hij te weinig tijd had om iedereen een brief te schrijven.'
+      },
+      {
+        id: 'kw_5',
+        category: 'Kerst & Winter',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke kleur had het pak van de Kerstman meestal in oude illustraties vóórdat rood (o.a. door Coca-Cola) wereldwijd de standaard werd?',
+        options: ['Geel of paars', 'Alleen zwart', 'Zilverwit', 'Groen of bruin'],
+        correctIndex: 3,
+        explanation: 'Vroegere afbeeldingen lieten de Kerstman vaak in groen, bruin of blauw zien — pas begin 20e eeuw werd rood de norm.'
+      },
+      {
+        id: 'kw_6',
+        category: 'Kerst & Winter',
+        type: 'mc',
+        time: 30,
+        prompt: 'Uit welke traditionele ingrediënten wordt klassieke Engelse kerstpudding of glühwein vooral op smaak gebracht?',
+        options: ['Banaan & mango', 'Gedroogde krenten & kruidnagel', 'Aardbei & munt', 'Kiwi & limoen'],
+        correctIndex: 1,
+        explanation: 'Warme winterkruiden zoals kruidnagel, kaneel, steranijs en gedroogde vruchten geven de echte kerstsmaak.'
+      },
+
+      // =====================================================================
+      // DEEL 1 — MUZIEK & FILMMUZIEK (12)
+      // =====================================================================
+      {
+        id: 'muz_1',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'In welk jaar bracht Wham! de kerstklassieker "Last Christmas" oorspronkelijk uit?',
+        options: ['1981', '1984', '1987', '1989'],
+        correctIndex: 1,
+        explanation: 'George Michael schreef en produceerde "Last Christmas" in 1984.'
+      },
+      {
+        id: 'muz_2',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke rockhit uit 2003 van The Killers staat al honderden weken in de Britse hitlijsten?',
+        options: ['Somebody Told Me', 'Human', 'Mr. Brightside', 'When You Were Young'],
+        correctIndex: 2,
+        explanation: '"Mr. Brightside" (2003) is een van de grootste klassiekers voor dertigers en veertigers.'
+      },
+      {
+        id: 'muz_3',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 35,
+        prompt: 'Welke componist schreef de beroemde kerkorgel-soundtrack voor de film "Interstellar"?',
+        youtubeId: '2LqzF5WauAw',
+        youtubeStart: 15,
+        youtubeDuration: 20,
+        options: ['John Williams', 'Ludwig Göransson', 'Howard Shore', 'Hans Zimmer'],
+        correctIndex: 3,
+        explanation: 'Hans Zimmer nam het pijporgel van de Temple Church in Londen op voor Interstellar.'
+      },
+      {
+        id: 'muz_4',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welk nummer van Queen staat in december 2026 voor de 23e keer op nummer 1 in de NPO Radio 2 Top 2000?',
+        options: ['Love of My Life', 'Bohemian Rhapsody', 'Don\'t Stop Me Now', 'Somebody to Love'],
+        correctIndex: 1,
+        explanation: 'Queen voerde met "Bohemian Rhapsody" opnieuw de Top 2000 aan (met Billy Joel op 2 en Eagles op 3).'
+      },
+      {
+        id: 'muz_5',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke Noorse synthpopband scoorde in 1985 een wereldhit met de potloodtekening-videoclip van "Take On Me"?',
+        options: ['a-ha', 'Alphaville', 'Erasure', 'Pet Shop Boys'],
+        correctIndex: 0,
+        explanation: 'Het Noorse trio a-ha brak in 1985 wereldwijd door met "Take On Me".'
+      },
+      {
+        id: 'muz_6',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke jaren-80 hit van Kate Bush beleefde dankzij de Netflix-serie "Stranger Things" een enorme comeback?',
+        options: ['Wuthering Heights', 'Babooshka', 'Running Up That Hill', 'Cloudbusting'],
+        correctIndex: 2,
+        explanation: '"Running Up That Hill (A Deal with God)" uit 1985 werd door Stranger Things een wereldhit voor een nieuwe generatie.'
+      },
+      {
+        id: 'muz_7',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'In welke Nederlandse provincie werd Queen in de Top 2000 van 2026 als enige verslagen door Danny Vera ("Roller Coaster") op plek 1?',
+        options: ['Limburg', 'Friesland', 'Zeeland', 'Brabant'],
+        correctIndex: 2,
+        explanation: 'In Zeeland stemden luisteraars massaal op "Roller Coaster" van Middelburger Danny Vera — de enige provincie zonder Queen op #1!'
+      },
+      {
+        id: 'muz_8',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke Zeeuwse band won in december 2026 de NPO Radio 2 Top 2000 Award met maar liefst 17 noteringen in de lijst?',
+        options: ['Racoon', 'BLØF', 'DI-RECT', 'Kensington'],
+        correctIndex: 1,
+        explanation: 'BLØF sleepte in 2026 de Top 2000 Award in de wacht met 17 nummers in de lijst der lijsten.'
+      },
+      {
+        id: 'muz_9',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke countrylegende kwam in december 2026 als eerbetoon met "Jolene" voor het eerst de top 10 van de Top 2000 binnen (van 98 naar 10)?',
+        options: ['Tammy Wynette', 'Shania Twain', 'Carrie Underwood', 'Dolly Parton'],
+        correctIndex: 3,
+        explanation: 'Na het overlijden van Dolly Parton in augustus 2026 stemden luisteraars "Jolene" naar plek 10 in de Top 2000.'
+      },
+      {
+        id: 'muz_10',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welk kerstliedje maakte in de Top 2000 van 2026 de grootste sprong omhoog (van plek 1656 naar 56)?',
+        options: ['Flappie — Youp van \'t Hek', 'Driving Home for Christmas — Chris Rea', 'All I Want for Christmas Is You — Mariah Carey', 'Do They Know It\'s Christmas? — Band Aid'],
+        correctIndex: 0,
+        explanation: '"Flappie" van Youp van \'t Hek klom in 2026 maar liefst 1600 plaatsen in de Top 2000!'
+      },
+      {
+        id: 'muz_11',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'Met welk nummer won de Zweedse popgroep ABBA in 1974 het Eurovisie Songfestival?',
+        options: ['Dancing Queen', 'Mamma Mia', 'Fernando', 'Waterloo'],
+        correctIndex: 3,
+        explanation: 'ABBA won op 6 april 1974 in Brighton het Eurovisie Songfestival met "Waterloo".'
+      },
+      {
+        id: 'muz_12',
+        category: 'Muziek & Filmmuziek',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welk Nederlandstalig nummer staat ook in 2026 weer als hoogste genoteerd in de Top 2000 (plek 6)?',
+        options: ['Het Dorp — Wim Sonneveld', 'Avond — Boudewijn de Groot', 'Mag Ik Dan Bij Jou — Claudia de Breij', 'Pastorale — Ramses Shaffy & Liesbeth List'],
+        correctIndex: 1,
+        explanation: '"Avond" van Boudewijn de Groot steeg in 2026 van plek 8 naar plek 6 en bleef daarmee het hoogste Nederlandstalige lied.'
+      },
+
+      // =====================================================================
+      // DEEL 1 — FILM & SERIES (10)
+      // =====================================================================
+      {
+        id: 'film_1',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 35,
+        prompt: 'Bekijk dit fragment van 20 seconden: welke regisseur maakte het vervolg "Dune: Part Two"?',
+        youtubeId: 'Way9Dexny3w',
+        youtubeStart: 10,
+        youtubeDuration: 20,
+        options: ['Christopher Nolan', 'Denis Villeneuve', 'Ridley Scott', 'Alex Garland'],
+        correctIndex: 1,
+        explanation: 'Denis Villeneuve regisseerde zowel Dune (2021) als Dune: Part Two (2024).'
+      },
+      {
+        id: 'film_2',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke film van Paul Thomas Anderson (met o.a. Leonardo DiCaprio) won bij de Oscars van 2026 maar liefst 6 beeldjes, waaronder Beste Film?',
+        options: ['Killers of the Flower Moon', 'The Brutalist', 'One Battle After Another', 'Anora'],
+        correctIndex: 2,
+        explanation: '"One Battle After Another" won in maart 2026 de Oscar voor Beste Film, Beste Regie en Beste Bewerkte Scenario.'
+      },
+      {
+        id: 'film_3',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke bovennatuurlijke thriller van Ryan Coogler (met Michael B. Jordan) brak in 2026 het record met 16 Oscarnominaties?',
+        options: ['Marty Supreme', 'Hamnet', 'Frankenstein', 'Sinners'],
+        correctIndex: 3,
+        explanation: '"Sinners" kreeg 16 Oscarnominaties en won er 4, waaronder Beste Acteur (Michael B. Jordan) en Beste Muziek (Ludwig Göransson).'
+      },
+      {
+        id: 'film_4',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'In welke Apple TV+ hitserie scheiden medewerkers hun werk- en privéherinneringen via een chip in hun brein?',
+        options: ['Severance', 'Silo', 'Dark Matter', 'Foundation'],
+        correctIndex: 0,
+        explanation: 'In "Severance" (van o.a. Ben Stiller) zijn de "Innie" en "Outie" strikt van elkaar gescheiden.'
+      },
+      {
+        id: 'film_5',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke vierdelige Britse Netflix-miniserie (gefilmd in één ononderbroken shot per aflevering) maakte wereldwijd diepe indruk?',
+        options: ['Baby Reindeer', 'Adolescence', 'The Gentlemen', 'Ripley'],
+        correctIndex: 1,
+        explanation: '"Adolescence" (met Stephen Graham) werd geprezen om het camerawerk in één lange take per aflevering.'
+      },
+      {
+        id: 'film_6',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welk Nederlands regie- en acteursduo werd op Film by the Sea in Vlissingen geëerd voor o.a. De Lift en Amsterdamned?',
+        options: ['Paul Verhoeven & Rutger Hauer', 'Martin Koolhoven & Barry Atsma', 'Dick Maas & Huub Stapel', 'Alex van Warmerdam & Pierre Bokma'],
+        correctIndex: 2,
+        explanation: 'Dick Maas en Huub Stapel vormden een iconisch duo op Film by the Sea in Vlissingen.'
+      },
+      {
+        id: 'film_7',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke film won in september 2026 de Film & Literature Award op Film by the Sea in Vlissingen?',
+        options: ['Paradis', 'Prosecution', 'Church of Glass', 'Everybody Digs Bill Evans'],
+        correctIndex: 3,
+        explanation: '"Everybody Digs Bill Evans" van regisseur Grant Gee won de Film & Literature Award 2026 in Vlissingen.'
+      },
+      {
+        id: 'film_8',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welk Grieks epos van Homerus bracht Christopher Nolan in juli 2026 naar de bioscoop (met o.a. Matt Damon en Tom Holland)?',
+        options: ['The Odyssey', 'The Iliad', 'Troy', 'Medea'],
+        correctIndex: 0,
+        explanation: 'Christopher Nolans "The Odyssey" was de eerste speelfilm ooit die volledig met IMAX-filmcamera\'s werd geschoten.'
+      },
+      {
+        id: 'film_9',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'In welke wolkenkrabber speelt de eeuwige kerstfilm-discussie "Die Hard" (1988) zich vrijwel helemaal af?',
+        options: ['Empire State Building', 'Nakatomi Plaza', 'Stark Tower', 'Chrysler Building'],
+        correctIndex: 1,
+        explanation: 'John McClane neemt het op kerstavond op tegen Hans Gruber in Nakatomi Plaza in Los Angeles.'
+      },
+      {
+        id: 'film_10',
+        category: 'Film & Series',
+        type: 'mc',
+        time: 30,
+        prompt: 'Naar welke stad vliegt de familie McCallister in "Home Alone" (1990) terwijl ze Kevin per ongeluk thuis vergeten?',
+        options: ['Londen', 'Rome', 'Parijs', 'Miami'],
+        correctIndex: 2,
+        explanation: 'Ze vliegen naar Parijs — al beseft Kevins moeder halverwege de vlucht dat ze iemand zijn vergeten!'
+      },
+
+      // =====================================================================
+      // DEEL 1 — SHOWBIZ, KUNST & CULTUUR (6)
+      // =====================================================================
+      {
+        id: 'show_1',
+        category: 'Showbiz, Kunst & Cultuur',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke Nederlandse woorden werden bedacht door Van Kooten & De Bie en haalden de Dikke Van Dale?',
+        options: ['Zelfie & klimaatspijbelaar', 'Appen & ontvrienden', 'Doemdenken & regelneef', 'Kapsalon & broekzakbellen'],
+        correctIndex: 2,
+        explanation: 'Van Kooten & De Bie bedachten tal van blijvende Nederlandse woorden, waaronder "doemdenken", "regelneef" en "jemig de pemig".'
+      },
+      {
+        id: 'show_2',
+        category: 'Showbiz, Kunst & Cultuur',
+        type: 'mc',
+        time: 30,
+        prompt: 'Onder welke bekende bijnaam staat het Amsterdamse theatercomplex van Nationale Opera & Ballet (stadhuis + opera) bekend?',
+        options: ['Het Paleis op de Dam', 'De Stopera', 'De Doelen', 'Het Concertgebouw'],
+        correctIndex: 1,
+        explanation: 'Het complex aan de Amstel (geopend in 1986) kreeg de bijnaam Stopera — een samentrekking van Stadhuis en Opera.'
+      },
+      {
+        id: 'show_3',
+        category: 'Showbiz, Kunst & Cultuur',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke Nederlandse komiek werd beroemd met typetjes als Meneer de Bok, Willempie en Flip Fluitketel?',
+        options: ['André van Duin', 'Toon Hermans', 'Herman van Veen', 'Bert Visscher'],
+        correctIndex: 0,
+        explanation: 'André van Duin is al decennia een van de geliefdste Nederlandse komieken en presentatoren (o.a. Heel Holland Bakt).'
+      },
+      {
+        id: 'show_4',
+        category: 'Showbiz, Kunst & Cultuur',
+        type: 'mc',
+        time: 30,
+        prompt: 'In welk museum in Den Haag hangt het beroemde schilderij "Meisje met de parel" van Johannes Vermeer?',
+        options: ['Rijksmuseum', 'Kunstmuseum Den Haag', 'Kröller-Müller Museum', 'Mauritshuis'],
+        correctIndex: 3,
+        explanation: 'Het Mauritshuis in Den Haag is het thuis van Vermeers wereldberoemde "Meisje met de parel".'
+      },
+      {
+        id: 'show_5',
+        category: 'Showbiz, Kunst & Cultuur',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke beroemde groene kikker presenteerde jarenlang "The Muppet Show"?',
+        options: ['Fozzie', 'Gonzo', 'Kermit', 'Rowlf'],
+        correctIndex: 2,
+        explanation: 'Kermit de Kikker (Kermit the Frog) is sinds 1955 het gezicht van de Muppets!'
+      },
+      {
+        id: 'show_6',
+        category: 'Showbiz, Kunst & Cultuur',
+        type: 'mc',
+        time: 30,
+        prompt: 'In welk jaar schilderde Rembrandt van Rijn zijn meesterwerk "De Nachtwacht"?',
+        options: ['1602', '1642', '1688', '1712'],
+        correctIndex: 1,
+        explanation: 'Rembrandt voltooide "De Nachtwacht" in 1642 — het schilderij hangt in het Rijksmuseum in Amsterdam.'
+      },
+
+      // =====================================================================
+      // DEEL 1 — SPORT, ACTUALITEITEN & GAMES (8)
+      // =====================================================================
+      {
+        id: 'act_1',
+        category: 'Sport, Actualiteiten & Games',
+        type: 'mc',
+        time: 30,
+        prompt: 'In welke Nederlandse stad stond het Glazen Huis van 3FM Serious Request in december 2026?',
+        options: ['Zwolle', 'Nijmegen', 'Arnhem', 'Breda'],
+        correctIndex: 2,
+        explanation: 'Van 18 t/m 24 december 2026 stond het Glazen Huis op de Markt in Arnhem, voor de Nederlandse Brandwonden Stichting.'
+      },
+      {
+        id: 'act_2',
+        category: 'Sport, Actualiteiten & Games',
+        type: 'mc',
+        time: 30,
+        prompt: 'Grand Theft Auto VI (GTA VI) verscheen op 19 november 2026 voor PS5 en Xbox Series X|S. In welke fictieve staat speelt het spel zich af?',
+        options: ['Leonida (met Vice City)', 'San Andreas (met Los Santos)', 'Liberty State (met Liberty City)', 'New Austin'],
+        correctIndex: 0,
+        explanation: 'GTA VI keert terug naar een modern Vice City, gelegen in de fictieve staat Leonida (geïnspireerd op Florida).'
+      },
+      {
+        id: 'act_3',
+        category: 'Sport, Actualiteiten & Games',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welk land won in juli 2026 de finale van het WK voetbal (1–0 na verlenging tegen Argentinië)?',
+        options: ['Frankrijk', 'Engeland', 'Brazilië', 'Spanje'],
+        correctIndex: 3,
+        explanation: 'Spanje pakte in 2026 zijn tweede wereldtitel door titelverdediger Argentinië met 1–0 na verlenging te verslaan!'
+      },
+      {
+        id: 'act_4',
+        category: 'Sport, Actualiteiten & Games',
+        type: 'mc',
+        time: 30,
+        prompt: 'Hoeveel gouden medailles won Nederland op de Olympische Winterspelen van 2026 in Milaan-Cortina (3e in het medailleklassement)?',
+        options: ['6 goud', '10 goud', '14 goud', '18 goud'],
+        correctIndex: 1,
+        explanation: 'TeamNL won maar liefst 10× goud (en 20 medailles totaal!), o.a. door Femke Kok, Jutta Leerdam, Jens van \'t Wout en Xandra Velzeboer.'
+      },
+      {
+        id: 'act_5',
+        category: 'Sport, Actualiteiten & Games',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welk land won het Eurovisie Songfestival van 2026 met het nummer "Bangaranga" van Dara?',
+        options: ['Zweden', 'Italië', 'Bulgarije', 'Griekenland'],
+        correctIndex: 2,
+        explanation: 'Bulgarije won het Eurovisie Songfestival 2026 met 516 punten!'
+      },
+      {
+        id: 'act_6',
+        category: 'Sport, Actualiteiten & Games',
+        type: 'mc',
+        time: 30,
+        prompt: 'Hoe heette Nintendo\'s beroemde loodgieter Mario toen hij in 1981 voor het eerst verscheen in het arcadespel "Donkey Kong"?',
+        options: ['Jumpman', 'Red Cap', 'Plumber Joe', 'Luigi Sr.'],
+        correctIndex: 0,
+        explanation: 'Mario heette in 1981 oorspronkelijk "Jumpman", en werd later vernoemd naar de huisbaas van Nintendo of America!'
+      },
+      {
+        id: 'act_7',
+        category: 'Sport, Actualiteiten & Games',
+        type: 'mc',
+        time: 30,
+        prompt: 'In welk jaar werd de allereerste Nederlandse ruimtevaarder (Wubbo Ockels) in de ruimte gelanceerd?',
+        options: ['1975', '1985', '1992', '1999'],
+        correctIndex: 1,
+        explanation: 'Wubbo Ockels vloog in oktober 1985 mee met de Spaceshuttle Challenger (STS-61-A).'
+      },
+      {
+        id: 'act_8',
+        category: 'Sport, Actualiteiten & Games',
+        type: 'mc',
+        time: 30,
+        prompt: 'Welke beroemde spelconsole van Sony vierde in december 2024 zijn 30e verjaardag en is bekend van het opstartgeluid met "PS1"?',
+        options: ['PlayStation', 'Nintendo 64', 'Sega Mega Drive', 'Xbox 360'],
+        correctIndex: 0,
+        explanation: 'De oorspronkelijke PlayStation kwam op 3 december 1994 uit in Japan.'
+      },
+
+      // =====================================================================
+      // DEEL 1 — WAT WEET JIJ... (4)
+      // =====================================================================
+      {
+        id: 'wwj_1',
+        category: 'Wat weet jij...',
+        type: 'wat_weet_jij',
+        time: 45,
+        prompt: 'Noem zoveel mogelijk rendieren van de Kerstman (in het Engels of Nederlands):',
+        keywords: ['rudolph', 'dasher', 'dancer', 'prancer', 'vixen', 'comet', 'cupid', 'donner', 'blitzen'],
+        explanation: 'De 9 rendieren: Rudolph, Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner en Blitzen.'
+      },
+      {
+        id: 'wwj_2',
+        category: 'Wat weet jij...',
+        type: 'wat_weet_jij',
+        time: 45,
+        prompt: 'Noem zoveel mogelijk landen die grenzen aan Oostenrijk (waar Wenen ligt):',
+        keywords: ['duitsland', 'tsjechie', 'slowakije', 'hongarije', 'slovenie', 'italie', 'zwitserland', 'liechtenstein'],
+        explanation: 'Oostenrijk grenst aan 8 landen: Duitsland, Tsjechië, Slowakije, Hongarije, Slovenië, Italië, Zwitserland en Liechtenstein.'
+      },
+      {
+        id: 'wwj_3',
+        category: 'Wat weet jij...',
+        type: 'wat_weet_jij',
+        time: 45,
+        prompt: 'Noem zoveel mogelijk eilanden, schiereilanden of streken van Zeeland:',
+        keywords: ['walcheren', 'zuid-beveland', 'noord-beveland', 'schouwen', 'duiveland', 'tholen', 'philipsland', 'zeeuws-vlaanderen'],
+        explanation: 'Walcheren, Zuid-Beveland, Noord-Beveland, Schouwen-Duiveland, Tholen, Sint Philipsland en Zeeuws-Vlaanderen.'
+      },
+      {
+        id: 'wwj_4',
+        category: 'Wat weet jij...',
+        type: 'wat_weet_jij',
+        time: 45,
+        prompt: 'Noem zoveel mogelijk bekende Nederlandse kerstgerechten of -lekkernijen:',
+        keywords: ['kerststol', 'kerstbrood', 'spijs', 'gourmet', 'rollade', 'kalkoen', 'kerstkrans', 'oliebol', 'appelflap', 'gluhwein', 'fondue'],
+        explanation: 'Van kerststol met spijs, kerstkransjes en rollade tot gourmetten, fondue en glühwein!'
+      },
+
+      // =====================================================================
+      // DEEL 2 — DE SLIMSTE MENS: OPEN DEUR (4 × EXACT 4 ANTWOORDEN)
+      // =====================================================================
+      {
+        id: 'od_piek',
+        category: 'Open Deur',
+        type: 'open_deur',
+        time: 55,
+        prompt: 'Open Deur: Wat weet je van Poppodium De Piek in Vlissingen? (Noem 4 feiten, kenmerken of artiesten)',
+        answers: [
+          {
+            label: 'Hellebardierstraat 13 (centrum / bij het Bellamypark)',
+            accepted: ['hellebardier', 'hellebaardier', 'bellamypark', 'eiland', 'binnenstad', 'centrum', 'nummer 13']
+          },
+          {
+            label: 'Onderdeel van De Cultuurwerf (Stichting Kunst & Cultuur Vlissingen)',
+            accepted: ['cultuurwerf', 'kunst en cultuur', 'kunst & cultuur', 'vrienden van de piek', 'voc', 'stichting']
+          },
+          {
+            label: 'Legendarische artiesten (o.a. Herman Brood, Simple Minds, Nico, Hans Dulfer, Tröckener Kecks)',
+            accepted: ['herman brood', 'brood', 'simple minds', 'nico', 'velvet underground', 'hans dulfer', 'dulfer', 'trockener kecks', 'kecks']
+          },
+          {
+            label: 'Begonnen als jongerencentrum & jamsessies (jaren 70 / actie "De Piek moet blijven")',
+            accepted: ['jongerencentrum', 'jeugdcentrum', 'jamsessie', 'jamsessies', '1970', '1973', 'jaren 70', 'jaren zeventig', 'moet blijven', 'geluidsoverlast', 'vrijwilligers', 'halve eeuw', '50 jaar']
+          }
+        ],
+        explanation: 'De Piek zit aan de Hellebardierstraat 13 (bij het Bellamypark), valt onder De Cultuurwerf, begon begin jaren 70 met jongerencentrum & jamsessies (en overleefde dankzij "De Piek moet blijven"), en ontving o.a. Herman Brood, Simple Minds, Nico, Hans Dulfer en Tröckener Kecks.'
+      },
+      {
+        id: 'od_1',
+        category: 'Open Deur',
+        type: 'open_deur',
+        time: 45,
+        prompt: 'Open Deur: Welke 4 klassiekers staan er bijna altijd op tafel bij een Nederlands gourmet-avondje?',
+        answers: [
+          { label: 'Stokbrood & kruidenboter', accepted: ['stokbrood', 'kruidenboter', 'brood'] },
+          { label: 'Vlees / mini-burgers (biefstuk, hamburger, kip, spek)', accepted: ['biefstuk', 'hamburger', 'burger', 'kip', 'spek', 'vlees', 'slavink', 'worst', 'shoarma'] },
+          { label: 'Groenten (champignons, ui, paprika)', accepted: ['champignon', 'ui', 'paprika', 'groente', 'courgette', 'tomaat'] },
+          { label: 'Pannenkoekjesbeslag, ei & sausjes', accepted: ['pannenkoek', 'beslag', 'ei', 'saus', 'knoflook', 'sate', 'mayo', 'cocktail', 'curry'] }
+        ],
+        explanation: 'Stokbrood met kruidenboter, vlees/mini-burgers, groenten (champignons, ui, paprika) en pannenkoekjesbeslag met sausjes!'
+      },
+      {
+        id: 'od_2',
+        category: 'Open Deur',
+        type: 'open_deur',
+        time: 45,
+        prompt: 'Open Deur: Welke 4 typische tradities horen bij Oud & Nieuw in Nederland?',
+        answers: [
+          { label: 'Oliebollen & appelflappen', accepted: ['oliebol', 'appelflap', 'appelbeignet', 'poedersuiker'] },
+          { label: 'Champagne & aftellen om 00:00', accepted: ['champagne', 'bubbels', 'prosecco', 'aftellen', 'twaalf uur', '00:00', 'proosten'] },
+          { label: 'Vuurwerk, sterretjes of carbid', accepted: ['vuurwerk', 'sterretjes', 'carbid', 'siervuurwerk'] },
+          { label: 'Oudejaarsconference & Top 2000', accepted: ['conference', 'top 2000', 'top2000', 'staatslot', 'loterij', 'youp'] }
+        ],
+        explanation: 'Oliebollen & appelflappen, champagne met aftellen, vuurwerk/sterretjes/carbid en de oudejaarsconference & Top 2000!'
+      },
+      {
+        id: 'od_3',
+        category: 'Open Deur',
+        type: 'open_deur',
+        time: 45,
+        prompt: 'Open Deur: Welke 4 versieringen of onderdelen horen bij de kerstboom?',
+        answers: [
+          { label: 'Piek of ster bovenop', accepted: ['piek', 'ster', 'engel'] },
+          { label: 'Kerstballen', accepted: ['kerstbal', 'ballen', 'bal', 'ornament', 'hangers'] },
+          { label: 'Lichtjes / verlichting', accepted: ['lampjes', 'lichtjes', 'verlichting', 'kaarsjes', 'snoer'] },
+          { label: 'Slingers / engelenhaar (en cadeaus eronder)', accepted: ['slinger', 'engelenhaar', 'krans', 'cadeau', 'pakje', 'kerstboomrok', 'voet', 'kluit', 'standaard'] }
+        ],
+        explanation: 'Piek of ster, kerstballen, lichtjes/verlichting en slingers/engelenhaar (met cadeautjes onder de boom)!'
+      },
+
+      // =====================================================================
+      // DEEL 2 — DE SLIMSTE MENS: PUZZEL (4 × 12 GEHUSSELDE WOORDEN)
+      // =====================================================================
+      {
+        id: 'puz_familie',
+        category: 'Puzzel',
+        type: 'puzzel',
+        time: 65,
+        prompt: 'Puzzel: Welke 3 verborgen thema’s (elk 4 woorden) zitten verstopt in dit gehusselde raster?',
+        gridWords: [
+          'Bruin bier', 'Laurierblad', 'Ontbijtkoek', 'Sukadelap',
+          'Roze Maandag', 'Blauwe Zondag', 'Kermis FM', 'Reuzenrad',
+          'Eeneiig', 'Twee-eiig', 'Identiek', 'Zelfde verjaardag'
+        ],
+        connections: [
+          {
+            label: 'Stoofvlees',
+            accepted: ['stoofvlees', 'stoof', 'vlaamse stoof', 'stoofpot', 'hachee', 'draadjesvlees'],
+            words: ['Bruin bier', 'Laurierblad', 'Ontbijtkoek', 'Sukadelap']
+          },
+          {
+            label: 'De Tilburgse Kermis',
+            accepted: ['tilburgse kermis', 'tilburg', 'kermis'],
+            words: ['Roze Maandag', 'Blauwe Zondag', 'Kermis FM', 'Reuzenrad']
+          },
+          {
+            label: 'Tweelingen',
+            accepted: ['tweeling', 'tweelingen', 'twins'],
+            words: ['Eeneiig', 'Twee-eiig', 'Identiek', 'Zelfde verjaardag']
+          }
+        ],
+        explanation: '1) Stoofvlees (Bruin bier, Laurierblad, Ontbijtkoek, Sukadelap) • 2) De Tilburgse Kermis (Roze Maandag, Blauwe Zondag, Kermis FM, Reuzenrad) • 3) Tweelingen (Eeneiig, Twee-eiig, Identiek, Zelfde verjaardag).'
+      },
+      {
+        id: 'puz_1',
+        category: 'Puzzel',
+        type: 'puzzel',
+        time: 55,
+        prompt: 'Puzzel: Zoek de 3 verborgen thema’s van elk 4 woorden in dit gehusselde raster:',
+        gridWords: ['Kerstboom', 'Dennenappel', 'Maretak', 'Hulst', 'Rudolph', 'Bambi', 'Sven', 'Vixen', 'Gourmet', 'Fondue', 'Raclette', 'Steengrill'],
+        connections: [
+          { label: 'Kerstplanten & -groen', accepted: ['kerstplant', 'kerstgroen', 'plant', 'groen', 'kerst'], words: ['Kerstboom', 'Dennenappel', 'Maretak', 'Hulst'] },
+          { label: 'Beroemde herten / rendieren', accepted: ['hert', 'rendier', 'deer'], words: ['Rudolph', 'Bambi', 'Sven', 'Vixen'] },
+          { label: 'Tafelgrillen', accepted: ['tafelgrill', 'grillen', 'gourmet', 'tafel'], words: ['Gourmet', 'Fondue', 'Raclette', 'Steengrill'] }
+        ],
+        explanation: '1) Kerstplanten (Kerstboom, Dennenappel, Maretak, Hulst) • 2) Beroemde herten/rendieren (Rudolph, Bambi, Sven, Vixen) • 3) Tafelgrillen (Gourmet, Fondue, Raclette, Steengrill).'
+      },
+      {
+        id: 'puz_2',
+        category: 'Puzzel',
+        type: 'puzzel',
+        time: 55,
+        prompt: 'Puzzel: Zoek de 3 verborgen thema’s van elk 4 woorden in dit gehusselde raster:',
+        gridWords: ['Vlissingen', 'Middelburg', 'Goes', 'Veere', 'Monopoly', 'Catan', 'Risk', 'Cluedo', 'Sjaal', 'Muts', 'Wanten', 'Handschoen'],
+        connections: [
+          { label: 'Zeeuwse steden', accepted: ['zeeland', 'zeeuws', 'steden'], words: ['Vlissingen', 'Middelburg', 'Goes', 'Veere'] },
+          { label: 'Bordspellen', accepted: ['bordspel', 'gezelschapsspel', 'spel'], words: ['Monopoly', 'Catan', 'Risk', 'Cluedo'] },
+          { label: 'Winterkleding', accepted: ['winterkleding', 'kleding', 'winter'], words: ['Sjaal', 'Muts', 'Wanten', 'Handschoen'] }
+        ],
+        explanation: '1) Zeeuwse steden (Vlissingen, Middelburg, Goes, Veere) • 2) Bordspellen (Monopoly, Catan, Risk, Cluedo) • 3) Winterkleding (Sjaal, Muts, Wanten, Handschoen).'
+      },
+      {
+        id: 'puz_3',
+        category: 'Puzzel',
+        type: 'puzzel',
+        time: 55,
+        prompt: 'Puzzel: Zoek de 3 verborgen thema’s van elk 4 woorden in dit gehusselde raster:',
+        gridWords: ['Piano', 'Viool', 'Trompet', 'Harp', 'Oliebol', 'Appelflap', 'Kerststol', 'Kransje', 'Kramer', 'Wüst', 'Leerdam', 'Kok'],
+        connections: [
+          { label: 'Muziekinstrumenten', accepted: ['muziekinstrument', 'instrument', 'muziek'], words: ['Piano', 'Viool', 'Trompet', 'Harp'] },
+          { label: 'December-lekkernijen', accepted: ['december', 'lekkernij', 'gebak', 'zoet', 'kerst', 'oud en nieuw'], words: ['Oliebol', 'Appelflap', 'Kerststol', 'Kransje'] },
+          { label: 'Nederlandse schaatskampioenen', accepted: ['schaats', 'schaatser', 'schaatskampioen', 'olympisch'], words: ['Kramer', 'Wüst', 'Leerdam', 'Kok'] }
+        ],
+        explanation: '1) Muziekinstrumenten (Piano, Viool, Trompet, Harp) • 2) December-lekkernijen (Oliebol, Appelflap, Kerststol, Kransje) • 3) Schaatskampioenen (Kramer, Wüst, Leerdam, Kok).'
+      },
+
+      // =====================================================================
+      // DEEL 2 — DE SLIMSTE MENS: GALERIJ / INGELIJST (2 × 8 FOTO'S)
+      // =====================================================================
+      {
+        id: 'gal_kruiden',
+        category: 'Galerij / Ingelijst',
+        type: 'galerij',
+        time: 85,
+        prompt: 'Galerij — Kruiden & Specerijen: Herken zoveel mogelijk van deze 8 kruiden & specerijen!',
+        items: [
+          {
+            name: 'Basilicum',
+            accepted: ['basilicum', 'basil'],
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Basil_(Ocimum_basilicum).jpg?width=640'
+          },
+          {
+            name: 'Rozemarijn',
+            accepted: ['rozemarijn', 'rosemary'],
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Rosmarinus_officinalis.jpg?width=640'
+          },
+          {
+            name: 'Bieslook',
+            accepted: ['bieslook', 'chives'],
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Chives.jpg?width=640'
+          },
+          {
+            name: 'Peterselie',
+            accepted: ['peterselie', 'bladpeterselie', 'platte peterselie', 'parsley'],
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Flat_Leaf_Parsley123_009.JPG?width=640'
+          },
+          {
+            name: 'Munt',
+            accepted: ['munt', 'pepermunt', 'groene munt', 'mint'],
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Mint_leaves_(Mentha_spicata).jpg?width=640'
+          },
+          {
+            name: 'Laurierblad',
+            accepted: ['laurier', 'laurierblad', 'laurierbladeren', 'bay leaf'],
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/BayLeaf.jpg?width=640'
+          },
+          {
+            name: 'Kaneelstokje',
+            accepted: ['kaneel', 'kaneelstokje', 'kaneelstokjes', 'cinnamon'],
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Cinnamon_stick.jpg?width=640'
+          },
+          {
+            name: 'Steranijs',
+            accepted: ['steranijs', 'anijs', 'star anise'],
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Illicium_verum_-_Star_Anise.jpg?width=640'
+          }
+        ],
+        explanation: '1) Basilicum • 2) Rozemarijn • 3) Bieslook • 4) Peterselie • 5) Munt • 6) Laurierblad • 7) Kaneelstokje • 8) Steranijs. (Bron foto’s: Wikimedia Commons — of vervangbaar via ✏️ Vragen met eigen galerij/ foto’s.)'
+      },
+      {
+        id: 'gal_apparaten',
+        category: 'Galerij / Ingelijst',
+        type: 'galerij',
+        time: 85,
+        prompt: 'Galerij — Keukenapparaten: Welke 8 elektrische keukenapparaten zie je op de foto’s?',
+        items: [
+          {
+            name: 'Oven',
+            accepted: ['oven', 'heteluchtoven', 'inbouwoven', 'bakoven'],
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Bauknecht_kitchen_oven_(brown).jpg?width=640'
+          },
+          {
+            name: 'Airfryer',
+            accepted: ['airfryer', 'air fryer', 'airfyer', 'heteluchtfriteuse', 'hetelucht friteuse'],
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Airfryer.jpg?width=640'
+          },
+          {
+            name: 'Tosti-ijzer',
+            accepted: ['tosti ijzer', 'tosti-ijzer', 'tostiijzer', 'tostiapparaat', 'tosti', 'sandwichmaker', 'sandwich toaster'],
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Sandwich_toaster_open.jpg?width=640'
+          },
+          {
+            name: 'Slowcooker',
+            accepted: ['slowcooker', 'slow cooker', 'crockpot', 'crock pot'],
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Crock_pot.jpg?width=640'
+          },
+          {
+            name: 'Keukenmachine / Keukenhulp',
+            accepted: ['keukenmachine', 'keukenhulp', 'kitchenaid', 'standmixer', 'mixer', 'keukenrobot'],
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/KitchenAid_Stand_Mixer.jpg?width=640'
+          },
+          {
+            name: 'Staafmixer',
+            accepted: ['staafmixer', 'pureerstaaf', 'handblender'],
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Stick_blender_Electrolux_AEG_HB_9807-1789.jpg?width=640'
+          },
+          {
+            name: 'Broodrooster',
+            accepted: ['broodrooster', 'toaster', 'brood rooster'],
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/ToasterElectric.JPG?width=640'
+          },
+          {
+            name: 'Waterkoker',
+            accepted: ['waterkoker', 'ketel', 'elektrische waterkoker', 'theekoker'],
+            imageUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/Electric_kettle.jpg?width=640'
+          }
+        ],
+        explanation: '1) Oven • 2) Airfryer • 3) Tosti-ijzer • 4) Slowcooker • 5) Keukenmachine / Keukenhulp • 6) Staafmixer • 7) Broodrooster • 8) Waterkoker.'
+      },
+
+      // =====================================================================
+      // DEEL 3 — EXTRA GAMES: 24-GAME (8 KAARTEN)
+      // =====================================================================
+      {
+        id: '24_1',
+        category: '24-Game',
+        type: '24game',
+        time: 55,
+        prompt: 'Maak precies 24 met de 4 getallen van Kaart 1 (+, −, ×, ÷):',
+        imageUrl: 'kaarten/kaart-1.png',
+        numbers: [2, 4, 8, 8],
+        sampleSolution: '8 × (4 - 2) + 8 = 24',
+        explanation: 'Met 2, 4, 8 en 8: 8 × (4 − 2) + 8 = 24 (of (8 − 2) × (8 − 4) = 24).'
+      },
+      {
+        id: '24_2',
+        category: '24-Game',
+        type: '24game',
+        time: 55,
+        prompt: 'Maak precies 24 met de 4 getallen van Kaart 2 (+, −, ×, ÷):',
+        imageUrl: 'kaarten/kaart-2.png',
+        numbers: [],
+        sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 2 = 24',
+        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 2 precies één keer zijn gebruikt.'
+      },
+      {
+        id: '24_3',
+        category: '24-Game',
+        type: '24game',
+        time: 55,
+        prompt: 'Maak precies 24 met de 4 getallen van Kaart 3 (+, −, ×, ÷):',
+        imageUrl: 'kaarten/kaart-3.png',
+        numbers: [],
+        sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 3 = 24',
+        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 3 precies één keer zijn gebruikt.'
+      },
+      {
+        id: '24_4',
+        category: '24-Game',
+        type: '24game',
+        time: 55,
+        prompt: 'Maak precies 24 met de 4 getallen van Kaart 4 (+, −, ×, ÷):',
+        imageUrl: 'kaarten/kaart-4.png',
+        numbers: [],
+        sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 4 = 24',
+        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 4 precies één keer zijn gebruikt.'
+      },
+      {
+        id: '24_5',
+        category: '24-Game',
+        type: '24game',
+        time: 55,
+        prompt: 'Maak precies 24 met de 4 getallen van Kaart 5 (+, −, ×, ÷):',
+        imageUrl: 'kaarten/kaart-5.png',
+        numbers: [],
+        sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 5 = 24',
+        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 5 precies één keer zijn gebruikt.'
+      },
+      {
+        id: '24_6',
+        category: '24-Game',
+        type: '24game',
+        time: 55,
+        prompt: 'Maak precies 24 met de 4 getallen van Kaart 6 (+, −, ×, ÷):',
+        imageUrl: 'kaarten/kaart-6.png',
+        numbers: [],
+        sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 6 = 24',
+        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 6 precies één keer zijn gebruikt.'
+      },
+      {
+        id: '24_7',
+        category: '24-Game',
+        type: '24game',
+        time: 55,
+        prompt: 'Maak precies 24 met de 4 getallen van Kaart 7 (+, −, ×, ÷):',
+        imageUrl: 'kaarten/kaart-7.png',
+        numbers: [],
+        sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 7 = 24',
+        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 7 precies één keer zijn gebruikt.'
+      },
+      {
+        id: '24_8',
+        category: '24-Game',
+        type: '24game',
+        time: 55,
+        prompt: 'Maak precies 24 met de 4 getallen van Kaart 8 (+, −, ×, ÷):',
+        imageUrl: 'kaarten/kaart-8.png',
+        numbers: [],
+        sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 8 = 24',
+        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 8 precies één keer zijn gebruikt.'
+      },
+
+      // =====================================================================
+      // DEEL 3 — EXTRA GAMES: LINGO (6)
+      // =====================================================================
+      {
+        id: 'lingo_1',
+        category: 'Lingo',
+        type: 'lingo',
+        time: 90,
+        prompt: 'Raad het 5-letterwoord met kerst- of winterthema (1 letter staat al goed!):',
+        word: 'LICHT',
+        lingoBonusPos: 2,
+        lingoBonusChar: 'C',
+        explanation: 'Het gezochte woord was LICHT.'
+      },
+      {
+        id: 'lingo_2',
+        category: 'Lingo',
+        type: 'lingo',
+        time: 90,
+        prompt: 'Raad het tweede 5-letterwoord (1 bonusletter cadeau):',
+        word: 'KERST',
+        lingoBonusPos: 3,
+        lingoBonusChar: 'S',
+        explanation: 'Het gezochte woord was KERST.'
+      },
+      {
+        id: 'lingo_3',
+        category: 'Lingo',
+        type: 'lingo',
+        time: 90,
+        prompt: 'Raad het derde 5-letterwoord (1 bonusletter cadeau):',
+        word: 'ENGEL',
+        lingoBonusPos: 1,
+        lingoBonusChar: 'N',
+        explanation: 'Het gezochte woord was ENGEL.'
+      },
+      {
+        id: 'lingo_4',
+        category: 'Lingo',
+        type: 'lingo',
+        time: 90,
+        prompt: 'Raad het vierde 5-letterwoord (1 bonusletter cadeau):',
+        word: 'SLEDE',
+        lingoBonusPos: 0,
+        lingoBonusChar: 'S',
+        explanation: 'Het gezochte woord was SLEDE.'
+      },
+      {
+        id: 'lingo_5',
+        category: 'Lingo',
+        type: 'lingo',
+        time: 90,
+        prompt: 'Raad het vijfde 5-letterwoord (1 bonusletter cadeau):',
+        word: 'TAFEL',
+        lingoBonusPos: 2,
+        lingoBonusChar: 'F',
+        explanation: 'Het gezochte woord was TAFEL.'
+      },
+      {
+        id: 'lingo_6',
+        category: 'Lingo',
+        type: 'lingo',
+        time: 90,
+        prompt: 'Raad het zesde 5-letterwoord (1 bonusletter cadeau):',
+        word: 'SFEER',
+        lingoBonusPos: 1,
+        lingoBonusChar: 'F',
+        explanation: 'Het gezochte woord was SFEER.'
+      },
+
+      // =====================================================================
+      // DEEL 3 — EXTRA GAMES: MURDOKU (4)
       // =====================================================================
       {
         id: 'murdoku_24h',
@@ -554,99 +1459,7 @@
       },
 
       // =====================================================================
-      // CATEGORIE 2: 24-GAME (8 KAARTEN: kaarten/kaart-1.png t/m kaart-8.png)
-      // =====================================================================
-      {
-        id: '24_1',
-        category: '24-Game',
-        type: '24game',
-        time: 55,
-        prompt: 'Maak precies 24 met de 4 getallen van Kaart 1 (+, −, ×, ÷):',
-        imageUrl: 'kaarten/kaart-1.png',
-        numbers: [2, 4, 8, 8],
-        sampleSolution: '8 × (4 - 2) + 8 = 24',
-        explanation: 'Met 2, 4, 8 en 8: 8 × (4 − 2) + 8 = 24 (of (8 − 2) × (8 − 4) = 24).'
-      },
-      {
-        id: '24_2',
-        category: '24-Game',
-        type: '24game',
-        time: 55,
-        prompt: 'Maak precies 24 met de 4 getallen van Kaart 2 (+, −, ×, ÷):',
-        imageUrl: 'kaarten/kaart-2.png',
-        numbers: [],
-        sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 2 = 24',
-        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 2 precies één keer zijn gebruikt.'
-      },
-      {
-        id: '24_3',
-        category: '24-Game',
-        type: '24game',
-        time: 55,
-        prompt: 'Maak precies 24 met de 4 getallen van Kaart 3 (+, −, ×, ÷):',
-        imageUrl: 'kaarten/kaart-3.png',
-        numbers: [],
-        sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 3 = 24',
-        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 3 precies één keer zijn gebruikt.'
-      },
-      {
-        id: '24_4',
-        category: '24-Game',
-        type: '24game',
-        time: 55,
-        prompt: 'Maak precies 24 met de 4 getallen van Kaart 4 (+, −, ×, ÷):',
-        imageUrl: 'kaarten/kaart-4.png',
-        numbers: [],
-        sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 4 = 24',
-        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 4 precies één keer zijn gebruikt.'
-      },
-      {
-        id: '24_5',
-        category: '24-Game',
-        type: '24game',
-        time: 55,
-        prompt: 'Maak precies 24 met de 4 getallen van Kaart 5 (+, −, ×, ÷):',
-        imageUrl: 'kaarten/kaart-5.png',
-        numbers: [],
-        sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 5 = 24',
-        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 5 precies één keer zijn gebruikt.'
-      },
-      {
-        id: '24_6',
-        category: '24-Game',
-        type: '24game',
-        time: 55,
-        prompt: 'Maak precies 24 met de 4 getallen van Kaart 6 (+, −, ×, ÷):',
-        imageUrl: 'kaarten/kaart-6.png',
-        numbers: [],
-        sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 6 = 24',
-        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 6 precies één keer zijn gebruikt.'
-      },
-      {
-        id: '24_7',
-        category: '24-Game',
-        type: '24game',
-        time: 55,
-        prompt: 'Maak precies 24 met de 4 getallen van Kaart 7 (+, −, ×, ÷):',
-        imageUrl: 'kaarten/kaart-7.png',
-        numbers: [],
-        sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 7 = 24',
-        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 7 precies één keer zijn gebruikt.'
-      },
-      {
-        id: '24_8',
-        category: '24-Game',
-        type: '24game',
-        time: 55,
-        prompt: 'Maak precies 24 met de 4 getallen van Kaart 8 (+, −, ×, ÷):',
-        imageUrl: 'kaarten/kaart-8.png',
-        numbers: [],
-        sampleSolution: 'Elke geldige som met de 4 getallen van Kaart 8 = 24',
-        explanation: 'Controleer samen op het scherm of alle 4 getallen van Kaart 8 precies één keer zijn gebruikt.'
-      },
-
-      // =====================================================================
-      // CATEGORIE 3: RAAD DE STAD (5 KAARTEN + 3 EXTRA AANWIJZINGEN-STEDEN)
+      // DEEL 3 — EXTRA GAMES: RAAD DE STAD (5 KAARTEN + 3 BONUSSTEDEN)
       // =====================================================================
       {
         id: 'city_1',
@@ -740,639 +1553,6 @@
         acceptedAnswers: ['keulen', 'koln', 'köln', 'cologne'],
         clues: ['De beroemde tweelingtoren-kathedraal staat direct naast het hoofdstation', 'Gelegen aan de Rijn in Noordrijn-Westfalen', 'Gaf zijn naam aan Eau de Cologne'],
         explanation: 'Keulen — beroemd om de Dom, het carnaval en de sfeervolle kerstmarkten.'
-      },
-
-      // =====================================================================
-      // CATEGORIE 4: LINGO (6 WOORDEN VAN 5 LETTERS + BONUSLETTER)
-      // =====================================================================
-      {
-        id: 'lingo_1',
-        category: 'Lingo',
-        type: 'lingo',
-        time: 90,
-        prompt: 'Raad het 5-letterwoord met kerst- of winterthema (1 letter staat al goed!):',
-        word: 'LICHT',
-        lingoBonusPos: 2,
-        lingoBonusChar: 'C',
-        explanation: 'Het gezochte woord was LICHT.'
-      },
-      {
-        id: 'lingo_2',
-        category: 'Lingo',
-        type: 'lingo',
-        time: 90,
-        prompt: 'Raad het tweede 5-letterwoord (1 bonusletter cadeau):',
-        word: 'KERST',
-        lingoBonusPos: 3,
-        lingoBonusChar: 'S',
-        explanation: 'Het gezochte woord was KERST.'
-      },
-      {
-        id: 'lingo_3',
-        category: 'Lingo',
-        type: 'lingo',
-        time: 90,
-        prompt: 'Raad het derde 5-letterwoord (1 bonusletter cadeau):',
-        word: 'ENGEL',
-        lingoBonusPos: 1,
-        lingoBonusChar: 'N',
-        explanation: 'Het gezochte woord was ENGEL.'
-      },
-      {
-        id: 'lingo_4',
-        category: 'Lingo',
-        type: 'lingo',
-        time: 90,
-        prompt: 'Raad het vierde 5-letterwoord (1 bonusletter cadeau):',
-        word: 'SLEDE',
-        lingoBonusPos: 0,
-        lingoBonusChar: 'S',
-        explanation: 'Het gezochte woord was SLEDE.'
-      },
-      {
-        id: 'lingo_5',
-        category: 'Lingo',
-        type: 'lingo',
-        time: 90,
-        prompt: 'Raad het vijfde 5-letterwoord (1 bonusletter cadeau):',
-        word: 'TAFEL',
-        lingoBonusPos: 2,
-        lingoBonusChar: 'F',
-        explanation: 'Het gezochte woord was TAFEL.'
-      },
-      {
-        id: 'lingo_6',
-        category: 'Lingo',
-        type: 'lingo',
-        time: 90,
-        prompt: 'Raad het zesde 5-letterwoord (1 bonusletter cadeau):',
-        word: 'SFEER',
-        lingoBonusPos: 1,
-        lingoBonusChar: 'F',
-        explanation: 'Het gezochte woord was SFEER.'
-      },
-
-      // =====================================================================
-      // CATEGORIE 5: MUZIEK & FILMMUZIEK (12 VRAGEN, JONG + OUD + TOP 2000 2026)
-      // =====================================================================
-      {
-        id: 'muz_1',
-        category: 'Muziek & Filmmuziek',
-        type: 'mc',
-        time: 30,
-        prompt: 'In welk jaar bracht Wham! de kerstklassieker "Last Christmas" oorspronkelijk uit?',
-        options: ['1981', '1984', '1987', '1989'],
-        correctIndex: 1,
-        explanation: 'George Michael schreef en produceerde "Last Christmas" in 1984.'
-      },
-      {
-        id: 'muz_2',
-        category: 'Muziek & Filmmuziek',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke rockhit uit 2003 van The Killers staat al honderden weken in de Britse hitlijsten?',
-        options: ['Somebody Told Me', 'Human', 'Mr. Brightside', 'When You Were Young'],
-        correctIndex: 2,
-        explanation: '"Mr. Brightside" (2003) is een van de grootste klassiekers voor dertigers en veertigers.'
-      },
-      {
-        id: 'muz_3',
-        category: 'Muziek & Filmmuziek',
-        type: 'mc',
-        time: 35,
-        prompt: 'Welke componist schreef de beroemde kerkorgel-soundtrack voor de film "Interstellar"?',
-        youtubeId: '2LqzF5WauAw',
-        youtubeStart: 15,
-        youtubeDuration: 20,
-        options: ['John Williams', 'Ludwig Göransson', 'Howard Shore', 'Hans Zimmer'],
-        correctIndex: 3,
-        explanation: 'Hans Zimmer nam het pijporgel van de Temple Church in Londen op voor Interstellar.'
-      },
-      {
-        id: 'muz_4',
-        category: 'Muziek & Filmmuziek',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welk nummer van Queen staat in december 2026 voor de 23e keer op nummer 1 in de NPO Radio 2 Top 2000?',
-        options: ['Love of My Life', 'Bohemian Rhapsody', 'Don\'t Stop Me Now', 'Somebody to Love'],
-        correctIndex: 1,
-        explanation: 'Queen voerde met "Bohemian Rhapsody" opnieuw de Top 2000 aan (met Billy Joel op 2 en Eagles op 3).'
-      },
-      {
-        id: 'muz_5',
-        category: 'Muziek & Filmmuziek',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke Noorse synthpopband scoorde in 1985 een wereldhit met de potloodtekening-videoclip van "Take On Me"?',
-        options: ['a-ha', 'Alphaville', 'Erasure', 'Pet Shop Boys'],
-        correctIndex: 0,
-        explanation: 'Het Noorse trio a-ha brak in 1985 wereldwijd door met "Take On Me".'
-      },
-      {
-        id: 'muz_6',
-        category: 'Muziek & Filmmuziek',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke jaren-80 hit van Kate Bush beleefde dankzij de Netflix-serie "Stranger Things" een enorme comeback?',
-        options: ['Wuthering Heights', 'Babooshka', 'Running Up That Hill', 'Cloudbusting'],
-        correctIndex: 2,
-        explanation: '"Running Up That Hill (A Deal with God)" uit 1985 werd door Stranger Things een wereldhit voor een nieuwe generatie.'
-      },
-      {
-        id: 'muz_7',
-        category: 'Muziek & Filmmuziek',
-        type: 'mc',
-        time: 30,
-        prompt: 'In welke Nederlandse provincie werd Queen in de Top 2000 van 2026 als enige verslagen door Danny Vera ("Roller Coaster") op plek 1?',
-        options: ['Limburg', 'Friesland', 'Zeeland', 'Brabant'],
-        correctIndex: 2,
-        explanation: 'In Zeeland stemden luisteraars massaal op "Roller Coaster" van Middelburger Danny Vera — de enige provincie zonder Queen op #1!'
-      },
-      {
-        id: 'muz_8',
-        category: 'Muziek & Filmmuziek',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke Zeeuwse band won in december 2026 de NPO Radio 2 Top 2000 Award met maar liefst 17 noteringen in de lijst?',
-        options: ['Racoon', 'BLØF', 'DI-RECT', 'Kensington'],
-        correctIndex: 1,
-        explanation: 'BLØF sleepte in 2026 de Top 2000 Award in de wacht met 17 nummers in de lijst der lijsten.'
-      },
-      {
-        id: 'muz_9',
-        category: 'Muziek & Filmmuziek',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke countrylegende kwam in december 2026 als eerbetoon met "Jolene" voor het eerst de top 10 van de Top 2000 binnen (van 98 naar 10)?',
-        options: ['Tammy Wynette', 'Shania Twain', 'Carrie Underwood', 'Dolly Parton'],
-        correctIndex: 3,
-        explanation: 'Na het overlijden van Dolly Parton in augustus 2026 stemden luisteraars "Jolene" naar plek 10 in de Top 2000.'
-      },
-      {
-        id: 'muz_10',
-        category: 'Muziek & Filmmuziek',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welk kerstliedje maakte in de Top 2000 van 2026 de grootste sprong omhoog (van plek 1656 naar 56)?',
-        options: ['Flappie — Youp van \'t Hek', 'Driving Home for Christmas — Chris Rea', 'All I Want for Christmas Is You — Mariah Carey', 'Do They Know It\'s Christmas? — Band Aid'],
-        correctIndex: 0,
-        explanation: '"Flappie" van Youp van \'t Hek klom in 2026 maar liefst 1600 plaatsen in de Top 2000!'
-      },
-      {
-        id: 'muz_11',
-        category: 'Muziek & Filmmuziek',
-        type: 'mc',
-        time: 30,
-        prompt: 'Met welk nummer won de Zweedse popgroep ABBA in 1974 het Eurovisie Songfestival?',
-        options: ['Dancing Queen', 'Mamma Mia', 'Fernando', 'Waterloo'],
-        correctIndex: 3,
-        explanation: 'ABBA won op 6 april 1974 in Brighton het Eurovisie Songfestival met "Waterloo".'
-      },
-      {
-        id: 'muz_12',
-        category: 'Muziek & Filmmuziek',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welk Nederlandstalig nummer staat ook in 2026 weer als hoogste genoteerd in de Top 2000 (plek 6)?',
-        options: ['Het Dorp — Wim Sonneveld', 'Avond — Boudewijn de Groot', 'Mag Ik Dan Bij Jou — Claudia de Breij', 'Pastorale — Ramses Shaffy & Liesbeth List'],
-        correctIndex: 1,
-        explanation: '"Avond" van Boudewijn de Groot steeg in 2026 van plek 8 naar plek 6 en bleef daarmee het hoogste Nederlandstalige lied.'
-      },
-
-      // =====================================================================
-      // CATEGORIE 6: FILM & SERIES (10 VRAGEN)
-      // =====================================================================
-      {
-        id: 'film_1',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 35,
-        prompt: 'Bekijk dit fragment van 20 seconden: welke regisseur maakte het vervolg "Dune: Part Two"?',
-        youtubeId: 'Way9Dexny3w',
-        youtubeStart: 10,
-        youtubeDuration: 20,
-        options: ['Christopher Nolan', 'Denis Villeneuve', 'Ridley Scott', 'Alex Garland'],
-        correctIndex: 1,
-        explanation: 'Denis Villeneuve regisseerde zowel Dune (2021) als Dune: Part Two (2024).'
-      },
-      {
-        id: 'film_2',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke film van Paul Thomas Anderson (met o.a. Leonardo DiCaprio) won bij de Oscars van 2026 maar liefst 6 beeldjes, waaronder Beste Film?',
-        options: ['Killers of the Flower Moon', 'The Brutalist', 'One Battle After Another', 'Anora'],
-        correctIndex: 2,
-        explanation: '"One Battle After Another" won in maart 2026 de Oscar voor Beste Film, Beste Regie en Beste Bewerkte Scenario.'
-      },
-      {
-        id: 'film_3',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke bovennatuurlijke thriller van Ryan Coogler (met Michael B. Jordan) brak in 2026 het record met 16 Oscarnominaties?',
-        options: ['Marty Supreme', 'Hamnet', 'Frankenstein', 'Sinners'],
-        correctIndex: 3,
-        explanation: '"Sinners" kreeg 16 Oscarnominaties en won er 4, waaronder Beste Acteur (Michael B. Jordan) en Beste Muziek (Ludwig Göransson).'
-      },
-      {
-        id: 'film_4',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'In welke Apple TV+ hitserie scheiden medewerkers hun werk- en privéherinneringen via een chip in hun brein?',
-        options: ['Severance', 'Silo', 'Dark Matter', 'Foundation'],
-        correctIndex: 0,
-        explanation: 'In "Severance" (van o.a. Ben Stiller) zijn de "Innie" en "Outie" strikt van elkaar gescheiden.'
-      },
-      {
-        id: 'film_5',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke vierdelige Britse Netflix-miniserie (gefilmd in één ononderbroken shot per aflevering) maakte wereldwijd diepe indruk?',
-        options: ['Baby Reindeer', 'Adolescence', 'The Gentlemen', 'Ripley'],
-        correctIndex: 1,
-        explanation: '"Adolescence" (met Stephen Graham) werd geprezen om het camerawerk in één lange take per aflevering.'
-      },
-      {
-        id: 'film_6',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welk Nederlands regie- en acteursduo werd op Film by the Sea in Vlissingen geëerd voor o.a. De Lift en Amsterdamned?',
-        options: ['Paul Verhoeven & Rutger Hauer', 'Martin Koolhoven & Barry Atsma', 'Dick Maas & Huub Stapel', 'Alex van Warmerdam & Pierre Bokma'],
-        correctIndex: 2,
-        explanation: 'Dick Maas en Huub Stapel vormden een iconisch duo op Film by the Sea in Vlissingen.'
-      },
-      {
-        id: 'film_7',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke film won in september 2026 de Film & Literature Award op Film by the Sea in Vlissingen?',
-        options: ['Paradis', 'Prosecution', 'Church of Glass', 'Everybody Digs Bill Evans'],
-        correctIndex: 3,
-        explanation: '"Everybody Digs Bill Evans" van regisseur Grant Gee won de Film & Literature Award 2026 in Vlissingen.'
-      },
-      {
-        id: 'film_8',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welk Grieks epos van Homerus bracht Christopher Nolan in juli 2026 naar de bioscoop (met o.a. Matt Damon en Tom Holland)?',
-        options: ['The Odyssey', 'The Iliad', 'Troy', 'Medea'],
-        correctIndex: 0,
-        explanation: 'Christopher Nolans "The Odyssey" was de eerste speelfilm ooit die volledig met IMAX-filmcamera\'s werd geschoten.'
-      },
-      {
-        id: 'film_9',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'In welke wolkenkrabber speelt de eeuwige kerstfilm-discussie "Die Hard" (1988) zich vrijwel helemaal af?',
-        options: ['Empire State Building', 'Nakatomi Plaza', 'Stark Tower', 'Chrysler Building'],
-        correctIndex: 1,
-        explanation: 'John McClane neemt het op kerstavond op tegen Hans Gruber in Nakatomi Plaza in Los Angeles.'
-      },
-      {
-        id: 'film_10',
-        category: 'Film & Series',
-        type: 'mc',
-        time: 30,
-        prompt: 'Naar welke stad vliegt de familie McCallister in "Home Alone" (1990) terwijl ze Kevin per ongeluk thuis vergeten?',
-        options: ['Londen', 'Rome', 'Parijs', 'Miami'],
-        correctIndex: 2,
-        explanation: 'Ze vliegen naar Parijs — al beseft Kevins moeder halverwege de vlucht dat ze iemand zijn vergeten!'
-      },
-
-      // =====================================================================
-      // CATEGORIE 7: SHOWBIZ, KUNST & CULTUUR (6 KLASSIEKE VRAGEN)
-      // =====================================================================
-      {
-        id: 'show_1',
-        category: 'Showbiz, Kunst & Cultuur',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke Nederlandse woorden werden bedacht door Van Kooten & De Bie en haalden de Dikke Van Dale?',
-        options: ['Zelfie & klimaatspijbelaar', 'Appen & ontvrienden', 'Doemdenken & regelneef', 'Kapsalon & broekzakbellen'],
-        correctIndex: 2,
-        explanation: 'Van Kooten & De Bie bedachten tal van blijvende Nederlandse woorden, waaronder "doemdenken", "regelneef" en "jemig de pemig".'
-      },
-      {
-        id: 'show_2',
-        category: 'Showbiz, Kunst & Cultuur',
-        type: 'mc',
-        time: 30,
-        prompt: 'Onder welke bekende bijnaam staat het Amsterdamse theatercomplex van Nationale Opera & Ballet (stadhuis + opera) bekend?',
-        options: ['Het Paleis op de Dam', 'De Stopera', 'De Doelen', 'Het Concertgebouw'],
-        correctIndex: 1,
-        explanation: 'Het complex aan de Amstel (geopend in 1986) kreeg de bijnaam Stopera — een samentrekking van Stadhuis en Opera.'
-      },
-      {
-        id: 'show_3',
-        category: 'Showbiz, Kunst & Cultuur',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke Nederlandse komiek werd beroemd met typetjes als Meneer de Bok, Willempie en Flip Fluitketel?',
-        options: ['André van Duin', 'Toon Hermans', 'Herman van Veen', 'Bert Visscher'],
-        correctIndex: 0,
-        explanation: 'André van Duin is al decennia een van de geliefdste Nederlandse komieken en presentatoren (o.a. Heel Holland Bakt).'
-      },
-      {
-        id: 'show_4',
-        category: 'Showbiz, Kunst & Cultuur',
-        type: 'mc',
-        time: 30,
-        prompt: 'In welk museum in Den Haag hangt het beroemde schilderij "Meisje met de parel" van Johannes Vermeer?',
-        options: ['Rijksmuseum', 'Kunstmuseum Den Haag', 'Kröller-Müller Museum', 'Mauritshuis'],
-        correctIndex: 3,
-        explanation: 'Het Mauritshuis in Den Haag is het thuis van Vermeers wereldberoemde "Meisje met de parel".'
-      },
-      {
-        id: 'show_5',
-        category: 'Showbiz, Kunst & Cultuur',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke beroemde groene kikker presenteerde jarenlang "The Muppet Show"?',
-        options: ['Fozzie', 'Gonzo', 'Kermit', 'Rowlf'],
-        correctIndex: 2,
-        explanation: 'Kermit de Kikker (Kermit the Frog) is sinds 1955 het gezicht van de Muppets!'
-      },
-      {
-        id: 'show_6',
-        category: 'Showbiz, Kunst & Cultuur',
-        type: 'mc',
-        time: 30,
-        prompt: 'In welk jaar schilderde Rembrandt van Rijn zijn meesterwerk "De Nachtwacht"?',
-        options: ['1602', '1642', '1688', '1712'],
-        correctIndex: 1,
-        explanation: 'Rembrandt voltooide "De Nachtwacht" in 1642 — het schilderij hangt in het Rijksmuseum in Amsterdam.'
-      },
-
-      // =====================================================================
-      // CATEGORIE 8: WAT WEET JIJ... (4 OPEN DENKVRAGEN)
-      // =====================================================================
-      {
-        id: 'wwj_1',
-        category: 'Wat weet jij...',
-        type: 'wat_weet_jij',
-        time: 45,
-        prompt: 'Noem zoveel mogelijk rendieren van de Kerstman (in het Engels of Nederlands):',
-        keywords: ['rudolph', 'dasher', 'dancer', 'prancer', 'vixen', 'comet', 'cupid', 'donner', 'blitzen'],
-        explanation: 'De 9 rendieren: Rudolph, Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Donner en Blitzen.'
-      },
-      {
-        id: 'wwj_2',
-        category: 'Wat weet jij...',
-        type: 'wat_weet_jij',
-        time: 45,
-        prompt: 'Noem zoveel mogelijk landen die grenzen aan Oostenrijk (waar Wenen ligt):',
-        keywords: ['duitsland', 'tsjechie', 'slowakije', 'hongarije', 'slovenie', 'italie', 'zwitserland', 'liechtenstein'],
-        explanation: 'Oostenrijk grenst aan 8 landen: Duitsland, Tsjechië, Slowakije, Hongarije, Slovenië, Italië, Zwitserland en Liechtenstein.'
-      },
-      {
-        id: 'wwj_3',
-        category: 'Wat weet jij...',
-        type: 'wat_weet_jij',
-        time: 45,
-        prompt: 'Noem zoveel mogelijk eilanden, schiereilanden of streken van Zeeland:',
-        keywords: ['walcheren', 'zuid-beveland', 'noord-beveland', 'schouwen', 'duiveland', 'tholen', 'philipsland', 'zeeuws-vlaanderen'],
-        explanation: 'Walcheren, Zuid-Beveland, Noord-Beveland, Schouwen-Duiveland, Tholen, Sint Philipsland en Zeeuws-Vlaanderen.'
-      },
-      {
-        id: 'wwj_4',
-        category: 'Wat weet jij...',
-        type: 'wat_weet_jij',
-        time: 45,
-        prompt: 'Noem zoveel mogelijk bekende Nederlandse kerstgerechten of -lekkernijen:',
-        keywords: ['kerststol', 'kerstbrood', 'spijs', 'gourmet', 'rollade', 'kalkoen', 'kerstkrans', 'oliebol', 'appelflap', 'gluhwein', 'fondue'],
-        explanation: 'Van kerststol met spijs, kerstkransjes en rollade tot gourmetten, fondue en glühwein!'
-      },
-
-      // =====================================================================
-      // CATEGORIE 9: OPEN DEUR (3 VRAGEN)
-      // =====================================================================
-      {
-        id: 'od_1',
-        category: 'Open Deur',
-        type: 'open_deur',
-        time: 40,
-        prompt: 'Open Deur: Noem de bekendste onderdelen van een klassiek Nederlands gourmetstel-avondje:',
-        keywords: ['stokbrood', 'kruidenboter', 'pannenkoek', 'beslag', 'biefstuk', 'hamburger', 'champignons', 'ui', 'paprika', 'saus'],
-        explanation: 'Typische gourmet-klassiekers zijn o.a. stokbrood met kruidenboter, mini-pannenkoekjes, vlees/groenten en sausjes!'
-      },
-      {
-        id: 'od_2',
-        category: 'Open Deur',
-        type: 'open_deur',
-        time: 40,
-        prompt: 'Open Deur: Noem typische Nederlandse Oud & Nieuw-tradities:',
-        keywords: ['oliebol', 'appelflap', 'champagne', 'vuurwerk', 'conference', 'top 2000', 'aftellen', 'staatslot', 'carbid', 'sterretjes'],
-        explanation: 'Oliebollen, champagne, de oudejaarsconference, het aftellen, de nummer 1 van de Top 2000 en sterretjes!'
-      },
-      {
-        id: 'od_3',
-        category: 'Open Deur',
-        type: 'open_deur',
-        time: 40,
-        prompt: 'Open Deur: Noem klassieke voorwerpen die je aan of rond de kerstboom ziet:',
-        keywords: ['piek', 'ballen', 'kerstbal', 'slingers', 'lampjes', 'verlichting', 'engelenhaar', 'ster', 'cadeau', 'rok', 'voet'],
-        explanation: 'Piek of ster, kerstballen, slingers, lichtjes, engelenhaar en cadeautjes onder de boom!'
-      },
-
-      // =====================================================================
-      // CATEGORIE 10: PUZZEL (3 SLIMSTE MENS 3×4-RASTERS)
-      // =====================================================================
-      {
-        id: 'puz_1',
-        category: 'Puzzel',
-        type: 'puzzel',
-        time: 55,
-        prompt: 'Zoek de 3 verborgen groepen van elk 4 woorden in dit raster:',
-        gridWords: ['Kerstboom', 'Dennenappel', 'Maretak', 'Hulst', 'Rudolph', 'Bambi', 'Sven', 'Vixen', 'Gourmet', 'Fondue', 'Raclette', 'Steengrill'],
-        connections: [
-          { label: 'Kerstplanten & -groen', words: ['Kerstboom', 'Dennenappel', 'Maretak', 'Hulst'] },
-          { label: 'Beroemde herten / rendieren', words: ['Rudolph', 'Bambi', 'Sven', 'Vixen'] },
-          { label: 'Tafelgrillen', words: ['Gourmet', 'Fondue', 'Raclette', 'Steengrill'] }
-        ],
-        explanation: '1) Kerstplanten (Kerstboom, Dennenappel, Maretak, Hulst) • 2) Beroemde herten (Rudolph, Bambi, Sven, Vixen) • 3) Tafelgrillen (Gourmet, Fondue, Raclette, Steengrill).'
-      },
-      {
-        id: 'puz_2',
-        category: 'Puzzel',
-        type: 'puzzel',
-        time: 55,
-        prompt: 'Zoek de 3 verborgen groepen van elk 4 woorden in dit raster:',
-        gridWords: ['Vlissingen', 'Middelburg', 'Goes', 'Veere', 'Monopoly', 'Catan', 'Risk', 'Cluedo', 'Sjaal', 'Muts', 'Wanten', 'Handschoen'],
-        connections: [
-          { label: 'Zeeuwse steden', words: ['Vlissingen', 'Middelburg', 'Goes', 'Veere'] },
-          { label: 'Bordspellen', words: ['Monopoly', 'Catan', 'Risk', 'Cluedo'] },
-          { label: 'Winterkleding', words: ['Sjaal', 'Muts', 'Wanten', 'Handschoen'] }
-        ],
-        explanation: '1) Zeeuwse steden (Vlissingen, Middelburg, Goes, Veere) • 2) Bordspellen (Monopoly, Catan, Risk, Cluedo) • 3) Winterkleding (Sjaal, Muts, Wanten, Handschoen).'
-      },
-      {
-        id: 'puz_3',
-        category: 'Puzzel',
-        type: 'puzzel',
-        time: 55,
-        prompt: 'Zoek de 3 verborgen groepen van elk 4 woorden in dit raster:',
-        gridWords: ['Piano', 'Viool', 'Trompet', 'Harp', 'Oliebol', 'Appelflap', 'Kerststol', 'Kransje', 'Kramer', 'Wüst', 'Leerdam', 'Kok'],
-        connections: [
-          { label: 'Muziekinstrumenten', words: ['Piano', 'Viool', 'Trompet', 'Harp'] },
-          { label: 'December-lekkernijen', words: ['Oliebol', 'Appelflap', 'Kerststol', 'Kransje'] },
-          { label: 'Nederlandse schaatskampioenen', words: ['Kramer', 'Wüst', 'Leerdam', 'Kok'] }
-        ],
-        explanation: '1) Muziekinstrumenten (Piano, Viool, Trompet, Harp) • 2) December-lekkernijen (Oliebol, Appelflap, Kerststol, Kransje) • 3) Schaatskampioenen (Kramer, Wüst, Leerdam, Kok).'
-      },
-
-      // =====================================================================
-      // CATEGORIE 11: KERST & WINTER (6 VRAGEN)
-      // =====================================================================
-      {
-        id: 'kw_1',
-        category: 'Kerst & Winter',
-        type: 'order',
-        time: 40,
-        prompt: 'Zet deze feestdagen in chronologische volgorde van het kalenderjaar (vroegst boven):',
-        options: ['Oudjaarsavond', 'Sinterklaasavond', 'Eerste Kerstdag', 'Driekoningen'],
-        items: ['Driekoningen (6 jan)', 'Sinterklaasavond (5 dec)', 'Eerste Kerstdag (25 dec)', 'Oudjaarsavond (31 dec)'],
-        explanation: 'Driekoningen (6 januari) → Sinterklaasavond (5 december) → Eerste Kerstdag (25 december) → Oudjaarsavond (31 december).'
-      },
-      {
-        id: 'kw_2',
-        category: 'Kerst & Winter',
-        type: 'mc',
-        time: 30,
-        prompt: 'In welk land werd het wereldberoemde kerstlied "Stille Nacht" in 1818 voor het eerst gezongen?',
-        options: ['Duitsland', 'Oostenrijk', 'Zwitserland', 'Engeland'],
-        correctIndex: 1,
-        explanation: 'Joseph Mohr en Franz Xaver Gruber voerden "Stille Nacht" op kerstavond 1818 uit in Oberndorf bei Salzburg (Oostenrijk).'
-      },
-      {
-        id: 'kw_3',
-        category: 'Kerst & Winter',
-        type: 'mc',
-        time: 30,
-        prompt: 'Hoe heet Tweede Kerstdag (26 december) in het Verenigd Koninkrijk en veel andere Engelstalige landen?',
-        options: ['Gifting Day', 'Winter Eve', 'Boxing Day', 'Holly Day'],
-        correctIndex: 2,
-        explanation: '26 december heet "Boxing Day", genoemd naar de traditionele kerstdozen ("boxes") met giften voor bedienden en armen.'
-      },
-      {
-        id: 'kw_4',
-        category: 'Kerst & Winter',
-        type: 'mc',
-        time: 30,
-        prompt: 'In welke stad werd in 1843 de allereerste commerciële kerstkaart ter wereld gedrukt en verkocht?',
-        options: ['Londen', 'Berlijn', 'Parijs', 'Wenen'],
-        correctIndex: 0,
-        explanation: 'Sir Henry Cole liet in 1843 in Londen duizend kerstkaarten drukken omdat hij te weinig tijd had om iedereen een brief te schrijven.'
-      },
-      {
-        id: 'kw_5',
-        category: 'Kerst & Winter',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke kleur had het pak van de Kerstman meestal in oude illustraties vóórdat rood (o.a. door Coca-Cola) wereldwijd de standaard werd?',
-        options: ['Geel of paars', 'Alleen zwart', 'Zilverwit', 'Groen of bruin'],
-        correctIndex: 3,
-        explanation: 'Vroegere afbeeldingen lieten de Kerstman vaak in groen, bruin of blauw zien — pas begin 20e eeuw werd rood de norm.'
-      },
-      {
-        id: 'kw_6',
-        category: 'Kerst & Winter',
-        type: 'mc',
-        time: 30,
-        prompt: 'Uit welke traditionele vrucht wordt klassieke Engelse kerstpudding of glühwein vooral op smaak gebracht?',
-        options: ['Banaan & mango', 'Gedroogde krenten & kruidnagel', 'Aardbei & munt', 'Kiwi & limoen'],
-        correctIndex: 1,
-        explanation: 'Warme winterkruiden zoals kruidnagel, kaneel, steranijs en gedroogde vruchten geven de echte kerstsmaak.'
-      },
-
-      // =====================================================================
-      // CATEGORIE 12: SPORT, ACTUALITEITEN & GAMES (8 VRAGEN — BIJGEWERKT T/M DEC 2026)
-      // =====================================================================
-      {
-        id: 'act_1',
-        category: 'Sport, Actualiteiten & Games',
-        type: 'mc',
-        time: 30,
-        prompt: 'In welke Nederlandse stad stond het Glazen Huis van 3FM Serious Request in december 2026?',
-        options: ['Zwolle', 'Nijmegen', 'Arnhem', 'Breda'],
-        correctIndex: 2,
-        explanation: 'Van 18 t/m 24 december 2026 stond het Glazen Huis op de Markt in Arnhem, voor de Nederlandse Brandwonden Stichting.'
-      },
-      {
-        id: 'act_2',
-        category: 'Sport, Actualiteiten & Games',
-        type: 'mc',
-        time: 30,
-        prompt: 'Grand Theft Auto VI (GTA VI) verscheen op 19 november 2026 voor PS5 en Xbox Series X|S. In welke fictieve staat speelt het spel zich af?',
-        options: ['Leonida (met Vice City)', 'San Andreas (met Los Santos)', 'Liberty State (met Liberty City)', 'New Austin'],
-        correctIndex: 0,
-        explanation: 'GTA VI keert terug naar een modern Vice City, gelegen in de fictieve staat Leonida (geïnspireerd op Florida).'
-      },
-      {
-        id: 'act_3',
-        category: 'Sport, Actualiteiten & Games',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welk land won in juli 2026 de finale van het WK voetbal (1–0 na verlenging tegen Argentinië)?',
-        options: ['Frankrijk', 'Engeland', 'Brazilië', 'Spanje'],
-        correctIndex: 3,
-        explanation: 'Spanje pakte in 2026 zijn tweede wereldtitel door titelverdediger Argentinië met 1–0 na verlenging te verslaan!'
-      },
-      {
-        id: 'act_4',
-        category: 'Sport, Actualiteiten & Games',
-        type: 'mc',
-        time: 30,
-        prompt: 'Hoeveel gouden medailles won Nederland op de Olympische Winterspelen van 2026 in Milaan-Cortina (3e in het medailleklassement)?',
-        options: ['6 goud', '10 goud', '14 goud', '18 goud'],
-        correctIndex: 1,
-        explanation: 'TeamNL won maar liefst 10× goud (en 20 medailles totaal!), o.a. door Femke Kok, Jutta Leerdam, Jens van \'t Wout en Xandra Velzeboer.'
-      },
-      {
-        id: 'act_5',
-        category: 'Sport, Actualiteiten & Games',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welk land won het Eurovisie Songfestival van 2026 met het nummer "Bangaranga" van Dara?',
-        options: ['Zweden', 'Italië', 'Bulgarije', 'Griekenland'],
-        correctIndex: 2,
-        explanation: 'Bulgarije won het Eurovisie Songfestival 2026 met 516 punten!'
-      },
-      {
-        id: 'act_6',
-        category: 'Sport, Actualiteiten & Games',
-        type: 'mc',
-        time: 30,
-        prompt: 'Hoe heette Nintendo\'s beroemde loodgieter Mario toen hij in 1981 voor het eerst verscheen in het arcadespel "Donkey Kong"?',
-        options: ['Jumpman', 'Red Cap', 'Plumber Joe', 'Luigi Sr.'],
-        correctIndex: 0,
-        explanation: 'Mario heette in 1981 oorspronkelijk "Jumpman", en werd later vernoemd naar de huisbaas van Nintendo of America!'
-      },
-      {
-        id: 'act_7',
-        category: 'Sport, Actualiteiten & Games',
-        type: 'mc',
-        time: 30,
-        prompt: 'In welk jaar werd de allereerste Nederlandse ruimtevaarder (Wubbo Ockels) in de ruimte gelanceerd?',
-        options: ['1975', '1985', '1992', '1999'],
-        correctIndex: 1,
-        explanation: 'Wubbo Ockels vloog in oktober 1985 mee met de Spaceshuttle Challenger (STS-61-A).'
-      },
-      {
-        id: 'act_8',
-        category: 'Sport, Actualiteiten & Games',
-        type: 'mc',
-        time: 30,
-        prompt: 'Welke beroemde spelconsole van Sony vierde in december 2024 zijn 30e verjaardag en is bekend van het opstartgeluid met "PS1"?',
-        options: ['PlayStation', 'Nintendo 64', 'Sega Mega Drive', 'Xbox 360'],
-        correctIndex: 0,
-        explanation: 'De oorspronkelijke PlayStation kwam op 3 december 1994 uit in Japan.'
       }
     ]/*__EMBEDDED_QUESTIONS_END__*/;
 
@@ -1401,6 +1581,7 @@
     let lastAnnouncedCategory = '';
     let timeLeft = 30;
     let timerInterval = null;
+    let playerTimerInterval = null;
     let botTimers = [];
 
     let soundEnabled = true;
@@ -1419,6 +1600,10 @@
     let geoguessrCode = '';
     let geoguessrUrl = '';
 
+    // Host Open Deur losse onthullingen per bar
+    let hostOpenDeurRevealed = {};
+
+    // Client states voor speciale rondes
     let lingoQuestionId = '';
     let lingoGuesses = [];
     let lingoCurrentInput = '';
@@ -1426,6 +1611,10 @@
 
     let orderQuestionId = '';
     let orderCurrentItems = [];
+
+    let galleryState = { qId: '', idx: 0, answers: [], skipped: [] };
+    let openDeurInputs = { qId: '', values: ['', '', '', ''] };
+    let puzzelInputs = { qId: '', values: ['', '', ''] };
 
     let lastRevealKey = '';
     let shopSelectedItemId = null;
@@ -1446,7 +1635,6 @@
     // =========================================================================
     // 3. SNEEUWEFFECT & HULPFUNCTIES
     // =========================================================================
-    // Vult #snow-layer met decoratieve sneeuwvlokken (leegt eerst om dubbeling te voorkomen)
     function initSnowflakes() {
       const layer = document.getElementById('snow-layer');
       if (!layer) return;
@@ -1471,7 +1659,52 @@
       layer.appendChild(frag);
     }
 
-    // Sorteert vragen altijd op CATEGORY_ORDER met behoud van onderlinge volgorde per categorie
+    function normText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[-_.,;:!?'"()]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    // Deterministische hash + shuffle zodat TV en telefoons altijd exact dezelfde gehusselde Puzzel-volgorde zien
+    function hashSeed(str) {
+      let h = 2166136261;
+      const s = String(str || 'puz');
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function getShuffledPuzzleWords(q) {
+      const words = Array.isArray(q && q.gridWords) ? [...q.gridWords] : [];
+      if (words.length <= 1) return words;
+      let seed = hashSeed((q && q.id) || words.join('|'));
+      const rand = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      for (let i = words.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [words[i], words[j]] = [words[j], words[i]];
+      }
+      return words;
+    }
+
+    function preloadGalleryImages(q) {
+      if (!q || q.type !== 'galerij' || !Array.isArray(q.items)) return;
+      q.items.forEach((it) => {
+        if (it && it.imageUrl) {
+          const img = new Image();
+          img.src = it.imageUrl;
+        }
+      });
+    }
+
     function sortQuestionsByPreferredOrder(list) {
       const orderMap = new Map(CATEGORY_ORDER.map((cat, idx) => [cat, idx]));
       return list
@@ -1491,20 +1724,44 @@
 
     function loadStoredData() {
       try {
-        // Neem eventuele eigen aanpassingen uit v26 mee, maar sorteer direct in de nieuwe volgorde
-        const rawQ = localStorage.getItem(STORAGE_KEY_QUESTIONS) || localStorage.getItem('kerstquiz_questions_v26');
-        if (rawQ) {
-          const parsed = JSON.parse(rawQ);
+        const rawV28 = localStorage.getItem(STORAGE_KEY_QUESTIONS);
+        if (rawV28) {
+          const parsed = JSON.parse(rawV28);
           if (Array.isArray(parsed) && parsed.length > 0) {
             questions = sortQuestionsByPreferredOrder(parsed);
           } else {
             questions = sortQuestionsByPreferredOrder(JSON.parse(JSON.stringify(EMBEDDED_QUESTIONS)));
           }
         } else {
-          questions = sortQuestionsByPreferredOrder(JSON.parse(JSON.stringify(EMBEDDED_QUESTIONS)));
+          // Migreer eigen kaarten/posters/nieuwe vragen uit v27 maar laad altijd de verse Slimste Mens-items van v28
+          const fresh = JSON.parse(JSON.stringify(EMBEDDED_QUESTIONS));
+          const freshIds = new Set(fresh.map((q) => q.id));
+          const rawV27 = localStorage.getItem('kerstquiz_questions_v27');
+          if (rawV27) {
+            const oldList = JSON.parse(rawV27);
+            if (Array.isArray(oldList)) {
+              const oldById = new Map(oldList.map((q) => [q.id, q]));
+              fresh.forEach((q) => {
+                const old = oldById.get(q.id);
+                if (!old) return;
+                if (q.type === '24game') {
+                  if (Array.isArray(old.numbers) && old.numbers.length === 4) q.numbers = old.numbers;
+                  if (old.sampleSolution) q.sampleSolution = old.sampleSolution;
+                }
+                if (old.revealImageUrl) q.revealImageUrl = old.revealImageUrl;
+                if (old.imageUrl && q.type !== 'galerij') q.imageUrl = old.imageUrl;
+              });
+              oldList.forEach((oldQ) => {
+                if (oldQ && oldQ.id && !freshIds.has(oldQ.id) && oldQ.category !== 'Collectief Geheugen') {
+                  fresh.push(oldQ);
+                }
+              });
+            }
+          }
+          questions = sortQuestionsByPreferredOrder(fresh);
         }
 
-        const rawDis = localStorage.getItem(STORAGE_KEY_DISABLED) || localStorage.getItem('kerstquiz_disabled_v26');
+        const rawDis = localStorage.getItem(STORAGE_KEY_DISABLED) || localStorage.getItem('kerstquiz_disabled_v27');
         if (rawDis) {
           disabledQuestionIds = new Set(JSON.parse(rawDis));
         } else {
@@ -1518,16 +1775,13 @@
         disabledQuestionIds = new Set(EMBEDDED_DISABLED || []);
       }
 
-      // Lees eventuele kamercode uit ?r=XXXX of ?room=XXXX
       try {
         const params = new URLSearchParams(window.location.search);
         const paramRoom = (params.get('r') || params.get('room') || '').trim().toUpperCase();
         if (paramRoom) {
           roomCode = paramRoom.replace(/[^A-Z0-9]/g, '').slice(0, 6);
         }
-      } catch (e) {
-        // Negeer URL-parsefouten
-      }
+      } catch (e) {}
     }
 
     function saveQuestions() {
@@ -1535,9 +1789,7 @@
         localStorage.setItem(STORAGE_KEY_QUESTIONS, JSON.stringify(questions));
         localStorage.setItem(STORAGE_KEY_DISABLED, JSON.stringify(Array.from(disabledQuestionIds)));
         localStorage.setItem(STORAGE_KEY_PIN, hostPin);
-      } catch (e) {
-        // Opslaglimiet bereikt
-      }
+      } catch (e) {}
     }
 
     let toastTimer = null;
@@ -1603,7 +1855,6 @@
       if (btnEditor) btnEditor.classList.toggle('hidden', !(isHost || pinUnlocked));
     }
 
-    // Web Audio API (geen externe geluidsbestanden nodig)
     let audioCtx = null;
     function playTone(freq, duration = 0.16, type = 'sine', volume = 0.06) {
       if (!soundEnabled) return;
@@ -1624,9 +1875,7 @@
         gain.connect(audioCtx.destination);
         osc.start();
         osc.stop(audioCtx.currentTime + duration);
-      } catch (e) {
-        // Audio geblokkeerd vóór gebruikersinteractie
-      }
+      } catch (e) {}
     }
 
     function playJingleChords() {
@@ -1745,6 +1994,7 @@
     function renderHome() {
       role = 'home';
       phase = 'lobby';
+      clearInterval(playerTimerInterval);
       updateHeaderControls();
       const main = document.getElementById('main-content');
       if (!main) return;
@@ -1764,7 +2014,6 @@
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-            <!-- Kaart 1: Quizmaster (TV / Laptop) -->
             <div class="rounded-3xl bg-[#09231b]/95 border border-[#f5c542]/40 p-6 sm:p-7 flex flex-col justify-between space-y-5 shadow-2xl">
               <div class="space-y-3">
                 <div class="w-12 h-12 rounded-2xl bg-[#f5c542]/20 border border-[#f5c542]/45 flex items-center justify-center text-2xl">📺</div>
@@ -1784,7 +2033,6 @@
               </div>
             </div>
 
-            <!-- Kaart 2: Deelnemer (Telefoon) -->
             <div class="rounded-3xl bg-[#09231b]/95 border border-white/15 p-6 sm:p-7 flex flex-col justify-between space-y-5 shadow-2xl">
               <div class="space-y-3">
                 <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl">📱</div>
@@ -1924,6 +2172,18 @@
       }
     }
 
+    function applyScoredAnswerToPlayer(pl, q, rawAnswer) {
+      const result = scorePlayerAnswer(q, rawAnswer, pl);
+      pl.lastAnswer = result.displayText;
+      pl.lastKeywords = result.matchedKeywords || [];
+      pl.lastPoints = result.points;
+      pl.lastCorrect = result.correct;
+      if (result.points > 0) {
+        pl.score += result.points;
+      }
+      return result;
+    }
+
     function handleHostMessage(conn, msg) {
       if (!msg || typeof msg !== 'object') return;
 
@@ -1951,14 +2211,12 @@
             lastAnswer: '',
             lastKeywords: [],
             lastPoints: 0,
-            lastCorrect: false
+            lastCorrect: false,
+            draftGallery: null
           });
         }
 
-        try {
-          conn.send({ type: 'joined', clientId: cid });
-        } catch (e) {}
-
+        try { conn.send({ type: 'joined', clientId: cid }); } catch (e) {}
         broadcastState();
         renderHost();
         return;
@@ -1969,12 +2227,22 @@
         return;
       }
 
+      if (msg.type === 'galerij_draft') {
+        const cid = String(msg.clientId || '');
+        const pl = players.find((p) => p.id === cid);
+        const q = activeQuizQuestions[currentQIdx];
+        if (pl && q && q.id === msg.qId && phase === 'question' && Array.isArray(msg.answers)) {
+          pl.draftGallery = msg.answers.slice(0, 12).map((x) => String(x || ''));
+        }
+        return;
+      }
+
       if (msg.type === 'answer') {
         const cid = String(msg.clientId || '');
         if (cid) hostConnections[cid] = conn;
         const pl = players.find((p) => p.id === cid);
         const q = activeQuizQuestions[currentQIdx];
-        if (pl && q && phase === 'question') {
+        if (pl && q && phase === 'question' && !pl.lastAnswer) {
           if (msg.useBuff) {
             const idx = pl.inventory.indexOf(msg.useBuff);
             if (idx !== -1) {
@@ -1982,21 +2250,13 @@
               pl.usedBuffThisQ = msg.useBuff;
             }
           }
-          const result = scorePlayerAnswer(q, msg.answer, pl);
-          pl.lastAnswer = result.displayText;
-          pl.lastKeywords = result.matchedKeywords || [];
-          pl.lastPoints = result.points;
-          pl.lastCorrect = result.correct;
-          if (result.points > 0) {
-            pl.score += result.points;
-          }
+          pl.draftGallery = null;
+          applyScoredAnswerToPlayer(pl, q, msg.answer);
           playTone(587.33, 0.12, 'sine', 0.05);
           renderHost();
           broadcastState();
         }
-        try {
-          conn.send({ type: 'answer_ack', qId: msg.qId });
-        } catch (e) {}
+        try { conn.send({ type: 'answer_ack', qId: msg.qId }); } catch (e) {}
         return;
       }
 
@@ -2060,6 +2320,14 @@
         lingoBonusPos: q.lingoBonusPos,
         lingoBonusChar: q.lingoBonusChar,
         hint: q.hint || (q.clues && q.clues[0]) || q.explanation || '',
+        // Puzzel stuurt alleen gehusselde woorden, nooit de antwoorden
+        gridWords: q.type === 'puzzel' ? getShuffledPuzzleWords(q) : undefined,
+        // Open Deur stuurt alleen het aantal vakjes (4), nooit de antwoorden
+        answerCount: q.type === 'open_deur' ? ((q.answers && q.answers.length) || 4) : undefined,
+        // Galerij stuurt alleen foto-URL's, nooit de namen
+        items: q.type === 'galerij' && Array.isArray(q.items)
+          ? q.items.map((it) => ({ imageUrl: it.imageUrl }))
+          : undefined,
         murdokuData: q.type === 'murdoku' && q.murdokuData ? {
           title: q.murdokuData.title,
           gridSize: q.murdokuData.gridSize,
@@ -2095,6 +2363,18 @@
       });
     }
 
+    function startPlayerLocalCountdown() {
+      clearInterval(playerTimerInterval);
+      playerTimerInterval = setInterval(() => {
+        if (role !== 'player' || !latestState || latestState.phase !== 'question') return;
+        if (latestState.timeLeft > 0) {
+          latestState.timeLeft -= 1;
+          const pTimer = document.getElementById('player-timer-pill');
+          if (pTimer) pTimer.textContent = `⏱️ ${latestState.timeLeft}s`;
+        }
+      }, 1000);
+    }
+
     function joinAsPlayer(rawRoom, rawName) {
       const cleanRoom = String(rawRoom || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
       const cleanName = String(rawName || '').trim().slice(0, 18);
@@ -2112,6 +2392,7 @@
       role = 'player';
       updateHeaderControls();
       renderPlayer();
+      startPlayerLocalCountdown();
 
       function connectToHostPeer() {
         if (role !== 'player') return;
@@ -2155,14 +2436,34 @@
             } else if (msg.type === 'state') {
               const prevQKey = latestState && latestState.question ? `${latestState.phase}_${latestState.qIdx}_${latestState.question.id}` : '';
               const nextQKey = msg.question ? `${msg.phase}_${msg.qIdx}_${msg.question.id}` : '';
+              const isSameActiveQuestion = (
+                msg.phase === 'question' &&
+                prevQKey === nextQKey &&
+                !playerAnsweredThisQ
+              );
+
               if (msg.phase === 'question' && prevQKey !== nextQKey) {
                 playerAnsweredThisQ = false;
                 playerAnswerConfirmed = false;
                 pendingOutbox = null;
                 selectedBuffToUse = null;
+                if (msg.question && msg.question.type === 'galerij') {
+                  preloadGalleryImages(msg.question);
+                }
               }
+
               latestState = msg;
-              renderPlayer();
+
+              if (isSameActiveQuestion) {
+                // Voorkom dat half getypte antwoorden gewist worden wanneer een andere speler eerder verstuurt
+                const pTimer = document.getElementById('player-timer-pill');
+                if (pTimer) pTimer.textContent = `⏱️ ${msg.timeLeft}s`;
+                const pScore = document.getElementById('player-score-inline');
+                const meNow = (msg.players || []).find((p) => p.id === myClientId);
+                if (pScore && meNow) pScore.textContent = `${meNow.score} pt`;
+              } else {
+                renderPlayer();
+              }
             }
           });
 
@@ -2228,6 +2529,7 @@
         p.score = 0;
         p.inventory = [];
         p.activeNerf = null;
+        p.draftGallery = null;
       });
       prepareQuestionOrCatIntro();
     }
@@ -2262,6 +2564,11 @@
       phase = 'question';
       timeLeft = Math.max(10, Number(q.time) || 30);
       revealPowerupEvents = [];
+      hostOpenDeurRevealed = {};
+
+      if (q.type === 'galerij') {
+        preloadGalleryImages(q);
+      }
 
       players.forEach((p) => {
         p.lastAnswer = '';
@@ -2269,6 +2576,7 @@
         p.lastPoints = 0;
         p.lastCorrect = false;
         p.usedBuffThisQ = null;
+        p.draftGallery = null;
       });
 
       broadcastState();
@@ -2288,6 +2596,18 @@
     function revealCurrentQuestion() {
       clearInterval(timerInterval);
       clearBotTimers();
+
+      // Verwerk eventuele nog niet definitief verstuurde Galerij-concepten op tijdstip 0
+      const q = activeQuizQuestions[currentQIdx];
+      if (q && q.type === 'galerij') {
+        players.forEach((p) => {
+          if (!p.lastAnswer && Array.isArray(p.draftGallery) && p.draftGallery.some((x) => x && x.trim())) {
+            applyScoredAnswerToPlayer(p, q, p.draftGallery);
+            p.draftGallery = null;
+          }
+        });
+      }
+
       phase = 'reveal';
       players.forEach((p) => {
         p.activeNerf = null;
@@ -2328,15 +2648,18 @@
             ans = lucky ? q.answer : 'Brussel';
           } else if (q.type === 'order') {
             ans = lucky ? [...(q.items || [])] : [...(q.options || [])];
+          } else if (q.type === 'open_deur' && Array.isArray(q.answers)) {
+            const count = lucky ? 3 : 1;
+            ans = q.answers.slice(0, count).map((a) => (a.accepted && a.accepted[0]) || a.label);
+          } else if (q.type === 'puzzel' && Array.isArray(q.connections)) {
+            const count = lucky ? 2 : 1;
+            ans = q.connections.slice(0, count).map((c) => c.label);
+          } else if (q.type === 'galerij' && Array.isArray(q.items)) {
+            ans = q.items.map((it) => (Math.random() < (lucky ? 0.65 : 0.35) ? it.name : 'geen idee'));
           } else {
             ans = lucky && q.keywords ? q.keywords.slice(0, 2).join(', ') : 'geen idee';
           }
-          const res = scorePlayerAnswer(q, ans, bot);
-          bot.lastAnswer = res.displayText;
-          bot.lastKeywords = res.matchedKeywords || [];
-          bot.lastPoints = res.points;
-          bot.lastCorrect = res.correct;
-          bot.score += res.points;
+          applyScoredAnswerToPlayer(bot, q, ans);
           renderHost();
         }, delay);
         botTimers.push(t);
@@ -2387,8 +2710,8 @@
         if (correct) basePoints = 4;
       } else if (q.type === 'city') {
         displayText = String(rawAnswer || '').trim();
-        const norm = displayText.toLowerCase();
-        const accepted = [String(q.answer || '').toLowerCase(), ...(q.acceptedAnswers || []).map((x) => x.toLowerCase())];
+        const norm = normText(displayText);
+        const accepted = [normText(q.answer), ...(q.acceptedAnswers || []).map(normText)];
         correct = accepted.some((a) => a && norm.includes(a));
         if (correct) basePoints = 3;
       } else if (q.type === 'order') {
@@ -2397,29 +2720,88 @@
         const target = q.items || [];
         let matches = 0;
         target.forEach((it, idx) => {
-          const cleanTarget = it.replace(/\s*\(.*?\)\s*/g, '').trim().toLowerCase();
-          const cleanGiven = String(arr[idx] || '').replace(/\s*\(.*?\)\s*/g, '').trim().toLowerCase();
+          const cleanTarget = normText(it.replace(/\s*\(.*?\)\s*/g, ''));
+          const cleanGiven = normText(String(arr[idx] || '').replace(/\s*\(.*?\)\s*/g, ''));
           if (cleanTarget === cleanGiven) matches += 1;
         });
         basePoints = matches;
         correct = matches === target.length;
+      } else if (q.type === 'open_deur') {
+        if (Array.isArray(q.answers) && q.answers.length > 0) {
+          const inputs = Array.isArray(rawAnswer)
+            ? rawAnswer.map((x) => String(x || '').trim()).filter(Boolean)
+            : String(rawAnswer || '').split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean);
+          displayText = inputs.join(' • ');
+          const matchedSet = new Set();
+          q.answers.forEach((slot, sIdx) => {
+            const acc = [slot.label, ...(slot.accepted || [])].map(normText).filter(Boolean);
+            const hit = inputs.some((inp) => {
+              const ni = normText(inp);
+              if (!ni || ni.length < 2) return false;
+              return acc.some((kw) => ni.includes(kw) || (kw.length >= 4 && ni.length >= 4 && kw.includes(ni)));
+            });
+            if (hit && !matchedSet.has(sIdx)) {
+              matchedSet.add(sIdx);
+              matchedKeywords.push(slot.label.split('(')[0].trim());
+            }
+          });
+          basePoints = matchedSet.size;
+          if (matchedSet.size === q.answers.length) basePoints += 1; // +1 bonus bij alle 4 goed!
+          correct = matchedSet.size > 0;
+        } else {
+          displayText = String(rawAnswer || '').trim();
+          const norm = normText(displayText);
+          matchedKeywords = (q.keywords || []).filter((kw) => norm.includes(normText(kw)));
+          basePoints = Math.min(5, matchedKeywords.length);
+          correct = basePoints > 0;
+        }
       } else if (q.type === 'puzzel') {
-        displayText = String(rawAnswer || '').trim();
-        const norm = displayText.toLowerCase();
-        (q.connections || []).forEach((conn) => {
-          const hitLabel = norm.includes(conn.label.toLowerCase());
-          const wordHits = (conn.words || []).filter((w) => norm.includes(w.toLowerCase())).length;
-          if (hitLabel || wordHits >= 2) {
+        const inputs = Array.isArray(rawAnswer)
+          ? rawAnswer.map((x) => String(x || '').trim()).filter(Boolean)
+          : [String(rawAnswer || '').trim()].filter(Boolean);
+        displayText = inputs.join(' • ');
+        const matchedSet = new Set();
+        (q.connections || []).forEach((conn, cIdx) => {
+          const accLabels = [conn.label, ...(conn.accepted || [])].map(normText).filter(Boolean);
+          const connWords = (conn.words || []).map(normText).filter(Boolean);
+          const hit = inputs.some((inp) => {
+            const ni = normText(inp);
+            if (!ni || ni.length < 2) return false;
+            if (accLabels.some((lbl) => ni.includes(lbl) || (ni.length >= 4 && lbl.includes(ni)))) return true;
+            const wordHits = connWords.filter((w) => ni.includes(w)).length;
+            return wordHits >= 2;
+          });
+          if (hit && !matchedSet.has(cIdx)) {
+            matchedSet.add(cIdx);
             matchedKeywords.push(conn.label);
           }
         });
-        basePoints = matchedKeywords.length * 2;
+        basePoints = matchedSet.size * 2;
         correct = basePoints > 0;
+      } else if (q.type === 'galerij') {
+        const items = Array.isArray(q.items) ? q.items : [];
+        const arr = Array.isArray(rawAnswer) ? rawAnswer : [];
+        let hits = 0;
+        const summaryParts = [];
+        items.forEach((it, idx) => {
+          const given = String(arr[idx] || '').trim();
+          const ng = normText(given);
+          const acc = [it.name, ...(it.accepted || [])].map(normText).filter(Boolean);
+          const ok = ng.length >= 2 && acc.some((kw) => ng === kw || ng.includes(kw));
+          if (ok) {
+            hits += 1;
+            matchedKeywords.push(it.name);
+          }
+          if (given) summaryParts.push(`${idx + 1}: ${given}${ok ? ' ✓' : ''}`);
+        });
+        displayText = summaryParts.length > 0 ? summaryParts.join(' • ') : 'Geen antwoorden ingevuld';
+        basePoints = hits;
+        correct = hits > 0;
       } else {
         displayText = String(rawAnswer || '').trim();
-        const norm = displayText.toLowerCase();
+        const norm = normText(displayText);
         const kws = q.keywords || [];
-        matchedKeywords = kws.filter((kw) => norm.includes(kw.toLowerCase()));
+        matchedKeywords = kws.filter((kw) => norm.includes(normText(kw)));
         basePoints = Math.min(5, matchedKeywords.length);
         correct = basePoints > 0;
       }
@@ -2705,7 +3087,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 class="text-xl font-extrabold text-white">Deelnemers (${players.length})</h2>
-                  <p class="text-xs text-emerald-200/75">${activeCount} van ${questions.length} vragen actief • normale vragen eerst, extra games aan het einde</p>
+                  <p class="text-xs text-emerald-200/75">${activeCount} van ${questions.length} vragen actief • normaal → Slimste Mens → extra games</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                   <button type="button" data-action="open-q-select" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-extrabold text-white cursor-pointer">
@@ -2774,12 +3156,20 @@
         const q = activeQuizQuestions[currentQIdx];
         const catCount = activeQuizQuestions.filter((x) => x.category === q.category).length;
         const fact = categoryFacts[q.category] || 'Klaar voor de volgende categorie?';
+        const isSlimste = SLIMSTE_MENS_CATEGORIES.has(q.category);
         const isExtraGame = EXTRA_GAME_CATEGORIES.has(q.category);
+
+        const badgeClass = isSlimste
+          ? 'bg-amber-500/20 border border-amber-300/45 text-amber-200'
+          : (isExtraGame ? 'bg-purple-500/20 border border-purple-400/40 text-purple-200' : 'bg-[#f5c542]/20 text-[#f5c542]');
+        const badgeLabel = isSlimste
+          ? '🧠 De Slimste Mens'
+          : (isExtraGame ? '🎮 Extra game' : 'Categorie');
 
         main.innerHTML = `
           <div class="w-full max-w-3xl rounded-3xl bg-[#09231b]/95 border border-[#f5c542]/40 p-7 sm:p-10 text-center space-y-6 shadow-2xl">
-            <span class="inline-block px-4 py-1 rounded-full ${isExtraGame ? 'bg-purple-500/20 border border-purple-400/40 text-purple-200' : 'bg-[#f5c542]/20 text-[#f5c542]'} text-xs font-extrabold uppercase tracking-wider">
-              ${isExtraGame ? '🎮 Extra game' : 'Categorie'} • ${catCount} ${catCount === 1 ? 'vraag' : 'vragen'}
+            <span class="inline-block px-4 py-1 rounded-full ${badgeClass} text-xs font-extrabold uppercase tracking-wider">
+              ${badgeLabel} • ${catCount} ${catCount === 1 ? 'ronde' : 'rondes'}
             </span>
             <h1 class="font-festive text-4xl sm:text-6xl font-bold text-white">${escapeHtml(q.category)}</h1>
             <div class="rounded-2xl bg-black/40 border border-white/15 p-5 text-sm sm:text-base text-emerald-100/90 leading-relaxed">
@@ -2811,18 +3201,25 @@
         else if (q.type === '24game') rightAnswerText = q.sampleSolution || 'Elke geldige som met de 4 getallen = 24';
         else if (q.type === 'lingo') rightAnswerText = q.word || '';
         else if (q.type === 'order') rightAnswerText = (q.items || []).join(' → ');
-        else if (q.type === 'open_deur') rightAnswerText = (q.keywords || []).join(', ');
-        else if (q.type === 'puzzel') rightAnswerText = (q.connections || []).map((c) => `${c.label} (${c.words.join(', ')})`).join(' • ');
+        else if (q.type === 'open_deur') rightAnswerText = Array.isArray(q.answers) ? `${q.answers.length} gezochte antwoorden (zie balken hierboven)` : (q.keywords || []).join(', ');
+        else if (q.type === 'puzzel') rightAnswerText = (q.connections || []).map((c) => `${c.label}`).join(' • ');
+        else if (q.type === 'galerij') rightAnswerText = (q.items || []).map((it, idx) => `${idx + 1}. ${it.name}`).join(' • ');
         else rightAnswerText = q.answer || '';
 
         const show24Numbers = q.type === '24game' && !q.imageUrl && Array.isArray(q.numbers) && q.numbers.length === 4;
+        const shuffledPuzWords = q.type === 'puzzel' ? getShuffledPuzzleWords(q) : [];
+        const puzColors = [
+          'bg-amber-500/20 border-amber-300/60 text-amber-100',
+          'bg-emerald-500/20 border-emerald-300/60 text-emerald-100',
+          'bg-sky-500/20 border-sky-300/60 text-sky-100'
+        ];
 
         main.innerHTML = `
           <div class="w-full grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             <div class="lg:col-span-2 rounded-3xl bg-[#09231b]/95 border border-white/15 p-5 sm:p-7 space-y-5 shadow-2xl">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                  <span class="px-3 py-1 rounded-full bg-[#f5c542]/20 text-[#f5c542] text-xs font-extrabold">${escapeHtml(q.category)}</span>
+                  <span class="px-3 py-1 rounded-full ${SLIMSTE_MENS_CATEGORIES.has(q.category) ? 'bg-amber-500/25 text-amber-200' : 'bg-[#f5c542]/20 text-[#f5c542]'} text-xs font-extrabold">${escapeHtml(q.category)}</span>
                   <span class="text-xs font-bold text-emerald-200/75">Vraag ${currentQIdx + 1} van ${activeQuizQuestions.length}</span>
                 </div>
                 <div class="flex items-center gap-2">
@@ -2861,10 +3258,68 @@
                 </div>
               ` : ''}
 
-              ${q.type === 'puzzel' && Array.isArray(q.gridWords) ? `
-                <div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
-                  ${q.gridWords.map((w) => `
-                    <div class="rounded-xl bg-black/40 border border-white/15 px-3 py-2.5 text-center font-extrabold text-xs sm:text-sm text-white">${escapeHtml(w)}</div>
+              ${q.type === 'open_deur' && Array.isArray(q.answers) ? `
+                <div class="space-y-2.5">
+                  ${q.answers.map((ansObj, idx) => {
+                    const barShown = isRevealed || !!hostOpenDeurRevealed[idx];
+                    return `
+                      <button
+                        type="button"
+                        data-action="host-toggle-od-bar"
+                        data-idx="${idx}"
+                        class="w-full text-left rounded-2xl border px-4 py-3.5 transition flex items-center justify-between gap-3 cursor-pointer ${barShown ? 'bg-emerald-500/20 border-emerald-400/60 text-white' : 'bg-black/45 border-[#f5c542]/30 text-emerald-100/70 hover:bg-black/60'}"
+                      >
+                        <div class="flex items-center gap-3">
+                          <span class="w-8 h-8 rounded-xl flex items-center justify-center font-mono font-black text-sm ${barShown ? 'bg-emerald-400 text-[#05140f]' : 'bg-[#f5c542]/20 text-[#f5c542]'}">${idx + 1}</span>
+                          <span class="font-extrabold text-sm sm:text-base">${barShown ? escapeHtml(ansObj.label) : '•••••••••••• (klik om tussendoor te onthullen)'}</span>
+                        </div>
+                        <span class="text-xs font-bold opacity-75">${barShown ? '✓' : '👁'}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
+
+              ${q.type === 'puzzel' ? (
+                !isRevealed ? `
+                  <div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+                    ${shuffledPuzWords.map((w) => `
+                      <div class="rounded-xl bg-black/45 border border-white/20 px-3 py-3.5 text-center font-extrabold text-xs sm:text-sm text-white shadow">${escapeHtml(w)}</div>
+                    `).join('')}
+                  </div>
+                ` : `
+                  <div class="space-y-3">
+                    ${(q.connections || []).map((conn, cIdx) => `
+                      <div class="rounded-2xl border p-3.5 space-y-2 ${puzColors[cIdx % puzColors.length]}">
+                        <div class="font-extrabold text-sm uppercase tracking-wider">Thema ${cIdx + 1}: ${escapeHtml(conn.label)}</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                          ${(conn.words || []).map((w) => `
+                            <div class="rounded-xl bg-black/35 border border-white/15 px-2.5 py-2 text-center font-bold text-xs text-white">${escapeHtml(w)}</div>
+                          `).join('')}
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                `
+              ) : ''}
+
+              ${q.type === 'galerij' && Array.isArray(q.items) ? `
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  ${q.items.map((it, idx) => `
+                    <div class="rounded-2xl bg-black/50 border ${isRevealed ? 'border-emerald-400/50' : 'border-white/15'} overflow-hidden flex flex-col">
+                      <div class="relative aspect-square bg-black/70 flex items-center justify-center overflow-hidden">
+                        <img
+                          src="${escapeHtml(it.imageUrl)}"
+                          alt="Foto ${idx + 1}"
+                          class="w-full h-full object-cover"
+                          onerror="this.parentElement.innerHTML='<div class=\\'p-2 text-[10px] text-amber-200 text-center\\'>Foto ${idx + 1} kon niet laden</div>'"
+                        />
+                        <span class="absolute top-1.5 left-1.5 w-6 h-6 rounded-lg bg-black/80 border border-[#f5c542]/60 font-mono text-xs font-black text-[#f5c542] flex items-center justify-center">${idx + 1}</span>
+                      </div>
+                      <div class="px-2 py-2 text-center text-xs font-extrabold ${isRevealed ? 'text-emerald-200 bg-emerald-500/15' : 'text-white/50'}">
+                        ${isRevealed ? escapeHtml(it.name) : '?'}
+                      </div>
+                    </div>
                   `).join('')}
                 </div>
               ` : ''}
@@ -2955,10 +3410,10 @@
                         </div>
 
                         ${isRevealed ? `
-                          <div class="rounded-xl bg-black/45 px-2.5 py-1.5 text-[11px] text-emerald-100/85">
+                          <div class="rounded-xl bg-black/45 px-2.5 py-1.5 text-[11px] text-emerald-100/85 break-words">
                             <span class="text-emerald-300 font-bold">Antwoord:</span> ${escapeHtml(p.lastAnswer || 'Nog geen antwoord')}
                             ${Array.isArray(p.lastKeywords) && p.lastKeywords.length > 0 ? `
-                              <div class="text-[10px] text-[#f5c542] mt-0.5">Herkend: ${escapeHtml(p.lastKeywords.join(', '))}</div>
+                              <div class="text-[10px] text-[#f5c542] mt-0.5">Goed (${p.lastKeywords.length}): ${escapeHtml(p.lastKeywords.join(', '))}</div>
                             ` : ''}
                           </div>
                         ` : ''}
@@ -3054,7 +3509,7 @@
     }
 
     // =========================================================================
-    // 9. DEELNEMER WEERGAVE (TELEFOON: VRAGEN, MURDOKU, LINGO, WINKEL, KAMELENRACE)
+    // 9. DEELNEMER WEERGAVE (TELEFOON: INCL. OPEN DEUR, PUZZEL & GALERIJ)
     // =========================================================================
     function renderKerstShopHtml(me, allPlayers) {
       const selectedItem = POWERUPS.find((x) => x.id === shopSelectedItemId) || null;
@@ -3137,6 +3592,31 @@
       `;
     }
 
+    function sendGalleryDraft() {
+      if (!latestState || !latestState.question || latestState.question.type !== 'galerij') return;
+      if (hostConn && hostConn.open) {
+        try {
+          hostConn.send({
+            type: 'galerij_draft',
+            clientId: myClientId,
+            qId: latestState.question.id,
+            answers: galleryState.answers
+          });
+        } catch (e) {}
+      }
+    }
+
+    function moveToNextGalleryPhoto(total) {
+      for (let step = 1; step <= total; step++) {
+        const nextIdx = (galleryState.idx + step) % total;
+        if (!galleryState.answers[nextIdx] || !galleryState.answers[nextIdx].trim()) {
+          galleryState.idx = nextIdx;
+          return;
+        }
+      }
+      galleryState.idx = (galleryState.idx + 1) % total;
+    }
+
     function renderPlayer() {
       if (role !== 'player') return;
       const main = document.getElementById('main-content');
@@ -3198,7 +3678,7 @@
               <h2 class="text-xl font-extrabold text-white">
                 ${playerAnswerConfirmed ? 'Antwoord geregistreerd op TV!' : 'Antwoord verstuurd naar TV...'}
               </h2>
-              <p class="text-xs text-emerald-200/80">Jouw totaal: <strong class="text-[#f5c542]">${me.score} pt</strong></p>
+              <p class="text-xs text-emerald-200/80">Jouw totaal: <strong id="player-score-inline" class="text-[#f5c542]">${me.score} pt</strong></p>
               ${!playerAnswerConfirmed ? `
                 <button type="button" data-action="retry-send-answer" class="px-4 py-2 rounded-xl bg-white/10 text-xs font-bold text-[#f5c542] cursor-pointer">
                   Opnieuw versturen ↻
@@ -3235,7 +3715,131 @@
         ` : '';
 
         let inputHtml = '';
-        if (q.type === 'murdoku') {
+        if (q.type === 'open_deur') {
+          const count = Number(q.answerCount) || 4;
+          if (openDeurInputs.qId !== q.id) {
+            openDeurInputs = { qId: q.id, values: Array(count).fill('') };
+          }
+          inputHtml = `
+            <form id="player-opendeur-form" class="space-y-2.5 text-left">
+              <p class="text-[11px] text-emerald-200/80">Vul tot ${count} antwoorden in (+1 pt per goed antwoord, +1 bonus bij alle ${count} goed):</p>
+              ${openDeurInputs.values.map((val, i) => `
+                <div class="flex items-center gap-2">
+                  <span class="w-7 h-7 shrink-0 rounded-lg bg-[#f5c542]/20 border border-[#f5c542]/40 font-mono text-xs font-extrabold text-[#f5c542] flex items-center justify-center">${i + 1}</span>
+                  <input
+                    type="text"
+                    data-od-idx="${i}"
+                    value="${escapeHtml(val)}"
+                    placeholder="Antwoord ${i + 1}..."
+                    class="flex-1 px-3 py-2.5 rounded-xl bg-black/50 border border-white/20 text-sm font-bold text-white"
+                  />
+                </div>
+              `).join('')}
+              <button type="submit" class="w-full py-3.5 rounded-2xl bg-[#f5c542] hover:bg-[#ffd666] text-[#061611] font-extrabold text-sm cursor-pointer mt-1">
+                Verstuur antwoorden →
+              </button>
+            </form>
+          `;
+        } else if (q.type === 'puzzel') {
+          if (puzzelInputs.qId !== q.id) {
+            puzzelInputs = { qId: q.id, values: ['', '', ''] };
+          }
+          const words = Array.isArray(q.gridWords) ? q.gridWords : [];
+          inputHtml = `
+            <div class="space-y-3 text-left">
+              <div class="grid grid-cols-3 gap-1.5">
+                ${words.map((w) => `
+                  <div class="rounded-lg bg-black/45 border border-white/15 px-1.5 py-2 text-center font-bold text-[10px] leading-tight text-white">${escapeHtml(w)}</div>
+                `).join('')}
+              </div>
+              <form id="player-puzzel-form" class="space-y-2">
+                <p class="text-[11px] text-emerald-200/80">Typ de 3 verborgen thema’s (+2 pt per goed thema):</p>
+                ${[0, 1, 2].map((i) => `
+                  <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 shrink-0 rounded-lg bg-amber-500/20 border border-amber-300/40 font-mono text-xs font-extrabold text-amber-200 flex items-center justify-center">${i + 1}</span>
+                    <input
+                      type="text"
+                      data-puz-idx="${i}"
+                      value="${escapeHtml(puzzelInputs.values[i] || '')}"
+                      placeholder="Thema ${i + 1}..."
+                      class="flex-1 px-3 py-2.5 rounded-xl bg-black/50 border border-white/20 text-sm font-bold text-white"
+                    />
+                  </div>
+                `).join('')}
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-[#f5c542] hover:bg-[#ffd666] text-[#061611] font-extrabold text-sm cursor-pointer mt-1">
+                  Verstuur 3 thema’s →
+                </button>
+              </form>
+            </div>
+          `;
+        } else if (q.type === 'galerij') {
+          const items = Array.isArray(q.items) ? q.items : [];
+          if (galleryState.qId !== q.id) {
+            galleryState = {
+              qId: q.id,
+              idx: 0,
+              answers: items.map(() => ''),
+              skipped: []
+            };
+          }
+          const idx = Math.max(0, Math.min(items.length - 1, galleryState.idx));
+          const curItem = items[idx] || {};
+          const filledCount = galleryState.answers.filter((a) => a && a.trim()).length;
+
+          inputHtml = `
+            <div class="space-y-3 text-left">
+              <!-- Foto-teller & snelle sprongknoppen -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-amber-200">Foto ${idx + 1} van ${items.length}</span>
+                <span class="text-[11px] font-bold text-emerald-300">${filledCount}/${items.length} ingevuld</span>
+              </div>
+              <div class="grid grid-cols-8 gap-1">
+                ${items.map((_, i) => {
+                  const isActive = i === idx;
+                  const isFilled = !!(galleryState.answers[i] && galleryState.answers[i].trim());
+                  const cls = isActive
+                    ? 'bg-[#f5c542] text-[#061611] border-[#f5c542]'
+                    : (isFilled ? 'bg-emerald-500/30 text-emerald-100 border-emerald-400/60' : 'bg-black/40 text-white/60 border-white/15');
+                  return `<button type="button" data-action="gal-jump" data-idx="${i}" class="py-1 rounded-lg border font-mono text-[11px] font-extrabold cursor-pointer ${cls}">${i + 1}</button>`;
+                }).join('')}
+              </div>
+
+              <!-- Grote foto -->
+              <div class="rounded-2xl bg-black/60 border border-white/15 overflow-hidden aspect-[4/3] flex items-center justify-center relative">
+                <img
+                  src="${escapeHtml(curItem.imageUrl || '')}"
+                  alt="Galerij foto ${idx + 1}"
+                  class="w-full h-full object-contain bg-black/40"
+                  onerror="this.parentElement.innerHTML='<div class=\\'p-4 text-xs text-amber-200 text-center\\'>Foto ${idx + 1} laadt traag — kijk even op de TV!</div>'"
+                />
+                <span class="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-black/75 border border-[#f5c542]/50 font-mono text-xs font-black text-[#f5c542]">#${idx + 1}</span>
+              </div>
+
+              <form id="player-galerij-form" class="space-y-2">
+                <input
+                  id="gal-answer-input"
+                  type="text"
+                  value="${escapeHtml(galleryState.answers[idx] || '')}"
+                  placeholder="Typ naam van foto ${idx + 1}..."
+                  class="w-full px-3.5 py-3 rounded-xl bg-black/50 border border-white/20 text-sm font-bold text-white"
+                  autocomplete="off"
+                />
+                <div class="flex gap-2">
+                  <button type="button" data-action="gal-pass" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-extrabold text-amber-200 cursor-pointer">
+                    Pas ↷
+                  </button>
+                  <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#05140f] text-xs font-extrabold cursor-pointer">
+                    Opslaan &amp; volgende →
+                  </button>
+                </div>
+              </form>
+
+              <button type="button" data-action="gal-submit-all" class="w-full py-3 rounded-2xl bg-[#f5c542] hover:bg-[#ffd666] text-[#061611] font-extrabold text-xs sm:text-sm cursor-pointer">
+                Definitief versturen (${filledCount}/${items.length} foto’s) ✓
+              </button>
+            </div>
+          `;
+        } else if (q.type === 'murdoku') {
           const opts = q.options || [];
           const mState = ensureMurdokuBoardState(murdokuClientState, q.id);
           const suspects = (q.murdokuData && q.murdokuData.suspects) || [];
@@ -3427,8 +4031,11 @@
         main.innerHTML = `
           <div class="w-full max-w-md rounded-3xl bg-[#09231b]/95 border border-white/15 p-5 space-y-4 shadow-2xl ${mirrorClass}">
             <div class="flex items-center justify-between">
-              <span class="px-2.5 py-1 rounded-full bg-[#f5c542]/20 text-[#f5c542] text-[11px] font-extrabold">${escapeHtml(q.category)}</span>
-              <span id="player-timer-pill" class="font-mono text-xs font-extrabold text-[#f5c542]">⏱️ ${st.timeLeft}s</span>
+              <span class="px-2.5 py-1 rounded-full ${SLIMSTE_MENS_CATEGORIES.has(q.category) ? 'bg-amber-500/25 text-amber-200' : 'bg-[#f5c542]/20 text-[#f5c542]'} text-[11px] font-extrabold">${escapeHtml(q.category)}</span>
+              <span class="flex items-center gap-2">
+                <span id="player-score-inline" class="font-mono text-[11px] text-emerald-300 font-bold">${me.score} pt</span>
+                <span id="player-timer-pill" class="font-mono text-xs font-extrabold text-[#f5c542]">⏱️ ${st.timeLeft}s</span>
+              </span>
             </div>
             <h2 class="text-base sm:text-lg font-extrabold text-white leading-snug">${escapeHtml(q.prompt)}</h2>
             ${buffBar}
@@ -3749,24 +4356,35 @@
       const activeTotal = buildActiveQuestionList().length;
 
       let renderedNormalHeader = false;
+      let renderedSlimsteHeader = false;
       let renderedExtraHeader = false;
+
       const listHtml = cats.map((cat, cIdx) => {
+        const isSlimste = SLIMSTE_MENS_CATEGORIES.has(cat);
         const isExtra = EXTRA_GAME_CATEGORIES.has(cat);
         let sectionHeader = '';
-        if (!isExtra && !renderedNormalHeader) {
+        if (!isSlimste && !isExtra && !renderedNormalHeader) {
           renderedNormalHeader = true;
-          sectionHeader = `<div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 pt-1">📋 Deel 1 — Normale vragen</div>`;
+          sectionHeader = `<div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 pt-1">📋 Deel 1 — Normale pubquiz-vragen</div>`;
+        } else if (isSlimste && !renderedSlimsteHeader) {
+          renderedSlimsteHeader = true;
+          sectionHeader = `<div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 pt-3 border-t border-white/10">🧠 Deel 2 — De Slimste Mens</div>`;
         } else if (isExtra && !renderedExtraHeader) {
           renderedExtraHeader = true;
-          sectionHeader = `<div class="text-[11px] font-extrabold uppercase tracking-wider text-purple-300 pt-3 border-t border-white/10">🎮 Deel 2 — Extra games aan het einde (incl. GeoGuessr zijstap)</div>`;
+          sectionHeader = `<div class="text-[11px] font-extrabold uppercase tracking-wider text-purple-300 pt-3 border-t border-white/10">🎮 Deel 3 — Extra games aan het einde (+ GeoGuessr zijstap)</div>`;
         }
         const catQs = sortedAll.filter((q) => q.category === cat);
         const enabledInCat = catQs.filter((q) => !disabledQuestionIds.has(q.id)).length;
+        const cardClass = isSlimste
+          ? 'bg-amber-950/25 border-amber-400/25'
+          : (isExtra ? 'bg-purple-950/30 border-purple-400/25' : 'bg-black/40 border-white/10');
+        const titleClass = isSlimste ? 'text-amber-200' : (isExtra ? 'text-purple-200' : 'text-[#f5c542]');
+
         return `
           ${sectionHeader}
-          <div class="rounded-2xl ${isExtra ? 'bg-purple-950/30 border-purple-400/25' : 'bg-black/40 border-white/10'} border p-3.5 space-y-2">
+          <div class="rounded-2xl ${cardClass} border p-3.5 space-y-2">
             <div class="flex items-center justify-between">
-              <span class="font-extrabold text-sm ${isExtra ? 'text-purple-200' : 'text-[#f5c542]'}">${cIdx + 1}. ${escapeHtml(cat)} (${enabledInCat}/${catQs.length})</span>
+              <span class="font-extrabold text-sm ${titleClass}">${cIdx + 1}. ${escapeHtml(cat)} (${enabledInCat}/${catQs.length})</span>
               <button type="button" data-action="qsel-toggle-cat" data-cat="${escapeHtml(cat)}" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold text-white cursor-pointer">
                 ${enabledInCat === catQs.length ? 'Alles uit' : 'Alles aan'}
               </button>
@@ -3791,7 +4409,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
             <div>
               <h2 class="text-lg sm:text-xl font-extrabold text-white">🎛️ Vragen vooraf aan- en uitvinken</h2>
-              <p class="text-xs text-emerald-200/75">${activeTotal} van ${questions.length} vragen geselecteerd • volgorde: normaal → extra games</p>
+              <p class="text-xs text-emerald-200/75">${activeTotal} van ${questions.length} vragen actief • normaal → Slimste Mens → extra games</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button type="button" data-action="qsel-all-on" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-[#05140f] text-xs font-extrabold cursor-pointer">Alles aan</button>
@@ -3855,9 +4473,10 @@
       openModal(`
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-            <h2 class="text-lg sm:text-xl font-extrabold text-white">✏️ Vragen, Kaarten & Posters beheren</h2>
+            <h2 class="text-lg sm:text-xl font-extrabold text-white">✏️ Vragen, Kaarten &amp; Galerijen beheren</h2>
             <div class="flex flex-wrap gap-1.5">
               <button type="button" data-action="editor-add-mc" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 text-[#04100d] text-xs font-extrabold cursor-pointer">+ Meerkeuze</button>
+              <button type="button" data-action="editor-add-galerij" class="px-2.5 py-1.5 rounded-xl bg-amber-300 text-[#071914] text-xs font-extrabold cursor-pointer">+ Galerij</button>
               <button type="button" data-action="editor-add-24card" class="px-2.5 py-1.5 rounded-xl bg-amber-400 text-[#071914] text-xs font-extrabold cursor-pointer">+ 24-kaart</button>
               <button type="button" data-action="editor-add-city" class="px-2.5 py-1.5 rounded-xl bg-sky-400 text-[#071914] text-xs font-extrabold cursor-pointer">+ Raad de Stad</button>
               <button type="button" data-action="editor-add-murdoku" class="px-2.5 py-1.5 rounded-xl bg-purple-400 text-[#071914] text-xs font-extrabold cursor-pointer">+ Murdoku</button>
@@ -3911,6 +4530,45 @@
                   <textarea rows="2" data-editor-field="prompt" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white">${escapeHtml(q.prompt)}</textarea>
                 </div>
 
+                ${q.type === 'open_deur' && Array.isArray(q.answers) ? `
+                  <div class="space-y-2 border-t border-white/10 pt-2">
+                    <div class="text-[10px] font-bold text-amber-200">Open Deur — 4 gezochte antwoorden &amp; trefwoorden (komma-gescheiden):</div>
+                    ${q.answers.map((ansObj, aIdx) => `
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-black/30 p-2 rounded-lg">
+                        <input type="text" data-editor-od-label="${aIdx}" value="${escapeHtml(ansObj.label || '')}" placeholder="Weergegeven antwoord ${aIdx + 1}" class="px-2 py-1 rounded bg-black/50 border border-white/15 text-xs text-white" />
+                        <input type="text" data-editor-od-acc="${aIdx}" value="${escapeHtml((ansObj.accepted || []).join(', '))}" placeholder="Synoniemen / trefwoorden" class="px-2 py-1 rounded bg-black/50 border border-white/15 text-xs text-emerald-100" />
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+
+                ${q.type === 'puzzel' && Array.isArray(q.connections) ? `
+                  <div class="space-y-2 border-t border-white/10 pt-2">
+                    <div class="text-[10px] font-bold text-amber-200">Puzzel — 3 thema’s × 4 woorden (automatisch gehusseld op scherm):</div>
+                    ${q.connections.map((conn, cIdx) => `
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-black/30 p-2 rounded-lg">
+                        <input type="text" data-editor-puz-label="${cIdx}" value="${escapeHtml(conn.label || '')}" placeholder="Thema ${cIdx + 1}" class="px-2 py-1 rounded bg-black/50 border border-white/15 text-xs text-white font-bold" />
+                        <input type="text" data-editor-puz-words="${cIdx}" value="${escapeHtml((conn.words || []).join(', '))}" placeholder="4 woorden, komma-gescheiden" class="px-2 py-1 rounded bg-black/50 border border-white/15 text-xs text-emerald-100" />
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+
+                ${q.type === 'galerij' && Array.isArray(q.items) ? `
+                  <div class="space-y-2 border-t border-white/10 pt-2">
+                    <div class="text-[10px] font-bold text-amber-200">Galerij — 8 foto’s (gebruik Wikimedia-link of eigen pad zoals galerij/foto-1.jpg):</div>
+                    ${q.items.map((it, gIdx) => `
+                      <div class="space-y-1 bg-black/30 p-2 rounded-lg">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          <input type="text" data-editor-gal-name="${gIdx}" value="${escapeHtml(it.name || '')}" placeholder="Naam #${gIdx + 1}" class="px-2 py-1 rounded bg-black/50 border border-white/15 text-xs text-white font-bold" />
+                          <input type="text" data-editor-gal-acc="${gIdx}" value="${escapeHtml((it.accepted || []).join(', '))}" placeholder="Geaccepteerde antwoorden" class="px-2 py-1 rounded bg-black/50 border border-white/15 text-xs text-emerald-100" />
+                        </div>
+                        <input type="text" data-editor-gal-url="${gIdx}" value="${escapeHtml(it.imageUrl || '')}" placeholder="Afbeelding-URL of galerij/foto-${gIdx + 1}.jpg" class="w-full px-2 py-1 rounded bg-black/50 border border-white/15 text-[11px] font-mono text-sky-200" />
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+
                 ${q.type === 'mc' || q.type === 'murdoku' ? `
                   <div class="space-y-1.5">
                     <div class="text-[10px] font-bold text-emerald-200">${q.type === 'murdoku' ? 'Verdachten (vink de moordenaar aan):' : 'Antwoordopties (vink juiste aan):'}</div>
@@ -3943,16 +4601,18 @@
                   </div>
                 ` : ''}
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label class="block text-[10px] font-bold text-emerald-200 mb-1">Afbeelding bij vraag (bijv. kaarten/kaart-1.png)</label>
-                    <input type="text" data-editor-field="imageUrl" value="${escapeHtml(q.imageUrl || '')}" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white" />
+                ${q.type !== 'galerij' ? `
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block text-[10px] font-bold text-emerald-200 mb-1">Afbeelding bij vraag (bijv. kaarten/kaart-1.png)</label>
+                      <input type="text" data-editor-field="imageUrl" value="${escapeHtml(q.imageUrl || '')}" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-bold text-emerald-200 mb-1">Filmposter / afbeelding pas bij antwoord</label>
+                      <input type="text" data-editor-field="revealImageUrl" value="${escapeHtml(q.revealImageUrl || '')}" placeholder="bijv. posters/film.jpg" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white" />
+                    </div>
                   </div>
-                  <div>
-                    <label class="block text-[10px] font-bold text-emerald-200 mb-1">Filmposter / afbeelding pas bij antwoord</label>
-                    <input type="text" data-editor-field="revealImageUrl" value="${escapeHtml(q.revealImageUrl || '')}" placeholder="bijv. posters/film.jpg" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white" />
-                  </div>
-                </div>
+                ` : ''}
 
                 <div class="grid grid-cols-3 gap-2">
                   <div>
@@ -4021,6 +4681,7 @@
 
       if (action === 'go-home') {
         clearInterval(timerInterval);
+        clearInterval(playerTimerInterval);
         clearBotTimers();
         if (typeof kermisCleanupFn === 'function') kermisCleanupFn();
         renderHome();
@@ -4080,7 +4741,8 @@
           lastAnswer: '',
           lastKeywords: [],
           lastPoints: 0,
-          lastCorrect: false
+          lastCorrect: false,
+          draftGallery: null
         });
         broadcastState();
         renderHost();
@@ -4095,6 +4757,12 @@
         beginCurrentQuestion();
       } else if (action === 'reveal-now') {
         revealCurrentQuestion();
+      } else if (action === 'host-toggle-od-bar') {
+        if (phase === 'question') {
+          const i = Number(btn.dataset.idx);
+          hostOpenDeurRevealed[i] = !hostOpenDeurRevealed[i];
+          renderHost();
+        }
       } else if (action === 'next-question') {
         advanceAfterReveal();
       } else if (action === 'replay-media') {
@@ -4116,11 +4784,7 @@
         broadcastState();
         renderHost();
       } else if (action === 'end-minigame') {
-        if (activeQuizQuestions.length > 0) {
-          phase = 'reveal';
-        } else {
-          phase = 'lobby';
-        }
+        phase = activeQuizQuestions.length > 0 ? 'reveal' : 'lobby';
         broadcastState();
         renderHost();
       } else if (action === 'open-q-select') {
@@ -4184,6 +4848,25 @@
         const b = btn.dataset.buff;
         selectedBuffToUse = selectedBuffToUse === b ? null : b;
         renderPlayer();
+      } else if (action === 'gal-jump') {
+        const curInp = document.getElementById('gal-answer-input');
+        if (curInp) galleryState.answers[galleryState.idx] = curInp.value;
+        galleryState.idx = Number(btn.dataset.idx) || 0;
+        sendGalleryDraft();
+        renderPlayer();
+      } else if (action === 'gal-pass') {
+        const q = latestState && latestState.question;
+        const total = (q && q.items && q.items.length) || 8;
+        const curInp = document.getElementById('gal-answer-input');
+        if (curInp) galleryState.answers[galleryState.idx] = curInp.value;
+        sendGalleryDraft();
+        moveToNextGalleryPhoto(total);
+        renderPlayer();
+        setTimeout(() => { const el = document.getElementById('gal-answer-input'); if (el) el.focus(); }, 30);
+      } else if (action === 'gal-submit-all') {
+        const curInp = document.getElementById('gal-answer-input');
+        if (curInp) galleryState.answers[galleryState.idx] = curInp.value;
+        submitPlayerAnswerPayload([...galleryState.answers]);
       } else if (action === 'murdoku-tool') {
         const isClient = btn.dataset.scope === 'player';
         const q = isClient ? (latestState && latestState.question) : activeQuizQuestions[currentQIdx];
@@ -4333,6 +5016,24 @@
         editorSelectedIdx = questions.length - 1;
         saveQuestions();
         renderEditorModal();
+      } else if (action === 'editor-add-galerij') {
+        const nextG = questions.filter((x) => x.type === 'galerij').length + 1;
+        questions.push({
+          id: 'gal_' + Date.now(),
+          category: 'Galerij / Ingelijst',
+          type: 'galerij',
+          time: 85,
+          prompt: `Galerij #${nextG}: Herken deze 8 afbeeldingen!`,
+          items: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+            name: `Foto ${n}`,
+            accepted: [`foto ${n}`],
+            imageUrl: `galerij/g${nextG}-${n}.jpg`
+          })),
+          explanation: ''
+        });
+        editorSelectedIdx = questions.length - 1;
+        saveQuestions();
+        renderEditorModal();
       } else if (action === 'editor-add-24card') {
         const nextNum = questions.filter((x) => x.type === '24game').length + 1;
         questions.push({
@@ -4397,7 +5098,7 @@
         editorSelectedIdx = 0;
         saveQuestions();
         renderEditorModal();
-        showToast('Gesorteerd: normale vragen eerst, extra games aan het einde!');
+        showToast('Gesorteerd: normaal → De Slimste Mens → extra games!');
       } else if (action === 'editor-export-html') {
         exportStandaloneHtml();
       } else if (action === 'editor-reset') {
@@ -4444,6 +5145,22 @@
         }
         if (urlIn) urlIn.value = '';
         startPlaylistTrack(id);
+      } else if (e.target && e.target.id === 'player-opendeur-form') {
+        e.preventDefault();
+        submitPlayerAnswerPayload([...openDeurInputs.values]);
+      } else if (e.target && e.target.id === 'player-puzzel-form') {
+        e.preventDefault();
+        submitPlayerAnswerPayload([...puzzelInputs.values]);
+      } else if (e.target && e.target.id === 'player-galerij-form') {
+        e.preventDefault();
+        const q = latestState && latestState.question;
+        const total = (q && q.items && q.items.length) || 8;
+        const curInp = document.getElementById('gal-answer-input');
+        if (curInp) galleryState.answers[galleryState.idx] = curInp.value;
+        sendGalleryDraft();
+        moveToNextGalleryPhoto(total);
+        renderPlayer();
+        setTimeout(() => { const el = document.getElementById('gal-answer-input'); if (el) el.focus(); }, 30);
       } else if (e.target && e.target.id === 'player-text-form') {
         e.preventDefault();
         const ansIn = document.getElementById('player-answer-input');
@@ -4480,6 +5197,13 @@
         if (ytPlaylistPlayer && typeof ytPlaylistPlayer.setVolume === 'function') {
           ytPlaylistPlayer.setVolume(v);
         }
+      } else if (e.target && e.target.dataset.odIdx !== undefined) {
+        openDeurInputs.values[Number(e.target.dataset.odIdx)] = e.target.value;
+      } else if (e.target && e.target.dataset.puzIdx !== undefined) {
+        puzzelInputs.values[Number(e.target.dataset.puzIdx)] = e.target.value;
+      } else if (e.target && e.target.id === 'gal-answer-input') {
+        galleryState.answers[galleryState.idx] = e.target.value;
+        sendGalleryDraft();
       } else if (e.target && e.target.dataset.editorField) {
         const q = questions[editorSelectedIdx];
         if (!q) return;
@@ -4498,6 +5222,44 @@
           q[field] = val;
         }
         saveQuestions();
+      } else if (e.target && e.target.dataset.editorOdLabel !== undefined) {
+        const q = questions[editorSelectedIdx];
+        const i = Number(e.target.dataset.editorOdLabel);
+        if (q && q.answers && q.answers[i]) { q.answers[i].label = e.target.value; saveQuestions(); }
+      } else if (e.target && e.target.dataset.editorOdAcc !== undefined) {
+        const q = questions[editorSelectedIdx];
+        const i = Number(e.target.dataset.editorOdAcc);
+        if (q && q.answers && q.answers[i]) {
+          q.answers[i].accepted = e.target.value.split(',').map((x) => x.trim()).filter(Boolean);
+          saveQuestions();
+        }
+      } else if (e.target && e.target.dataset.editorPuzLabel !== undefined) {
+        const q = questions[editorSelectedIdx];
+        const i = Number(e.target.dataset.editorPuzLabel);
+        if (q && q.connections && q.connections[i]) { q.connections[i].label = e.target.value; saveQuestions(); }
+      } else if (e.target && e.target.dataset.editorPuzWords !== undefined) {
+        const q = questions[editorSelectedIdx];
+        const i = Number(e.target.dataset.editorPuzWords);
+        if (q && q.connections && q.connections[i]) {
+          q.connections[i].words = e.target.value.split(',').map((x) => x.trim()).filter(Boolean);
+          q.gridWords = q.connections.flatMap((c) => c.words || []);
+          saveQuestions();
+        }
+      } else if (e.target && e.target.dataset.editorGalName !== undefined) {
+        const q = questions[editorSelectedIdx];
+        const i = Number(e.target.dataset.editorGalName);
+        if (q && q.items && q.items[i]) { q.items[i].name = e.target.value; saveQuestions(); }
+      } else if (e.target && e.target.dataset.editorGalAcc !== undefined) {
+        const q = questions[editorSelectedIdx];
+        const i = Number(e.target.dataset.editorGalAcc);
+        if (q && q.items && q.items[i]) {
+          q.items[i].accepted = e.target.value.split(',').map((x) => x.trim()).filter(Boolean);
+          saveQuestions();
+        }
+      } else if (e.target && e.target.dataset.editorGalUrl !== undefined) {
+        const q = questions[editorSelectedIdx];
+        const i = Number(e.target.dataset.editorGalUrl);
+        if (q && q.items && q.items[i]) { q.items[i].imageUrl = e.target.value.trim(); saveQuestions(); }
       } else if (e.target && e.target.dataset.editorOption !== undefined) {
         const q = questions[editorSelectedIdx];
         if (q && Array.isArray(q.options)) {
