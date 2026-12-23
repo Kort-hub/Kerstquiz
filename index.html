@@ -113,7 +113,7 @@
         <span class="w-10 h-10 rounded-2xl bg-[#f5c542]/15 border border-[#f5c542]/40 flex items-center justify-center text-2xl shadow-inner group-hover:scale-105 transition">🎄</span>
         <span>
           <span class="block font-festive text-2xl sm:text-3xl leading-none text-[#f5c542]">De Grote Kerst Pubquiz</span>
-          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Lingo • Murdoku • v10.1</span>
+          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Lingo • Murdoku • v10.2</span>
         </span>
       </button>
 
@@ -184,7 +184,7 @@
 
   <!-- Versiebadge rechtsonder -->
   <div id="version-badge" class="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-[#061611]/90 border border-[#f5c542]/30 text-[11px] font-mono font-bold text-[#f5c542]/90">
-    v10.1 • set v26
+    v10.2 • set v27
   </div>
 
   <!-- Modaal venster -->
@@ -194,16 +194,34 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v10.1 • set v26)
+    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v10.2 • set v27)
     // =========================================================================
     const PEER_PREFIX = 'kerstquiz-';
-    const APP_VERSION = 'v10.1';
-    const DEFAULT_QUESTIONS_VERSION = 26;
+    const APP_VERSION = 'v10.2';
+    const DEFAULT_QUESTIONS_VERSION = 27;
     const SHORT_BASE_URL = 'https://kort-hub.github.io/Kerstquiz';
 
-    const STORAGE_KEY_QUESTIONS = 'kerstquiz_questions_v26';
-    const STORAGE_KEY_DISABLED = 'kerstquiz_disabled_v26';
+    const STORAGE_KEY_QUESTIONS = 'kerstquiz_questions_v27';
+    const STORAGE_KEY_DISABLED = 'kerstquiz_disabled_v27';
     const STORAGE_KEY_PIN = 'kerstquiz_host_pin_v1';
+
+    // Vaste speelvolgorde: eerst normale pubquiz-vragen, daarna pas extra games (+ GeoGuessr zijstap)
+    const CATEGORY_ORDER = [
+      'Kerst & Winter',
+      'Muziek & Filmmuziek',
+      'Film & Series',
+      'Showbiz, Kunst & Cultuur',
+      'Sport, Actualiteiten & Games',
+      'Wat weet jij...',
+      'Open Deur',
+      'Puzzel',
+      // Extra games aan het einde
+      '24-Game',
+      'Lingo',
+      'Murdoku',
+      'Raad de Stad'
+    ];
+    const EXTRA_GAME_CATEGORIES = new Set(['24-Game', 'Lingo', 'Murdoku', 'Raad de Stad']);
 
     const EMBEDDED_PIN = /*__EMBEDDED_PIN_START__*/"2026"/*__EMBEDDED_PIN_END__*/;
     const EMBEDDED_DISABLED = /*__EMBEDDED_DISABLED_START__*/[]/*__EMBEDDED_DISABLED_END__*/;
@@ -296,7 +314,7 @@
     const categoryFacts = {
       'Murdoku': 'Logisch deduceren! Iedere persoon staat op zijn eigen unieke rij én kolom. Zodra je iemand plaatst, vallen de hele rij en kolom direct af.',
       '24-Game': 'Gebruik alle vier de getallen precies één keer met +, −, × of ÷ om op exact 24 uit te komen.',
-      'Raad de Stad': 'Bekijk de kaart en de 3 aanwijzingen op het scherm — herken jij welke stad hier wordt bedoeld?',
+      'Raad de Stad': 'Finale-ronde! Bekijk de kaart en de 3 aanwijzingen — en sluit daarna eventueel af met een live zijstap naar GeoGuessr!',
       'Lingo': 'Groen = juiste plek, Geel = goede letter op een andere plek. Je krijgt alvast één bonusletter cadeau!',
       'Muziek & Filmmuziek': 'Van kerstklassiekers en Top 2000-krakers voor de zestigers tot meezingers, Zeeuwse favorieten en soundtracks voor dertigers en veertigers.',
       'Film & Series': 'Hedendaagse bioscoopfilms, bekroonde series, Oscar-winnaars 2026 en een vleugje Film by the Sea in Vlissingen.',
@@ -1426,40 +1444,67 @@
     let editorFilterCat = 'ALL';
 
     // =========================================================================
-    // 3. BASIS HULPFUNCTIES (SNEEUW, OPSLAG, TOAST, CLIPBOARD, AUDIO)
+    // 3. SNEEUWEFFECT & HULPFUNCTIES
     // =========================================================================
+    // Vult #snow-layer met decoratieve sneeuwvlokken (leegt eerst om dubbeling te voorkomen)
     function initSnowflakes() {
       const layer = document.getElementById('snow-layer');
       if (!layer) return;
       layer.innerHTML = '';
-      const glyphs = ['❄', '❅', '❆', '•'];
-      for (let i = 0; i < 24; i++) {
-        const el = document.createElement('span');
-        el.className = 'snowflake';
-        el.textContent = glyphs[i % glyphs.length];
-        el.style.left = `${Math.random() * 100}vw`;
-        el.style.fontSize = `${10 + Math.random() * 14}px`;
-        el.style.animationDuration = `${9 + Math.random() * 12}s`;
-        el.style.animationDelay = `${-Math.random() * 15}s`;
-        layer.appendChild(el);
+
+      const glyphs = ['❄', '•', '·', '❅'];
+      const flakeCount = 28;
+      const frag = document.createDocumentFragment();
+
+      for (let i = 0; i < flakeCount; i++) {
+        const flake = document.createElement('span');
+        flake.className = 'snowflake';
+        flake.textContent = glyphs[i % glyphs.length];
+        flake.style.left = `${(Math.random() * 100).toFixed(2)}%`;
+        flake.style.fontSize = `${(8 + Math.random() * 10).toFixed(1)}px`;
+        flake.style.opacity = `${(0.18 + Math.random() * 0.42).toFixed(2)}`;
+        flake.style.animationDuration = `${(9 + Math.random() * 11).toFixed(2)}s`;
+        flake.style.animationDelay = `${(-Math.random() * 18).toFixed(2)}s`;
+        frag.appendChild(flake);
       }
+
+      layer.appendChild(frag);
+    }
+
+    // Sorteert vragen altijd op CATEGORY_ORDER met behoud van onderlinge volgorde per categorie
+    function sortQuestionsByPreferredOrder(list) {
+      const orderMap = new Map(CATEGORY_ORDER.map((cat, idx) => [cat, idx]));
+      return list
+        .map((q, originalIndex) => ({ q, originalIndex }))
+        .sort((a, b) => {
+          const rankA = orderMap.has(a.q.category) ? orderMap.get(a.q.category) : 99;
+          const rankB = orderMap.has(b.q.category) ? orderMap.get(b.q.category) : 99;
+          if (rankA !== rankB) return rankA - rankB;
+          if (rankA === 99) {
+            const cmp = String(a.q.category || '').localeCompare(String(b.q.category || ''));
+            if (cmp !== 0) return cmp;
+          }
+          return a.originalIndex - b.originalIndex;
+        })
+        .map((entry) => entry.q);
     }
 
     function loadStoredData() {
       try {
-        const rawQ = localStorage.getItem(STORAGE_KEY_QUESTIONS);
+        // Neem eventuele eigen aanpassingen uit v26 mee, maar sorteer direct in de nieuwe volgorde
+        const rawQ = localStorage.getItem(STORAGE_KEY_QUESTIONS) || localStorage.getItem('kerstquiz_questions_v26');
         if (rawQ) {
           const parsed = JSON.parse(rawQ);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            questions = parsed;
+            questions = sortQuestionsByPreferredOrder(parsed);
           } else {
-            questions = JSON.parse(JSON.stringify(EMBEDDED_QUESTIONS));
+            questions = sortQuestionsByPreferredOrder(JSON.parse(JSON.stringify(EMBEDDED_QUESTIONS)));
           }
         } else {
-          questions = JSON.parse(JSON.stringify(EMBEDDED_QUESTIONS));
+          questions = sortQuestionsByPreferredOrder(JSON.parse(JSON.stringify(EMBEDDED_QUESTIONS)));
         }
 
-        const rawDis = localStorage.getItem(STORAGE_KEY_DISABLED);
+        const rawDis = localStorage.getItem(STORAGE_KEY_DISABLED) || localStorage.getItem('kerstquiz_disabled_v26');
         if (rawDis) {
           disabledQuestionIds = new Set(JSON.parse(rawDis));
         } else {
@@ -1469,7 +1514,7 @@
         const savedPin = localStorage.getItem(STORAGE_KEY_PIN);
         if (savedPin) hostPin = savedPin;
       } catch (e) {
-        questions = JSON.parse(JSON.stringify(EMBEDDED_QUESTIONS));
+        questions = sortQuestionsByPreferredOrder(JSON.parse(JSON.stringify(EMBEDDED_QUESTIONS)));
         disabledQuestionIds = new Set(EMBEDDED_DISABLED || []);
       }
 
@@ -2161,7 +2206,9 @@
     // 6. QUIZVERLOOP & SCORELOGICA
     // =========================================================================
     function buildActiveQuestionList() {
-      return questions.filter((q) => !disabledQuestionIds.has(q.id));
+      return sortQuestionsByPreferredOrder(
+        questions.filter((q) => !disabledQuestionIds.has(q.id))
+      );
     }
 
     function clearBotTimers() {
@@ -2658,7 +2705,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 class="text-xl font-extrabold text-white">Deelnemers (${players.length})</h2>
-                  <p class="text-xs text-emerald-200/75">${activeCount} van ${questions.length} vragen actief</p>
+                  <p class="text-xs text-emerald-200/75">${activeCount} van ${questions.length} vragen actief • normale vragen eerst, extra games aan het einde</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                   <button type="button" data-action="open-q-select" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-extrabold text-white cursor-pointer">
@@ -2727,19 +2774,27 @@
         const q = activeQuizQuestions[currentQIdx];
         const catCount = activeQuizQuestions.filter((x) => x.category === q.category).length;
         const fact = categoryFacts[q.category] || 'Klaar voor de volgende categorie?';
+        const isExtraGame = EXTRA_GAME_CATEGORIES.has(q.category);
 
         main.innerHTML = `
           <div class="w-full max-w-3xl rounded-3xl bg-[#09231b]/95 border border-[#f5c542]/40 p-7 sm:p-10 text-center space-y-6 shadow-2xl">
-            <span class="inline-block px-4 py-1 rounded-full bg-[#f5c542]/20 text-[#f5c542] text-xs font-extrabold uppercase tracking-wider">
-              Categorie • ${catCount} ${catCount === 1 ? 'vraag' : 'vragen'}
+            <span class="inline-block px-4 py-1 rounded-full ${isExtraGame ? 'bg-purple-500/20 border border-purple-400/40 text-purple-200' : 'bg-[#f5c542]/20 text-[#f5c542]'} text-xs font-extrabold uppercase tracking-wider">
+              ${isExtraGame ? '🎮 Extra game' : 'Categorie'} • ${catCount} ${catCount === 1 ? 'vraag' : 'vragen'}
             </span>
             <h1 class="font-festive text-4xl sm:text-6xl font-bold text-white">${escapeHtml(q.category)}</h1>
             <div class="rounded-2xl bg-black/40 border border-white/15 p-5 text-sm sm:text-base text-emerald-100/90 leading-relaxed">
               💡 ${escapeHtml(fact)}
             </div>
-            <button type="button" data-action="begin-question" class="px-8 py-4 rounded-2xl bg-[#f5c542] hover:bg-[#ffd666] text-[#061611] font-extrabold text-base shadow-lg transition cursor-pointer">
-              Toon eerste vraag →
-            </button>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <button type="button" data-action="begin-question" class="px-8 py-4 rounded-2xl bg-[#f5c542] hover:bg-[#ffd666] text-[#061611] font-extrabold text-base shadow-lg transition cursor-pointer">
+                Toon eerste vraag →
+              </button>
+              ${q.category === 'Raad de Stad' ? `
+                <button type="button" data-action="open-geoguessr" class="px-6 py-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 text-emerald-200 font-extrabold text-sm cursor-pointer">
+                  🌍 GeoGuessr zijstap
+                </button>
+              ` : ''}
+            </div>
           </div>
         `;
         return;
@@ -2749,6 +2804,7 @@
       if (phase === 'question' || phase === 'reveal') {
         const q = activeQuizQuestions[currentQIdx];
         const isRevealed = phase === 'reveal';
+        const isLastQuestion = currentQIdx >= activeQuizQuestions.length - 1;
 
         let rightAnswerText = '';
         if (q.type === 'mc' || q.type === 'murdoku') rightAnswerText = (q.options && q.options[q.correctIndex]) || '';
@@ -2858,8 +2914,13 @@
                 ` : `
                   <div class="flex flex-wrap gap-2.5">
                     <button type="button" data-action="next-question" class="px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-[#05140f] font-extrabold text-sm shadow-lg cursor-pointer">
-                      Volgende vraag →
+                      ${isLastQuestion ? 'Bekijk eindstand 🏆 →' : 'Volgende vraag →'}
                     </button>
+                    ${isLastQuestion ? `
+                      <button type="button" data-action="open-geoguessr" class="px-4 py-3 rounded-2xl bg-[#f5c542]/20 hover:bg-[#f5c542]/30 border border-[#f5c542]/45 text-xs font-extrabold text-[#f5c542] cursor-pointer">
+                        🌍 GeoGuessr zijstap (vóór podium)
+                      </button>
+                    ` : ''}
                     <button type="button" data-action="start-minigame" class="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-extrabold text-[#f5c542] cursor-pointer">
                       🐪 Tussenspel: Kamelenrace
                     </button>
@@ -3683,15 +3744,54 @@
     }
 
     function renderQuestionSelectModal() {
-      const cats = Array.from(new Set(questions.map((q) => q.category)));
+      const sortedAll = sortQuestionsByPreferredOrder(questions);
+      const cats = Array.from(new Set(sortedAll.map((q) => q.category)));
       const activeTotal = buildActiveQuestionList().length;
+
+      let renderedNormalHeader = false;
+      let renderedExtraHeader = false;
+      const listHtml = cats.map((cat, cIdx) => {
+        const isExtra = EXTRA_GAME_CATEGORIES.has(cat);
+        let sectionHeader = '';
+        if (!isExtra && !renderedNormalHeader) {
+          renderedNormalHeader = true;
+          sectionHeader = `<div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 pt-1">📋 Deel 1 — Normale vragen</div>`;
+        } else if (isExtra && !renderedExtraHeader) {
+          renderedExtraHeader = true;
+          sectionHeader = `<div class="text-[11px] font-extrabold uppercase tracking-wider text-purple-300 pt-3 border-t border-white/10">🎮 Deel 2 — Extra games aan het einde (incl. GeoGuessr zijstap)</div>`;
+        }
+        const catQs = sortedAll.filter((q) => q.category === cat);
+        const enabledInCat = catQs.filter((q) => !disabledQuestionIds.has(q.id)).length;
+        return `
+          ${sectionHeader}
+          <div class="rounded-2xl ${isExtra ? 'bg-purple-950/30 border-purple-400/25' : 'bg-black/40 border-white/10'} border p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-sm ${isExtra ? 'text-purple-200' : 'text-[#f5c542]'}">${cIdx + 1}. ${escapeHtml(cat)} (${enabledInCat}/${catQs.length})</span>
+              <button type="button" data-action="qsel-toggle-cat" data-cat="${escapeHtml(cat)}" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold text-white cursor-pointer">
+                ${enabledInCat === catQs.length ? 'Alles uit' : 'Alles aan'}
+              </button>
+            </div>
+            <div class="space-y-1.5">
+              ${catQs.map((q) => {
+                const checked = !disabledQuestionIds.has(q.id);
+                return `
+                  <label class="flex items-start gap-2.5 text-xs text-emerald-100/90 cursor-pointer py-1">
+                    <input type="checkbox" data-qsel-id="${escapeHtml(q.id)}" ${checked ? 'checked' : ''} class="mt-0.5 accent-[#f5c542]" />
+                    <span>${escapeHtml(q.prompt)}</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
 
       openModal(`
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
             <div>
               <h2 class="text-lg sm:text-xl font-extrabold text-white">🎛️ Vragen vooraf aan- en uitvinken</h2>
-              <p class="text-xs text-emerald-200/75">${activeTotal} van ${questions.length} vragen geselecteerd</p>
+              <p class="text-xs text-emerald-200/75">${activeTotal} van ${questions.length} vragen geselecteerd • volgorde: normaal → extra games</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button type="button" data-action="qsel-all-on" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-[#05140f] text-xs font-extrabold cursor-pointer">Alles aan</button>
@@ -3701,31 +3801,7 @@
           </div>
 
           <div class="max-h-[65vh] overflow-y-auto space-y-4 pr-1">
-            ${cats.map((cat) => {
-              const catQs = questions.filter((q) => q.category === cat);
-              const enabledInCat = catQs.filter((q) => !disabledQuestionIds.has(q.id)).length;
-              return `
-                <div class="rounded-2xl bg-black/40 border border-white/10 p-3.5 space-y-2">
-                  <div class="flex items-center justify-between">
-                    <span class="font-extrabold text-sm text-[#f5c542]">${escapeHtml(cat)} (${enabledInCat}/${catQs.length})</span>
-                    <button type="button" data-action="qsel-toggle-cat" data-cat="${escapeHtml(cat)}" class="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold text-white cursor-pointer">
-                      ${enabledInCat === catQs.length ? 'Alles uit' : 'Alles aan'}
-                    </button>
-                  </div>
-                  <div class="space-y-1.5">
-                    ${catQs.map((q) => {
-                      const checked = !disabledQuestionIds.has(q.id);
-                      return `
-                        <label class="flex items-start gap-2.5 text-xs text-emerald-100/90 cursor-pointer py-1">
-                          <input type="checkbox" data-qsel-id="${escapeHtml(q.id)}" ${checked ? 'checked' : ''} class="mt-0.5 accent-[#f5c542]" />
-                          <span>${escapeHtml(q.prompt)}</span>
-                        </label>
-                      `;
-                    }).join('')}
-                  </div>
-                </div>
-              `;
-            }).join('')}
+            ${listHtml}
           </div>
         </div>
       `);
@@ -4317,15 +4393,15 @@
         saveQuestions();
         renderEditorModal();
       } else if (action === 'editor-sort-cats') {
-        questions.sort((a, b) => a.category.localeCompare(b.category));
+        questions = sortQuestionsByPreferredOrder(questions);
         editorSelectedIdx = 0;
         saveQuestions();
         renderEditorModal();
-        showToast('Vragen gesorteerd per categorie!');
+        showToast('Gesorteerd: normale vragen eerst, extra games aan het einde!');
       } else if (action === 'editor-export-html') {
         exportStandaloneHtml();
       } else if (action === 'editor-reset') {
-        questions = JSON.parse(JSON.stringify(EMBEDDED_QUESTIONS));
+        questions = sortQuestionsByPreferredOrder(JSON.parse(JSON.stringify(EMBEDDED_QUESTIONS)));
         disabledQuestionIds.clear();
         editorSelectedIdx = 0;
         saveQuestions();
