@@ -111,6 +111,10 @@
       transform-origin: bottom center;
       animation: eqBounce 0.9s ease-in-out infinite;
     }
+    .eq-bar.eq-paused {
+      animation-play-state: paused;
+      opacity: 0.42;
+    }
   </style>
 </head>
 <body class="bg-[#061611] text-slate-100 min-h-screen flex flex-col selection:bg-[#f5c542] selection:text-[#061611]">
@@ -125,7 +129,7 @@
         <span class="w-10 h-10 rounded-2xl bg-[#f5c542]/15 border border-[#f5c542]/40 flex items-center justify-center text-2xl shadow-inner group-hover:scale-105 transition">🎄</span>
         <span>
           <span class="block font-festive text-2xl sm:text-3xl leading-none text-[#f5c542]">De Grote Kerst Pubquiz</span>
-          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Slimste Mens • LEGO • 24-Game • Lingo • v10.8</span>
+          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Slimste Mens • LEGO • 24-Game • Lingo • v10.9</span>
         </span>
       </button>
 
@@ -196,7 +200,7 @@
 
   <!-- Versiebadge rechtsonder -->
   <div id="version-badge" class="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-[#061611]/90 border border-[#f5c542]/30 text-[11px] font-mono font-bold text-[#f5c542]/90">
-    v10.8 • set v29
+    v10.9 • set v29
   </div>
 
   <!-- Modaal venster (altijd verborgen bij opstarten) -->
@@ -206,10 +210,10 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v10.8 • set v29)
+    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v10.9 • set v29)
     // =========================================================================
     const PEER_PREFIX = 'kerstquiz-';
-    const APP_VERSION = 'v10.8';
+    const APP_VERSION = 'v10.9';
     const DEFAULT_QUESTIONS_VERSION = 29;
     const SHORT_BASE_URL = 'https://kort-hub.github.io/Kerstquiz';
 
@@ -388,7 +392,7 @@
         "id": "muz_2",
         "category": "Muziek & Filmmuziek",
         "type": "mc",
-        "time": 30,
+        "time": 50,
         "prompt": "Welke rockhit uit 2003 van The Killers staat al honderden weken in de Britse hitlijsten (maar nooit op 1)?",
         "options": [
           "Somebody Told Me",
@@ -400,18 +404,20 @@
         "explanation": "Piekte ooit op #10, maar is uitgegroeid tot de grootste Britse single aller tijden die nooit op #1 heeft gestaan (en passeerde in 2024 Wonderwall van Oasis). In september 2026 bereikte het nummer een mijlpaal van 520 cumulatieve weken in de Britse Top 100.",
         "youtubeId": "gGdGFtwCNBE",
         "youtubeStart": 4,
-        "youtubeDuration": 24,
+        "youtubeDelay": 10,
+        "youtubeDuration": 30,
         "youtubeMode": "audio"
       },
       {
         "id": "muz_3",
         "category": "Muziek & Filmmuziek",
         "type": "mc",
-        "time": 35,
+        "time": 50,
         "prompt": "Welke componist schreef de beroemde kerkorgel-soundtrack voor de film \"Interstellar\"?",
         "youtubeId": "pcaOVCnsYJM",
         "youtubeStart": 60,
-        "youtubeDuration": 25,
+        "youtubeDelay": 10,
+        "youtubeDuration": 30,
         "youtubeMode": "audio",
         "options": [
           "John Williams",
@@ -427,7 +433,7 @@
         "id": "muz_5",
         "category": "Muziek & Filmmuziek",
         "type": "mc",
-        "time": 30,
+        "time": 50,
         "prompt": "Welke Noorse synthpopband scoorde in 1985 een wereldhit met de potloodtekening-videoclip van \"Take On Me\"?",
         "options": [
           "a-ha",
@@ -439,14 +445,15 @@
         "explanation": "Het Noorse trio a-ha brak in 1985 wereldwijd door met \"Take On Me\".",
         "youtubeId": "djV11Xbc914",
         "youtubeStart": 40,
-        "youtubeDuration": 20,
+        "youtubeDelay": 10,
+        "youtubeDuration": 30,
         "youtubeMode": "audio"
       },
       {
         "id": "muz_6",
         "category": "Muziek & Filmmuziek",
         "type": "mc",
-        "time": 30,
+        "time": 50,
         "prompt": "Welke jaren-80 hit van Kate Bush beleefde dankzij de Netflix-serie \"Stranger Things\" een enorme comeback?",
         "options": [
           "Wuthering Heights",
@@ -459,14 +466,15 @@
         "youtubeId": "wp43OdtAAkM",
         "revealImageUrl": "posters/film-2.jpg",
         "youtubeStart": 40,
-        "youtubeDuration": 20,
+        "youtubeDelay": 10,
+        "youtubeDuration": 30,
         "youtubeMode": "audio"
       },
       {
         "id": "muz_9",
         "category": "Muziek & Filmmuziek",
         "type": "mc",
-        "time": 30,
+        "time": 50,
         "prompt": "Welke countrylegende kwam in december 2026 als eerbetoon met \"Jolene\" voor het eerst de top 10 van de Top 2000 binnen (van 98 naar 10)?",
         "options": [
           "Tammy Wynette",
@@ -481,7 +489,7 @@
         "id": "muz_10",
         "category": "Muziek & Filmmuziek",
         "type": "mc",
-        "time": 30,
+        "time": 50,
         "prompt": "Welk kerstliedje maakte in de Top 2000 van 2026 de grootste sprong omhoog (van plek 1656 naar 56)?",
         "options": [
           "Flappie — Youp van 't Hek",
@@ -496,7 +504,7 @@
         "id": "muz_11",
         "category": "Muziek & Filmmuziek",
         "type": "mc",
-        "time": 30,
+        "time": 50,
         "prompt": "Met welk nummer won de Zweedse popgroep ABBA in 1974 het Eurovisie Songfestival?",
         "options": [
           "Dancing Queen",
@@ -511,7 +519,7 @@
         "id": "muz_12",
         "category": "Muziek & Filmmuziek",
         "type": "mc",
-        "time": 30,
+        "time": 50,
         "prompt": "Welk Nederlandstalig nummer staat ook in 2026 weer als hoogste genoteerd in de Top 2000 (plek 6)?",
         "options": [
           "Het Dorp — Wim Sonneveld",
@@ -523,6 +531,7 @@
         "explanation": "\"Avond\" van Boudewijn de Groot steeg in 2026 van plek 8 naar plek 6 en bleef daarmee het hoogste Nederlandstalige lied.",
         "youtubeId": "GWlsA6K5Q-w",
         "youtubeStart": 70,
+        "youtubeDelay": 10,
         "youtubeDuration": 30,
         "youtubeMode": "audio"
       },
@@ -730,7 +739,7 @@
         "id": "act_5",
         "category": "Sport, Actualiteiten & Games",
         "type": "mc",
-        "time": 30,
+        "time": 50,
         "prompt": "Welk land won het Eurovisie Songfestival van 2026 met het nummer \"Bangaranga\" van Dara?",
         "options": [
           "Zweden",
@@ -742,6 +751,7 @@
         "explanation": "Bulgarije won het Eurovisie Songfestival 2026 met 516 punten!",
         "youtubeId": "EltgrumKJfk",
         "youtubeStart": 18,
+        "youtubeDelay": 10,
         "youtubeDuration": 30,
         "youtubeMode": "audio"
       },
@@ -1300,9 +1310,24 @@
     let botTimers = [];
     let hostPausedForEdit = false;
     let editorLiveMode = false;
+    let editorDirtyForLiveQ = false;
     let editorPreviewYtOpen = false;
     let hostYtModeOverride = null;
     let questionEpoch = 0;
+
+    // Stabiele YouTube-spelerstatus & gedeeltelijke TV-updates (voorkomt gestotter/herstarten)
+    let ytApiReadyQueue = [];
+    let ytApiLoading = false;
+    let hostYtPlayer = null;
+    let hostYtPhase = 'idle'; // 'idle' | 'waiting' | 'playing' | 'paused' | 'ended'
+    let hostYtDelayRemaining = 0;
+    let hostYtPlayRemaining = 0;
+    let hostYtActiveStart = 0;
+    let hostYtActiveDuration = 30;
+    let hostYtWasPlayingBeforeEdit = false;
+    let hostMountedShellKey = '';
+    let hostLastRenderedRevealed = null;
+    let hostLastRenderedOdSig = '';
 
     let soundEnabled = true;
     let playlistVisible = false;
@@ -1499,6 +1524,21 @@
               localStorage.setItem(STORAGE_KEY_QUESTIONS, JSON.stringify(parsed));
               localStorage.setItem('kerstquiz_migrated_lego_v107', '1');
             }
+            // Zet alle muziekvragen (+ Eurovisie-audio act_5) eenmalig op 50s speeltijd, 10s startvertraging en 30s duur
+            if (!localStorage.getItem('kerstquiz_migrated_music_50s_v109')) {
+              parsed.forEach((item) => {
+                if (!item || typeof item !== 'object') return;
+                if (item.category === 'Muziek & Filmmuziek' || item.id === 'act_5') {
+                  item.time = 50;
+                  if (item.youtubeId) {
+                    item.youtubeDelay = 10;
+                    item.youtubeDuration = 30;
+                  }
+                }
+              });
+              localStorage.setItem(STORAGE_KEY_QUESTIONS, JSON.stringify(parsed));
+              localStorage.setItem('kerstquiz_migrated_music_50s_v109', '1');
+            }
             questions = sanitizeQuestionList(parsed);
           } else {
             questions = sanitizeQuestionList(JSON.parse(JSON.stringify(EMBEDDED_QUESTIONS)));
@@ -1644,7 +1684,16 @@
         cb();
         return;
       }
-      window.onYouTubeIframeAPIReady = cb;
+      ytApiReadyQueue.push(cb);
+      if (ytApiLoading) return;
+      ytApiLoading = true;
+      window.onYouTubeIframeAPIReady = () => {
+        ytApiLoading = false;
+        const pending = ytApiReadyQueue.splice(0, ytApiReadyQueue.length);
+        pending.forEach((fn) => {
+          try { fn(); } catch (e) {}
+        });
+      };
       if (!document.getElementById('yt-iframe-api-script')) {
         const s = document.createElement('script');
         s.id = 'yt-iframe-api-script';
@@ -1713,6 +1762,28 @@
       return `${m}:${String(r).padStart(2, '0')}`;
     }
 
+    function isMusicQuestion(q) {
+      if (!q) return false;
+      return q.category === 'Muziek & Filmmuziek' || q.id === 'act_5' || q.youtubeMode === 'audio';
+    }
+
+    function getQuestionYoutubeDelay(q) {
+      if (!q) return 0;
+      if (q.youtubeDelay !== undefined && q.youtubeDelay !== null && q.youtubeDelay !== '') {
+        return Math.max(0, Number(q.youtubeDelay) || 0);
+      }
+      return isMusicQuestion(q) ? 10 : 0;
+    }
+
+    function getQuestionYoutubeDuration(q) {
+      if (!q) return 20;
+      const explicit = Number(q.youtubeDuration);
+      if (Number.isFinite(explicit) && explicit > 0) {
+        return Math.max(5, explicit);
+      }
+      return isMusicQuestion(q) ? 30 : 20;
+    }
+
     function getDefaultYoutubeMode(q) {
       if (!q) return 'audio';
       if (q.category === 'Muziek & Filmmuziek') return 'audio';
@@ -1735,36 +1806,65 @@
         return 'absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 p-5 text-center bg-gradient-to-br from-[#0b2920] via-[#061611] to-[#132a1e]';
       }
       if (mode === 'topbar') {
-        return 'absolute top-0 left-0 right-0 z-10 h-[66px] sm:h-[78px] bg-[#061611] border-b border-[#f5c542]/35 flex items-center justify-between px-4 pointer-events-auto';
+        return 'absolute top-0 left-0 right-0 z-10 h-[66px] sm:h-[78px] bg-[#061611] border-b border-[#f5c542]/35 flex items-center justify-between gap-2 px-4 pointer-events-auto';
       }
       return 'hidden';
     }
 
+    function getHostYtStatusText(start, dur) {
+      if (hostYtPhase === 'waiting') {
+        return `⏳ Fragment start over ${Math.max(1, hostYtDelayRemaining)}s (duur ${dur}s)`;
+      }
+      if (hostYtPhase === 'playing') {
+        return `♪ Speelt • ${Math.max(0, hostYtPlayRemaining)}s over (vanaf ${formatClipTime(start)})`;
+      }
+      if (hostYtPhase === 'paused') {
+        return `⏸ Gepauzeerd • ${Math.max(0, hostYtPlayRemaining)}s over`;
+      }
+      if (hostYtPhase === 'ended') {
+        return `✓ Fragment afgelopen (${dur}s)`;
+      }
+      return `Vanaf ${formatClipTime(start)} • ${dur}s`;
+    }
+
     function renderYtShieldHtml(mode, start, dur) {
+      const statusText = getHostYtStatusText(start, dur);
+      const eqPausedClass = hostYtPhase === 'playing' ? '' : 'eq-paused';
+      const playBtnLabel = hostYtPhase === 'waiting'
+        ? '▶ Nu starten'
+        : (hostYtPhase === 'ended' ? '▶ Opnieuw' : '▶ Start');
+
       if (mode === 'audio') {
         return `
           <div class="flex items-end justify-center gap-1.5 h-10" aria-hidden="true">
-            <span class="eq-bar" style="animation-delay:0s"></span>
-            <span class="eq-bar" style="animation-delay:0.18s"></span>
-            <span class="eq-bar" style="animation-delay:0.36s"></span>
-            <span class="eq-bar" style="animation-delay:0.12s"></span>
-            <span class="eq-bar" style="animation-delay:0.28s"></span>
+            <span class="eq-bar ${eqPausedClass}" style="animation-delay:0s"></span>
+            <span class="eq-bar ${eqPausedClass}" style="animation-delay:0.18s"></span>
+            <span class="eq-bar ${eqPausedClass}" style="animation-delay:0.36s"></span>
+            <span class="eq-bar ${eqPausedClass}" style="animation-delay:0.12s"></span>
+            <span class="eq-bar ${eqPausedClass}" style="animation-delay:0.28s"></span>
           </div>
           <div class="space-y-1">
             <div class="text-sm sm:text-base font-extrabold text-[#f5c542]">🎧 Mystery Muziekfragment</div>
-            <div class="text-[11px] sm:text-xs text-emerald-100/80">Titel, artiest &amp; videoclip zijn verborgen tot de onthulling</div>
+            <div class="text-[11px] sm:text-xs text-emerald-100/80">
+              ${hostYtPhase === 'waiting'
+                ? 'Lees eerst rustig de vraag — het fragment laadt op de achtergrond klaar'
+                : 'Titel, artiest &amp; videoclip zijn verborgen tot de onthulling'}
+            </div>
           </div>
           <div class="flex flex-wrap items-center justify-center gap-2 pt-0.5">
-            <span class="px-2.5 py-1 rounded-full bg-black/45 border border-white/10 font-mono text-[10px] font-bold text-emerald-200">Vanaf ${formatClipTime(start)} • ${dur}s</span>
-            <button type="button" data-action="host-yt-play" class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#05140f] text-[11px] font-extrabold cursor-pointer">▶ Start</button>
+            <span id="host-yt-status-pill" class="px-2.5 py-1 rounded-full bg-black/45 border border-white/10 font-mono text-[10px] font-bold text-emerald-200">${escapeHtml(statusText)}</span>
+            <button id="host-yt-play-btn" type="button" data-action="host-yt-play" class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#05140f] text-[11px] font-extrabold cursor-pointer">${playBtnLabel}</button>
             <button type="button" data-action="host-yt-pause" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold cursor-pointer">⏸ Pauze</button>
           </div>
         `;
       }
       if (mode === 'topbar') {
         return `
-          <span class="text-xs font-extrabold text-[#f5c542]">🎬 YouTube-titel afgeschermd</span>
-          <span class="hidden sm:inline text-[11px] font-semibold text-emerald-200/75">Raad wat je ziet &amp; hoort!</span>
+          <span class="text-xs font-extrabold text-[#f5c542] truncate">🎬 YouTube-titel afgeschermd</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="host-yt-status-pill" class="hidden sm:inline font-mono text-[10px] font-bold text-emerald-200">${escapeHtml(statusText)}</span>
+            ${hostYtPhase === 'waiting' ? `<button id="host-yt-play-btn" type="button" data-action="host-yt-play" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-[#05140f] text-[10px] font-extrabold cursor-pointer">▶ Nu starten</button>` : ''}
+          </div>
         `;
       }
       return '';
@@ -1776,12 +1876,30 @@
         : 'bg-white/10 hover:bg-white/15 text-emerald-100 border-white/15';
     }
 
+    // Werkt alleen de statuspil, equalizer en startknop bij zonder iframe of DOM-structuur te verstoren
+    function updateHostYtStatusUi() {
+      const pill = document.getElementById('host-yt-status-pill');
+      if (pill) {
+        pill.textContent = getHostYtStatusText(hostYtActiveStart, hostYtActiveDuration);
+      }
+      const playBtn = document.getElementById('host-yt-play-btn');
+      if (playBtn) {
+        playBtn.textContent = hostYtPhase === 'waiting'
+          ? '▶ Nu starten'
+          : (hostYtPhase === 'ended' ? '▶ Opnieuw' : '▶ Start');
+      }
+      const isPlaying = hostYtPhase === 'playing';
+      document.querySelectorAll('#host-yt-shield .eq-bar').forEach((bar) => {
+        bar.classList.toggle('eq-paused', !isPlaying);
+      });
+    }
+
     // Werkt de overlay en knopstatus live bij zonder de YouTube-iframe te herladen (geen audio-onderbreking)
     function updateHostYtShield(mode) {
       const q = syncLiveQuestionFromStore();
       if (!q) return;
       const start = Math.max(0, Number(q.youtubeStart) || 0);
-      const dur = Math.max(5, Number(q.youtubeDuration) || 20);
+      const dur = getQuestionYoutubeDuration(q);
       const shield = document.getElementById('host-yt-shield');
       if (shield) {
         shield.className = getYtShieldClasses(mode);
@@ -1793,12 +1911,151 @@
       });
     }
 
-    function sendHostYtCommand(funcName) {
+    function sendHostYtCommand(funcName, args) {
       const fr = document.getElementById('host-yt-clip');
       if (!fr || !fr.contentWindow) return;
       try {
-        fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: funcName, args: [] }), '*');
+        fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: funcName, args: args || [] }), '*');
       } catch (e) {}
+    }
+
+    function cleanupHostYtPlayer() {
+      hostYtPhase = 'idle';
+      hostYtDelayRemaining = 0;
+      hostYtPlayRemaining = 0;
+      if (hostYtPlayer) {
+        try {
+          if (typeof hostYtPlayer.destroy === 'function') hostYtPlayer.destroy();
+        } catch (e) {}
+        hostYtPlayer = null;
+      }
+    }
+
+    function triggerHostYtPlay(manualClick) {
+      if (hostYtPhase === 'ended' && manualClick) {
+        replayHostYtClip();
+        return;
+      }
+      if (hostYtPhase === 'waiting') {
+        hostYtDelayRemaining = 0;
+        hostYtPlayRemaining = hostYtActiveDuration;
+      }
+      hostYtPhase = 'playing';
+      let usedApi = false;
+      try {
+        if (hostYtPlayer && typeof hostYtPlayer.playVideo === 'function') {
+          hostYtPlayer.playVideo();
+          usedApi = true;
+        }
+      } catch (e) {}
+      if (!usedApi) {
+        sendHostYtCommand('playVideo');
+      }
+      updateHostYtStatusUi();
+    }
+
+    function triggerHostYtPause() {
+      if (hostYtPhase === 'waiting') {
+        hostYtPhase = 'paused';
+        hostYtPlayRemaining = hostYtActiveDuration;
+      } else {
+        hostYtPhase = 'paused';
+      }
+      let usedApi = false;
+      try {
+        if (hostYtPlayer && typeof hostYtPlayer.pauseVideo === 'function') {
+          hostYtPlayer.pauseVideo();
+          usedApi = true;
+        }
+      } catch (e) {}
+      if (!usedApi) {
+        sendHostYtCommand('pauseVideo');
+      }
+      updateHostYtStatusUi();
+    }
+
+    function replayHostYtClip() {
+      hostYtDelayRemaining = 0;
+      hostYtPlayRemaining = hostYtActiveDuration;
+      hostYtPhase = 'playing';
+      try {
+        if (hostYtPlayer && typeof hostYtPlayer.seekTo === 'function' && typeof hostYtPlayer.playVideo === 'function') {
+          hostYtPlayer.seekTo(hostYtActiveStart, true);
+          hostYtPlayer.playVideo();
+          updateHostYtStatusUi();
+          return;
+        }
+      } catch (e) {}
+      const fr = document.getElementById('host-yt-clip');
+      if (fr) {
+        const base = fr.dataset.baseSrc || fr.src;
+        fr.src = base + (base.includes('?') ? '&' : '?') + 'r=' + Date.now();
+      }
+      updateHostYtStatusUi();
+    }
+
+    // Koppelt de YouTube IFrame API aan het bestaande iframe zonder het te herladen (voorkomt gestotter)
+    function initHostYtClip(q, isRevealed) {
+      cleanupHostYtPlayer();
+      if (!q || !q.youtubeId) return;
+      const cleanId = extractYouTubeId(q.youtubeId);
+      if (!cleanId) return;
+
+      const start = Math.max(0, Number(q.youtubeStart) || 0);
+      const dur = getQuestionYoutubeDuration(q);
+      const delaySec = isRevealed ? 0 : getQuestionYoutubeDelay(q);
+      const myEpoch = questionEpoch;
+
+      hostYtActiveStart = start;
+      hostYtActiveDuration = dur;
+      hostYtDelayRemaining = delaySec;
+      hostYtPlayRemaining = dur;
+      hostYtPhase = isRevealed ? 'idle' : (delaySec > 0 ? 'waiting' : 'playing');
+      updateHostYtStatusUi();
+
+      ensureYouTubeApiLoaded(() => {
+        if (myEpoch !== questionEpoch || role !== 'host') return;
+        const fr = document.getElementById('host-yt-clip');
+        if (!fr) return;
+        try {
+          hostYtPlayer = new YT.Player('host-yt-clip', {
+            events: {
+              onReady: (ev) => {
+                if (myEpoch !== questionEpoch) return;
+                // Als de 10s-wachttijd al om was of delaySec = 0, direct starten zonder herladen
+                if (hostYtPhase === 'playing' && !hostPausedForEdit) {
+                  try { ev.target.playVideo(); } catch (e) {}
+                }
+              },
+              onStateChange: (ev) => {
+                if (myEpoch !== questionEpoch) return;
+                const st = ev.data;
+                if (st === 1) { // PLAYING
+                  if (hostYtPhase === 'waiting') {
+                    // Houd het fragment stil zolang de 10s-leestijd loopt
+                    try { ev.target.pauseVideo(); } catch (e) {}
+                    return;
+                  }
+                  if (hostYtPhase !== 'playing' && hostYtPhase !== 'ended') {
+                    hostYtPhase = 'playing';
+                  }
+                  updateHostYtStatusUi();
+                } else if (st === 0) { // ENDED
+                  if (hostYtPhase === 'playing') {
+                    hostYtPhase = 'ended';
+                    updateHostYtStatusUi();
+                  }
+                } else if (st === 2) { // PAUSED
+                  if (hostYtPhase === 'playing' && hostYtPlayRemaining > 1 && hostPausedForEdit) {
+                    hostYtPhase = 'paused';
+                    updateHostYtStatusUi();
+                  }
+                }
+              }
+            }
+          });
+        } catch (e) {}
+      });
     }
 
     function renderHostMedia(q, isRevealed) {
@@ -1812,17 +2069,25 @@
         `;
       }
       const start = Math.max(0, Number(q.youtubeStart) || 0);
-      const dur = Math.max(5, Number(q.youtubeDuration) || 20);
+      const dur = getQuestionYoutubeDuration(q);
+      const delaySec = isRevealed ? 0 : getQuestionYoutubeDelay(q);
       const end = start + dur;
       const originParam = (window.location.origin && window.location.origin !== 'null' && /^https?:/i.test(window.location.origin))
         ? `&origin=${encodeURIComponent(window.location.origin)}`
         : '';
-      const autoplayVal = isRevealed ? 0 : 1;
+      // Bij startvertraging (10s) vooraf stil bufferen met autoplay=0 zodat hij daarna zonder gestotter start
+      const autoplayVal = (!isRevealed && delaySec === 0) ? 1 : 0;
       const src = `https://www.youtube.com/embed/${encodeURIComponent(cleanId)}?autoplay=${autoplayVal}&start=${start}&end=${end}&rel=0&playsinline=1&enablejsapi=1${originParam}`;
       const replaySrc = `https://www.youtube.com/embed/${encodeURIComponent(cleanId)}?autoplay=1&start=${start}&end=${end}&rel=0&playsinline=1&enablejsapi=1${originParam}`;
       const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(cleanId)}&t=${start}s`;
       const isFileProto = window.location.protocol === 'file:';
       const mode = getEffectiveYoutubeMode(q, isRevealed);
+
+      hostYtActiveStart = start;
+      hostYtActiveDuration = dur;
+      hostYtDelayRemaining = delaySec;
+      hostYtPlayRemaining = dur;
+      hostYtPhase = isRevealed ? 'idle' : (delaySec > 0 ? 'waiting' : 'playing');
 
       return `
         <div class="rounded-2xl bg-black/50 border border-white/15 p-3 space-y-2.5">
@@ -1859,7 +2124,7 @@
             </a>
           </div>
 
-          ${!isRevealed && mode === 'audio' ? '<div class="text-[10px] text-emerald-200/70 text-center">Hoor je nog niets? Klik op <strong>▶ Start</strong>, <strong>👁 Volledig</strong> of <strong>↗ YouTube</strong>. Bij <em>Toon antwoord →</em> komt de clip automatisch open.</div>' : ''}
+          ${!isRevealed && mode === 'audio' ? '<div class="text-[10px] text-emerald-200/70 text-center">Hoor je na de aftelling nog niets? Klik op <strong>▶ Start</strong>, <strong>👁 Volledig</strong> of <strong>↗ YouTube</strong>. Bij <em>Toon antwoord →</em> komt de clip automatisch open.</div>' : ''}
           ${isFileProto ? '<div class="text-[10px] text-amber-200/80 text-center">Tip: YouTube blokkeert soms embeds vanaf lokaal <code>file://</code> — upload naar GitHub Pages of gebruik “↗ YouTube”.</div>' : ''}
         </div>
       `;
@@ -1884,6 +2149,9 @@
       phase = 'lobby';
       hostPausedForEdit = false;
       editorLiveMode = false;
+      editorDirtyForLiveQ = false;
+      hostMountedShellKey = '';
+      cleanupHostYtPlayer();
       clearInterval(timerInterval);
       clearInterval(playerTimerInterval);
       clearBotTimers();
@@ -2493,6 +2761,8 @@
     function prepareQuestionOrCatIntro() {
       clearInterval(timerInterval);
       clearBotTimers();
+      cleanupHostYtPlayer();
+      hostMountedShellKey = '';
       hostPausedForEdit = false;
       const q = syncLiveQuestionFromStore();
       if (!q) {
@@ -2519,6 +2789,27 @@
         timeLeft -= 1;
         const pill = document.getElementById('host-timer-pill');
         if (pill) pill.textContent = `⏱️ ${Math.max(0, timeLeft)}s`;
+
+        if (phase === 'question' && document.getElementById('host-yt-clip')) {
+          if (hostYtPhase === 'waiting') {
+            hostYtDelayRemaining = Math.max(0, hostYtDelayRemaining - 1);
+            if (hostYtDelayRemaining <= 0) {
+              triggerHostYtPlay(false);
+            } else {
+              updateHostYtStatusUi();
+            }
+          } else if (hostYtPhase === 'playing') {
+            hostYtPlayRemaining = Math.max(0, hostYtPlayRemaining - 1);
+            if (hostYtPlayRemaining <= 0) {
+              hostYtPhase = 'ended';
+              sendHostYtCommand('pauseVideo');
+              updateHostYtStatusUi();
+            } else {
+              updateHostYtStatusUi();
+            }
+          }
+        }
+
         if (timeLeft <= 0) {
           revealCurrentQuestion();
         }
@@ -2528,6 +2819,8 @@
     function beginCurrentQuestion() {
       clearInterval(timerInterval);
       clearBotTimers();
+      cleanupHostYtPlayer();
+      hostMountedShellKey = '';
       const q = syncLiveQuestionFromStore();
       if (!q) return;
 
@@ -2568,8 +2861,11 @@
       if (!q) return;
       clearInterval(timerInterval);
       clearBotTimers();
+      cleanupHostYtPlayer();
+      hostMountedShellKey = '';
       hostPausedForEdit = false;
       editorLiveMode = false;
+      editorDirtyForLiveQ = false;
       closeModal();
 
       // Draai behaalde punten én gebruikte power-ups/nerfs van deze vraag terug
@@ -2624,8 +2920,11 @@
     function skipCurrentQuestionLive() {
       clearInterval(timerInterval);
       clearBotTimers();
+      cleanupHostYtPlayer();
+      hostMountedShellKey = '';
       hostPausedForEdit = false;
       editorLiveMode = false;
+      editorDirtyForLiveQ = false;
       closeModal();
 
       players.forEach((p) => {
@@ -2653,9 +2952,12 @@
       editorSelectedIdx = idx;
       editorFilterCat = 'ALL';
       editorLiveMode = true;
+      editorDirtyForLiveQ = false;
       editorPreviewYtOpen = false;
+      hostYtWasPlayingBeforeEdit = (hostYtPhase === 'playing');
       if (phase === 'question') {
         hostPausedForEdit = true;
+        if (hostYtWasPlayingBeforeEdit) triggerHostYtPause();
         clearBotTimers();
         broadcastState();
         renderHost();
@@ -2667,6 +2969,9 @@
       clearInterval(timerInterval);
       clearBotTimers();
       hostPausedForEdit = false;
+      if (hostYtPhase === 'waiting') {
+        hostYtPhase = 'ended';
+      }
 
       // Verwerk eventuele nog niet definitief verstuurde Galerij- of Thema-koppelen-concepten op tijdstip 0
       const q = syncLiveQuestionFromStore();
@@ -2699,6 +3004,8 @@
 
     function advanceAfterReveal() {
       hostPausedForEdit = false;
+      cleanupHostYtPlayer();
+      hostMountedShellKey = '';
       currentQIdx += 1;
       if (currentQIdx >= activeQuizQuestions.length) {
         phase = 'podium';
@@ -2709,261 +3016,299 @@
         prepareQuestionOrCatIntro();
       }
     }
+    function renderHostDynamicQBody(q, isRevealed) {
+      const show24Numbers = q.type === '24game' && !q.imageUrl && Array.isArray(q.numbers) && q.numbers.length === 4;
+      const shuffledPuzWords = q.type === 'puzzel' ? getShuffledPuzzleWords(q) : [];
+      const puzColors = [
+        'bg-amber-500/20 border-amber-300/60 text-amber-100',
+        'bg-emerald-500/20 border-emerald-300/60 text-emerald-100',
+        'bg-sky-500/20 border-sky-300/60 text-sky-100'
+      ];
 
-    function scheduleBotsForQuestion(q) {
-      const bots = players.filter((p) => p.isBot);
-      const myEpoch = questionEpoch;
-      bots.forEach((bot) => {
-        const delay = 2500 + Math.random() * 5500;
-        const t = setTimeout(() => {
-          if (phase !== 'question' || hostPausedForEdit || myEpoch !== questionEpoch || bot.hasSubmittedAnswer) return;
-          const liveQ = syncLiveQuestionFromStore() || q;
-          const lucky = Math.random() < 0.55;
-          let ans = '';
-          if (liveQ.type === 'mc') {
-            ans = lucky ? Number(liveQ.correctIndex) : Math.floor(Math.random() * (liveQ.options ? liveQ.options.length : 4));
-          } else if (liveQ.type === 'lingo') {
-            ans = lucky ? liveQ.word : 'KERST';
-          } else if (liveQ.type === '24game') {
-            ans = lucky ? (liveQ.sampleSolution || '8 * (4 - 2) + 8') : '12 + 10';
-          } else if (liveQ.type === 'order') {
-            ans = lucky ? [...(liveQ.items || [])] : [...(liveQ.options || [])];
-          } else if (liveQ.type === 'open_deur' && Array.isArray(liveQ.answers)) {
-            const count = lucky ? 3 : 1;
-            ans = liveQ.answers.slice(0, count).map((a) => (a.accepted && a.accepted[0]) || a.label);
-          } else if (liveQ.type === 'puzzel' && Array.isArray(liveQ.connections)) {
-            const count = lucky ? 2 : 1;
-            ans = liveQ.connections.slice(0, count).map((c) => c.label);
-          } else if (liveQ.type === 'galerij' && Array.isArray(liveQ.items)) {
-            ans = liveQ.items.map((it) => (Math.random() < (lucky ? 0.65 : 0.35) ? it.name : 'geen idee'));
-          } else if (liveQ.type === 'koppel' && Array.isArray(liveQ.items)) {
-            const themePool = getShuffledKoppelThemes(liveQ);
-            ans = liveQ.items.map((it) =>
-              Math.random() < (lucky ? 0.65 : 0.25)
-                ? it.theme
-                : (themePool[Math.floor(Math.random() * themePool.length)] || '')
-            );
-          } else {
-            ans = lucky && liveQ.keywords ? liveQ.keywords.slice(0, 2).join(', ') : 'geen idee';
-          }
-          applyScoredAnswerToPlayer(bot, liveQ, ans);
-          renderHost();
-        }, delay);
-        botTimers.push(t);
-      });
+      let html = '';
+      if (show24Numbers) {
+        html += `
+          <div class="grid grid-cols-4 gap-3 max-w-md mx-auto">
+            ${q.numbers.map((n) => `
+              <div class="rounded-2xl bg-black/50 border border-[#f5c542]/45 py-4 text-center font-mono text-2xl font-extrabold text-[#f5c542]">${n}</div>
+            `).join('')}
+          </div>
+        `;
+      }
+      if (q.type === 'order' && !isRevealed && Array.isArray(q.options)) {
+        html += `
+          <div class="flex flex-wrap justify-center gap-2.5">
+            ${q.options.map((it) => `
+              <span class="px-4 py-2.5 rounded-2xl bg-black/45 border border-[#f5c542]/30 text-sm font-extrabold text-white shadow">${escapeHtml(it)}</span>
+            `).join('')}
+          </div>
+        `;
+      }
+      if (q.type === 'open_deur' && Array.isArray(q.answers)) {
+        html += `
+          <div class="space-y-2.5">
+            ${q.answers.map((ansObj, idx) => {
+              const barShown = isRevealed || !!hostOpenDeurRevealed[idx];
+              return `
+                <button
+                  type="button"
+                  data-action="host-toggle-od-bar"
+                  data-idx="${idx}"
+                  class="w-full text-left rounded-2xl border px-4 py-3.5 transition flex items-center justify-between gap-3 cursor-pointer ${barShown ? 'bg-emerald-500/20 border-emerald-400/60 text-white' : 'bg-black/45 border-[#f5c542]/30 text-emerald-100/70 hover:bg-black/60'}"
+                >
+                  <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-xl flex items-center justify-center font-mono font-black text-sm ${barShown ? 'bg-emerald-400 text-[#05140f]' : 'bg-[#f5c542]/20 text-[#f5c542]'}">${idx + 1}</span>
+                    <span class="font-extrabold text-sm sm:text-base">${barShown ? escapeHtml(ansObj.label) : '•••••••••••• (klik om tussendoor te onthullen)'}</span>
+                  </div>
+                  <span class="text-xs font-bold opacity-75">${barShown ? '✓' : '👁'}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+      if (q.type === 'puzzel') {
+        html += !isRevealed ? `
+          <div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+            ${shuffledPuzWords.map((w) => `
+              <div class="rounded-xl bg-black/45 border border-white/20 px-3 py-3.5 text-center font-extrabold text-xs sm:text-sm text-white shadow">${escapeHtml(w)}</div>
+            `).join('')}
+          </div>
+        ` : `
+          <div class="space-y-3">
+            ${(q.connections || []).map((conn, cIdx) => `
+              <div class="rounded-2xl border p-3.5 space-y-2 ${puzColors[cIdx % puzColors.length]}">
+                <div class="font-extrabold text-sm uppercase tracking-wider">Thema ${cIdx + 1}: ${escapeHtml(conn.label)}</div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  ${(conn.words || []).map((w) => `
+                    <div class="rounded-xl bg-black/35 border border-white/15 px-2.5 py-2 text-center font-bold text-xs text-white">${escapeHtml(w)}</div>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      if (q.type === 'galerij' && Array.isArray(q.items)) {
+        html += `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            ${q.items.map((it, idx) => `
+              <div class="rounded-2xl bg-black/50 border ${isRevealed ? 'border-emerald-400/50' : 'border-white/15'} overflow-hidden flex flex-col">
+                <div class="relative aspect-square bg-black/70 flex items-center justify-center overflow-hidden">
+                  <img
+                    src="${escapeHtml(it.imageUrl)}"
+                    alt="Foto ${idx + 1}"
+                    class="w-full h-full object-cover"
+                    onerror="this.classList.add('hidden');if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');"
+                  />
+                  <div class="hidden p-2 text-[10px] text-amber-200 text-center">Foto ${idx + 1} kon niet laden</div>
+                  <span class="absolute top-1.5 left-1.5 w-6 h-6 rounded-lg bg-black/80 border border-[#f5c542]/60 font-mono text-xs font-black text-[#f5c542] flex items-center justify-center">${idx + 1}</span>
+                </div>
+                <div class="px-2 py-2 text-center text-xs font-extrabold ${isRevealed ? 'text-emerald-200 bg-emerald-500/15' : 'text-white/50'}">
+                  ${isRevealed ? escapeHtml(it.name) : '?'}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      if (q.type === 'koppel' && Array.isArray(q.items)) {
+        html += `
+          <div class="space-y-3">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+              ${q.items.map((it, idx) => `
+                <div class="rounded-2xl bg-black/50 border ${isRevealed ? 'border-emerald-400/60' : 'border-white/15'} overflow-hidden flex flex-col">
+                  <div class="relative aspect-square bg-black/70 flex items-center justify-center overflow-hidden">
+                    <img
+                      src="${escapeHtml(it.imageUrl)}"
+                      alt="Afbeelding ${idx + 1}"
+                      class="w-full h-full object-cover"
+                      onerror="this.classList.add('hidden');if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');"
+                    />
+                    <div class="hidden p-2 text-[10px] text-amber-200 text-center">Zet <span class="font-mono">${escapeHtml(it.imageUrl)}</span> op GitHub</div>
+                    <span class="absolute top-1.5 left-1.5 w-6 h-6 rounded-lg bg-black/80 border border-[#f5c542]/60 font-mono text-xs font-black text-[#f5c542] flex items-center justify-center">${idx + 1}</span>
+                  </div>
+                  <div class="px-1.5 py-2 text-center text-[11px] font-extrabold leading-tight ${isRevealed ? 'text-emerald-200 bg-emerald-500/15' : 'text-white/55'}">
+                    ${isRevealed ? escapeHtml(it.theme) : '?'}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            ${!isRevealed ? `
+              <div class="rounded-2xl bg-black/40 border border-white/15 p-3 space-y-2">
+                <div class="text-[11px] font-extrabold text-[#f5c542] text-center">Kies uit deze ${q.items.length} thema’s (door elkaar gezet):</div>
+                <div class="flex flex-wrap justify-center gap-1.5">
+                  ${getShuffledKoppelThemes(q).map((t) => `
+                    <span class="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 text-xs font-bold text-white">${escapeHtml(t)}</span>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+      if (q.type === 'mc' && Array.isArray(q.options)) {
+        html += `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${q.options.map((opt, idx) => {
+              const isRight = isRevealed && idx === Number(q.correctIndex);
+              return `
+                <div class="rounded-2xl px-4 py-3.5 border font-bold text-sm flex items-center gap-3 ${isRight ? 'bg-emerald-500/25 border-emerald-400 text-emerald-100' : 'bg-black/35 border-white/10 text-white'}">
+                  <span class="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center font-mono text-xs">${['A', 'B', 'C', 'D', 'E'][idx] || idx + 1}</span>
+                  <span>${escapeHtml(opt)}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+      return html;
     }
 
-    function evaluate24Expression(expr, requiredNumbers) {
-      const raw = String(expr || '').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/=.*/, '').trim();
-      if (!raw || /[^0-9+\-*/().\s]/.test(raw)) return false;
-
-      const usedNums = (raw.match(/\d+/g) || []).map(Number);
-      if (usedNums.length !== 4) return false;
-
-      if (Array.isArray(requiredNumbers) && requiredNumbers.length === 4) {
-        const a = [...usedNums].sort((x, y) => x - y);
-        const b = [...requiredNumbers].map(Number).sort((x, y) => x - y);
-        for (let i = 0; i < 4; i++) {
-          if (a[i] !== b[i]) return false;
-        }
-      }
-
-      try {
-        const val = Function(`"use strict"; return (${raw});`)();
-        return typeof val === 'number' && Number.isFinite(val) && Math.abs(val - 24) < 0.0001;
-      } catch (e) {
-        return false;
-      }
+    function getHostRightAnswerText(q) {
+      if (q.type === 'mc') return (q.options && q.options[q.correctIndex]) || '';
+      if (q.type === '24game') return q.sampleSolution || 'Elke geldige som met de 4 getallen = 24';
+      if (q.type === 'lingo') return q.word || '';
+      if (q.type === 'order') return (q.items || []).join(' → ');
+      if (q.type === 'open_deur') return Array.isArray(q.answers) ? `${q.answers.length} gezochte antwoorden (zie balken hierboven)` : (q.keywords || []).join(', ');
+      if (q.type === 'puzzel') return (q.connections || []).map((c) => `${c.label}`).join(' • ');
+      if (q.type === 'galerij') return (q.items || []).map((it, idx) => `${idx + 1}. ${it.name}`).join(' • ');
+      if (q.type === 'koppel') return (q.items || []).map((it, idx) => `${idx + 1}. ${it.theme}`).join(' • ');
+      return (q.keywords || []).join(', ');
     }
 
-    function scorePlayerAnswer(q, rawAnswer, playerObj) {
-      let basePoints = 0;
-      let correct = false;
-      let displayText = '';
-      let matchedKeywords = [];
-
-      if (q.type === 'mc') {
-        const chosenIdx = Number(rawAnswer);
-        displayText = (q.options && q.options[chosenIdx]) || String(rawAnswer);
-        correct = chosenIdx === Number(q.correctIndex);
-        if (correct) basePoints = 3;
-      } else if (q.type === '24game') {
-        displayText = String(rawAnswer || '');
-        correct = evaluate24Expression(displayText, q.numbers);
-        if (correct) basePoints = 3;
-      } else if (q.type === 'lingo') {
-        displayText = String(rawAnswer || '').trim().toUpperCase();
-        correct = displayText === String(q.word || '').trim().toUpperCase();
-        if (correct) basePoints = 4;
-      } else if (q.type === 'order') {
-        const arr = Array.isArray(rawAnswer) ? rawAnswer : [];
-        displayText = arr.join(' → ');
-        const target = q.items || [];
-        let matches = 0;
-        target.forEach((it, idx) => {
-          const cleanTarget = normText(String(it || '').replace(/\s*\(.*?\)\s*/g, ''));
-          const cleanGiven = normText(String(arr[idx] || '').replace(/\s*\(.*?\)\s*/g, ''));
-          if (cleanTarget === cleanGiven) matches += 1;
-        });
-        basePoints = matches;
-        correct = matches === target.length;
-      } else if (q.type === 'open_deur') {
-        if (Array.isArray(q.answers) && q.answers.length > 0) {
-          const inputs = Array.isArray(rawAnswer)
-            ? rawAnswer.map((x) => String(x || '').trim()).filter(Boolean)
-            : String(rawAnswer || '').split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean);
-          displayText = inputs.join(' • ');
-          const matchedSet = new Set();
-          q.answers.forEach((slot, sIdx) => {
-            const acc = [slot.label, ...(slot.accepted || [])].map(normText).filter(Boolean);
-            const hit = inputs.some((inp) => {
-              const ni = normText(inp);
-              if (!ni || ni.length < 2) return false;
-              return acc.some((kw) => ni.includes(kw) || (kw.length >= 4 && ni.length >= 4 && kw.includes(ni)));
-            });
-            if (hit && !matchedSet.has(sIdx)) {
-              matchedSet.add(sIdx);
-              matchedKeywords.push(String(slot.label || '').split('(')[0].trim());
-            }
-          });
-          basePoints = matchedSet.size;
-          if (matchedSet.size === q.answers.length) basePoints += 1;
-          correct = matchedSet.size > 0;
-        } else {
-          displayText = String(rawAnswer || '').trim();
-          const norm = normText(displayText);
-          matchedKeywords = (q.keywords || []).filter((kw) => matchWholePhrase(norm, normText(kw)));
-          basePoints = Math.min(5, matchedKeywords.length);
-          correct = basePoints > 0;
-        }
-      } else if (q.type === 'puzzel') {
-        const inputs = Array.isArray(rawAnswer)
-          ? rawAnswer.map((x) => String(x || '').trim()).filter(Boolean)
-          : [String(rawAnswer || '').trim()].filter(Boolean);
-        displayText = inputs.join(' • ');
-        const matchedSet = new Set();
-        (q.connections || []).forEach((conn, cIdx) => {
-          const accLabels = [conn.label, ...(conn.accepted || [])].map(normText).filter(Boolean);
-          const connWords = (conn.words || []).map(normText).filter(Boolean);
-          const hit = inputs.some((inp) => {
-            const ni = normText(inp);
-            if (!ni || ni.length < 2) return false;
-            if (accLabels.some((lbl) => ni.includes(lbl) || (ni.length >= 4 && lbl.includes(ni)))) return true;
-            const wordHits = connWords.filter((w) => ni.includes(w)).length;
-            return wordHits >= 2;
-          });
-          if (hit && !matchedSet.has(cIdx)) {
-            matchedSet.add(cIdx);
-            matchedKeywords.push(conn.label);
-          }
-        });
-        basePoints = matchedSet.size * 2;
-        correct = basePoints > 0;
-      } else if (q.type === 'galerij') {
-        const items = Array.isArray(q.items) ? q.items : [];
-        const arr = Array.isArray(rawAnswer) ? rawAnswer : [];
-        let hits = 0;
-        const summaryParts = [];
-        items.forEach((it, idx) => {
-          const given = String(arr[idx] || '').trim();
-          const ng = normText(given);
-          const acc = [it.name, ...(it.accepted || [])].map(normText).filter(Boolean);
-          const ok = ng.length >= 2 && acc.some((kw) => ng === kw || ng.includes(kw));
-          if (ok) {
-            hits += 1;
-            matchedKeywords.push(it.name);
-          }
-          if (given) summaryParts.push(`${idx + 1}: ${given}${ok ? ' ✓' : ''}`);
-        });
-        displayText = summaryParts.length > 0 ? summaryParts.join(' • ') : 'Geen antwoorden ingevuld';
-        basePoints = hits;
-        correct = hits > 0;
-      } else if (q.type === 'koppel') {
-        const items = Array.isArray(q.items) ? q.items : [];
-        const arr = Array.isArray(rawAnswer) ? rawAnswer : [];
-        let hits = 0;
-        const summaryParts = [];
-        items.forEach((it, idx) => {
-          const given = String(arr[idx] || '').trim();
-          const ok = given && normText(given) === normText(it.theme);
-          if (ok) {
-            hits += 1;
-            matchedKeywords.push(`#${idx + 1} ${it.theme}`);
-          }
-          if (given) summaryParts.push(`${idx + 1}: ${given}${ok ? ' ✓' : ''}`);
-        });
-        displayText = summaryParts.length > 0 ? summaryParts.join(' • ') : 'Geen koppelingen gekozen';
-        basePoints = Math.min(items.length || 10, hits); // 1 pt per goede koppeling, max 10 pt
-        correct = hits > 0;
-      } else {
-        displayText = String(rawAnswer || '').trim();
-        let norm = normText(displayText);
-        if (q.id === 'wwj_lego') {
-          norm = norm
-            .replace(/\bpeppa\s+pig\b/g, 'peppa big')
-            .replace(/\bspiderman\b/g, 'spider man')
-            .replace(/\bgabbys\b/g, 'gabby s')
-            .replace(/\bminifig(?:s|ures)?\b/g, 'minifiguren')
-            .replace(/\blotr\b/g, 'lord of the rings')
-            .replace(/\b(?:the\s+)?(?:legend\s+of\s+)?zelda\b/g, 'the legend of zelda')
-            .replace(/\b(?:super\s+)?mario\b/g, 'super mario')
-            .replace(/\bsonic(?:\s+the\s+hedgehog)?\b/g, 'sonic the hedgehog')
-            .replace(/\bk\s*pop(?:\s+demon\s+hunters)?\b/g, 'kpop demon hunters')
-            .replace(/\bcreator\s*3\s*in\s*1\b/g, 'creator 3 in 1');
-        }
-        const kws = q.keywords || [];
-        matchedKeywords = kws.filter((kw) => matchWholePhrase(norm, normText(kw)));
-        basePoints = Math.min(5, matchedKeywords.length);
-        correct = basePoints > 0;
-      }
-
-      if (playerObj && basePoints > 0) {
-        if (playerObj.activeNerf === 'freeze') {
-          basePoints = Math.max(1, Math.floor(basePoints / 2));
-        }
-        if (playerObj.usedBuffThisQ === 'double') {
-          basePoints *= 2;
-        } else if (playerObj.usedBuffThisQ === 'extratime') {
-          basePoints += 2;
-        }
-      }
-
-      return { correct, points: basePoints, displayText, matchedKeywords };
+    function renderHostRevealWrap(q, isRevealed) {
+      if (!isRevealed) return '';
+      return `
+        <div class="rounded-2xl bg-emerald-500/15 border border-emerald-400/45 p-4 sm:p-5 space-y-3">
+          <div class="flex flex-col sm:flex-row gap-4 items-start justify-between">
+            <div class="space-y-1">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Juiste antwoord &amp; uitleg</div>
+              <div class="text-lg sm:text-xl font-extrabold text-white">${escapeHtml(getHostRightAnswerText(q))}</div>
+              ${q.explanation ? `<p class="text-xs sm:text-sm text-emerald-100/85">${escapeHtml(q.explanation)}</p>` : ''}
+            </div>
+            ${q.revealImageUrl ? `
+              <div class="shrink-0 w-28 sm:w-36">
+                <img src="${escapeHtml(q.revealImageUrl)}" alt="Antwoord-afbeelding" class="w-full rounded-xl border border-white/20 shadow-lg" onerror="this.style.display='none'" />
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
     }
 
-    // =========================================================================
-    // 7. HOST WEERGAVE (TV / LAPTOP)
-    // =========================================================================
-    function renderCamelTrackSidebar() {
-      const sorted = [...players].sort((a, b) => b.score - a.score);
-      const maxScore = Math.max(25, ...sorted.map((p) => p.score));
+    function renderHostPowerupEventsHtml() {
+      if (revealPowerupEvents.length === 0) return '';
+      return `
+        <div class="rounded-2xl bg-[#f5c542]/15 border border-[#f5c542]/40 px-4 py-2.5 text-xs font-bold text-[#f5c542] space-y-1">
+          ${revealPowerupEvents.map((ev) => `<div>⚡ ${escapeHtml(ev)}</div>`).join('')}
+        </div>
+      `;
+    }
 
+    function renderHostActionButtonsHtml(isRevealed, isLastQuestion) {
+      return `
+        <div class="flex flex-wrap gap-2.5">
+          ${!isRevealed ? `
+            <button type="button" data-action="reveal-now" class="px-6 py-3 rounded-2xl bg-[#f5c542] hover:bg-[#ffd666] text-[#061611] font-extrabold text-sm shadow-lg cursor-pointer">
+              Toon antwoord →
+            </button>
+          ` : `
+            <button type="button" data-action="next-question" class="px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-[#05140f] font-extrabold text-sm shadow-lg cursor-pointer">
+              ${isLastQuestion ? 'Bekijk eindstand 🏆 →' : 'Volgende vraag →'}
+            </button>
+            <button type="button" data-action="start-minigame" class="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-extrabold text-[#f5c542] cursor-pointer">
+              🐪 Tussenspel: Kamelenrace
+            </button>
+          `}
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-action="live-edit-q" class="px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-xs font-extrabold text-amber-200 cursor-pointer" title="Pauzeer en herstel een fout in deze vraag">
+            ✏️ Herstel / bewerk
+          </button>
+          <button type="button" data-action="live-restart-confirm" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white cursor-pointer" title="Speel deze vraag opnieuw">
+            🔄 Opnieuw
+          </button>
+        </div>
+      `;
+    }
+
+    function renderHostSubmissionsPanelHtml(isRevealed) {
       return `
         <div class="rounded-3xl bg-[#09231b]/95 border border-white/15 p-4 sm:p-5 space-y-3 shadow-xl">
-          <div class="flex items-center justify-between text-xs font-extrabold">
-            <span class="text-[#f5c542]">🐪 Kamelenrace Tussenstand</span>
-            <span class="text-emerald-200/75">Finish 🏁</span>
-          </div>
+          <div class="text-xs font-extrabold text-[#f5c542]">Inzendingen &amp; extra punten toekennen</div>
           <div class="space-y-2.5">
-            ${sorted.length === 0 ? '<p class="text-xs text-white/45">Nog geen deelnemers in het klassement.</p>' : sorted.map((p) => {
-              const pct = Math.min(92, Math.max(4, Math.round((p.score / maxScore) * 90)));
+            ${players.length === 0 ? '<p class="text-xs text-white/45">Wachten op spelers...</p>' : players.map((p) => {
+              const statusBadge = p.hasSubmittedAnswer
+                ? (isRevealed ? (p.lastPoints > 0 ? `<span class="text-emerald-300 font-mono text-xs">+${p.lastPoints}</span>` : '') : '<span class="text-emerald-300 text-[11px]">✓ Binnen</span>')
+                : '<span class="text-white/40 text-[11px]">Denkt na...</span>';
+
               return `
-                <div class="space-y-1">
-                  <div class="flex items-center justify-between text-xs font-bold">
-                    <span>${escapeHtml(p.avatar)} ${escapeHtml(p.name)}</span>
-                    <span class="font-mono text-[#f5c542]">${p.score} pt</span>
+                <div class="rounded-2xl bg-black/40 border border-white/10 p-3 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="font-extrabold text-xs text-white flex items-center gap-1.5">
+                      <span>${escapeHtml(p.avatar)}</span>
+                      <span>${escapeHtml(p.name)}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      ${statusBadge}
+                      <button type="button" data-action="adjust-score" data-id="${escapeHtml(p.id)}" data-delta="1" class="px-2 py-0.5 rounded bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-200 font-mono text-xs font-extrabold cursor-pointer">+1</button>
+                      <button type="button" data-action="adjust-score" data-id="${escapeHtml(p.id)}" data-delta="-1" class="px-2 py-0.5 rounded bg-rose-500/25 hover:bg-rose-500/40 text-rose-200 font-mono text-xs font-extrabold cursor-pointer">−1</button>
+                    </div>
                   </div>
-                  <div class="relative h-6 rounded-full bg-black/45 border border-white/10 overflow-hidden flex items-center px-2">
-                    <div class="h-full bg-gradient-to-r from-emerald-600/40 to-[#f5c542]/40 transition-all duration-500" style="width:${pct}%"></div>
-                    <span class="absolute text-base transition-all duration-500" style="left:calc(${pct}% - 10px)">🐪</span>
-                    <span class="ml-auto text-xs opacity-70">🏁</span>
-                  </div>
+                  ${isRevealed ? `
+                    <div class="rounded-xl bg-black/45 px-2.5 py-1.5 text-[11px] text-emerald-100/85 break-words">
+                      <span class="text-emerald-300 font-bold">Antwoord:</span> ${escapeHtml(p.lastAnswer || 'Nog geen antwoord')}
+                      ${Array.isArray(p.lastKeywords) && p.lastKeywords.length > 0 ? `
+                        <div class="text-[10px] text-[#f5c542] mt-0.5">Goed (${p.lastKeywords.length}): ${escapeHtml(p.lastKeywords.join(', '))}</div>
+                      ` : ''}
+                    </div>
+                  ` : ''}
                 </div>
               `;
             }).join('')}
           </div>
         </div>
       `;
+    }
+
+    // Werkt scores, inzendingen, timer en onthulling bij zonder de YouTube-iframe te herladen
+    function patchHostQuestionShell(q, isRevealed) {
+      const isLastQuestion = currentQIdx >= activeQuizQuestions.length - 1;
+      const timerPill = document.getElementById('host-timer-pill');
+      if (timerPill) {
+        timerPill.textContent = isRevealed
+          ? 'Tijd om'
+          : (hostPausedForEdit ? `⏸ Gepauzeerd (${timeLeft}s)` : `⏱️ ${timeLeft}s`);
+      }
+
+      const odSig = q.type === 'open_deur' ? JSON.stringify(hostOpenDeurRevealed) : '';
+      if (isRevealed !== hostLastRenderedRevealed || odSig !== hostLastRenderedOdSig) {
+        const bodyEl = document.getElementById('host-dynamic-qbody');
+        if (bodyEl) bodyEl.innerHTML = renderHostDynamicQBody(q, isRevealed);
+      }
+
+      if (isRevealed !== hostLastRenderedRevealed) {
+        const revEl = document.getElementById('host-reveal-wrap');
+        if (revEl) revEl.innerHTML = renderHostRevealWrap(q, isRevealed);
+        const actEl = document.getElementById('host-action-buttons');
+        if (actEl) actEl.innerHTML = renderHostActionButtonsHtml(isRevealed, isLastQuestion);
+        if (isRevealed && document.getElementById('host-yt-clip')) {
+          updateHostYtShield('full');
+        }
+      }
+
+      const puEl = document.getElementById('host-powerup-events');
+      if (puEl) puEl.innerHTML = renderHostPowerupEventsHtml();
+
+      const camelEl = document.getElementById('host-camel-sidebar');
+      if (camelEl) camelEl.innerHTML = renderCamelTrackSidebar();
+
+      const subEl = document.getElementById('host-submissions-panel');
+      if (subEl) subEl.innerHTML = renderHostSubmissionsPanelHtml(isRevealed);
+
+      hostLastRenderedRevealed = isRevealed;
+      hostLastRenderedOdSig = odSig;
     }
 
     function renderHost() {
@@ -2973,6 +3318,8 @@
 
       // 1. LOBBY
       if (phase === 'lobby') {
+        hostMountedShellKey = '';
+        cleanupHostYtPlayer();
         const joinUrl = getShortJoinUrl(roomCode);
         const displayShort = joinUrl.replace(/^https?:\/\//, '');
         const activeCount = buildActiveQuestionList().length;
@@ -3066,6 +3413,8 @@
 
       // 2. CATEGORIE INTRO
       if (phase === 'cat_intro') {
+        hostMountedShellKey = '';
+        cleanupHostYtPlayer();
         const q = syncLiveQuestionFromStore();
         if (!q) return;
         const catCount = activeQuizQuestions.filter((x) => x.category === q.category).length;
@@ -3105,26 +3454,59 @@
         if (!q) return;
         const isRevealed = phase === 'reveal';
         const isLastQuestion = currentQIdx >= activeQuizQuestions.length - 1;
+        const expectedKey = `${currentQIdx}_${q.id}_${questionEpoch}`;
 
-        let rightAnswerText = '';
-        if (q.type === 'mc') rightAnswerText = (q.options && q.options[q.correctIndex]) || '';
-        else if (q.type === '24game') rightAnswerText = q.sampleSolution || 'Elke geldige som met de 4 getallen = 24';
-        else if (q.type === 'lingo') rightAnswerText = q.word || '';
-        else if (q.type === 'order') rightAnswerText = (q.items || []).join(' → ');
-        else if (q.type === 'open_deur') rightAnswerText = Array.isArray(q.answers) ? `${q.answers.length} gezochte antwoorden (zie balken hierboven)` : (q.keywords || []).join(', ');
-        else if (q.type === 'puzzel') rightAnswerText = (q.connections || []).map((c) => `${c.label}`).join(' • ');
-        else if (q.type === 'galerij') rightAnswerText = (q.items || []).map((it, idx) => `${idx + 1}. ${it.name}`).join(' • ');
-        else if (q.type === 'koppel') rightAnswerText = (q.items || []).map((it, idx) => `${idx + 1}. ${it.theme}`).join(' • ');
-        else rightAnswerText = (q.keywords || []).join(', ');
+        // Laat het bestaande scherm (incl. YouTube-iframe) intact bij bot-antwoorden, speler-inzendingen & scoreknoppen
+        if (hostMountedShellKey === expectedKey && document.getElementById('host-q-shell')) {
+          patchHostQuestionShell(q, isRevealed);
+          return;
+        }
 
-        const show24Numbers = q.type === '24game' && !q.imageUrl && Array.isArray(q.numbers) && q.numbers.length === 4;
-        const shuffledPuzWords = q.type === 'puzzel' ? getShuffledPuzzleWords(q) : [];
-        const puzColors = [
-          'bg-amber-500/20 border-amber-300/60 text-amber-100',
-          'bg-emerald-500/20 border-emerald-300/60 text-emerald-100',
-          'bg-sky-500/20 border-sky-300/60 text-sky-100'
-        ];
+        main.innerHTML = `
+          <div id="host-q-shell" class="w-full grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <div class="lg:col-span-2 rounded-3xl bg-[#09231b]/95 border border-white/15 p-5 sm:p-7 space-y-5 shadow-2xl">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-3 py-1 rounded-full ${SLIMSTE_MENS_CATEGORIES.has(q.category) ? 'bg-amber-500/25 text-amber-200' : (EXTRA_GAME_CATEGORIES.has(q.category) ? 'bg-purple-500/25 text-purple-200' : 'bg-[#f5c542]/20 text-[#f5c542]')} text-xs font-extrabold">${escapeHtml(q.category)}</span>
+                  <span class="text-xs font-bold text-emerald-200/75">Vraag ${currentQIdx + 1} van ${activeQuizQuestions.length}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <div id="host-timer-pill" class="px-3.5 py-1.5 rounded-xl bg-black/50 border border-[#f5c542]/40 font-mono text-sm font-extrabold text-[#f5c542]">
+                    ${isRevealed ? 'Tijd om' : (hostPausedForEdit ? `⏸ Gepauzeerd (${timeLeft}s)` : `⏱️ ${timeLeft}s`)}
+                  </div>
+                </div>
+              </div>
 
+              <h1 class="text-2xl sm:text-3xl font-extrabold text-white leading-snug">${escapeHtml(q.prompt)}</h1>
+
+              ${q.imageUrl ? renderHostImage(q.imageUrl, q.category) : ''}
+              <div id="host-media-slot">${q.youtubeId ? renderHostMedia(q, isRevealed) : ''}</div>
+              <div id="host-dynamic-qbody" class="space-y-4">${renderHostDynamicQBody(q, isRevealed)}</div>
+              <div id="host-reveal-wrap">${renderHostRevealWrap(q, isRevealed)}</div>
+              <div id="host-powerup-events">${renderHostPowerupEventsHtml()}</div>
+              <div id="host-action-buttons" class="flex flex-wrap items-center justify-between gap-3 pt-2">${renderHostActionButtonsHtml(isRevealed, isLastQuestion)}</div>
+            </div>
+
+            <div class="space-y-5">
+              <div id="host-camel-sidebar">${renderCamelTrackSidebar()}</div>
+              <div id="host-submissions-panel">${renderHostSubmissionsPanelHtml(isRevealed)}</div>
+            </div>
+          </div>
+        `;
+
+        hostMountedShellKey = expectedKey;
+        hostLastRenderedRevealed = isRevealed;
+        hostLastRenderedOdSig = q.type === 'open_deur' ? JSON.stringify(hostOpenDeurRevealed) : '';
+        if (q.youtubeId) {
+          initHostYtClip(q, isRevealed);
+        }
+        return;
+      }
+
+      // 4. KAMELENRACE TUSSENSPEL (HOST)
+      if (phase === 'minigame') {
+        hostMountedShellKey = '';
+        cleanupHostYtPlayer();
         main.innerHTML = `
           <div class="w-full grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             <div class="lg:col-span-2 rounded-3xl bg-[#09231b]/95 border border-white/15 p-5 sm:p-7 space-y-5 shadow-2xl">
@@ -3393,6 +3775,8 @@
 
       // 5. GROTE FINALE PODIUM
       if (phase === 'podium') {
+        hostMountedShellKey = '';
+        cleanupHostYtPlayer();
         const ranked = [...players].sort((a, b) => b.score - a.score);
         const first = ranked[0];
         const second = ranked[1];
@@ -4325,15 +4709,26 @@
       if (overlay) overlay.classList.add('hidden');
       if (editorLiveMode) {
         editorLiveMode = false;
+        const needRebuild = editorDirtyForLiveQ;
+        editorDirtyForLiveQ = false;
+        if (needRebuild) {
+          hostMountedShellKey = '';
+          cleanupHostYtPlayer();
+        }
         if (hostPausedForEdit) {
           hostPausedForEdit = false;
           const q = syncLiveQuestionFromStore();
           if (q && phase === 'question') {
             scheduleBotsForQuestion(q);
+            if (!needRebuild && hostYtWasPlayingBeforeEdit) {
+              triggerHostYtPlay(false);
+            }
           }
+          hostYtWasPlayingBeforeEdit = false;
           broadcastState();
           renderHost();
         } else {
+          hostYtWasPlayingBeforeEdit = false;
           renderHost();
         }
       }
@@ -4439,7 +4834,8 @@
 
       const cleanYtId = q ? extractYouTubeId(q.youtubeId) : '';
       const ytStart = q ? Math.max(0, Number(q.youtubeStart) || 0) : 0;
-      const ytDur = q ? Math.max(5, Number(q.youtubeDuration) || 20) : 20;
+      const ytDelay = q ? getQuestionYoutubeDelay(q) : 0;
+      const ytDur = q ? getQuestionYoutubeDuration(q) : 20;
 
       const liveBanner = editorLiveMode ? `
         <div class="rounded-2xl bg-amber-500/15 border border-amber-400/50 p-3 flex flex-wrap items-center justify-between gap-2">
@@ -4639,18 +5035,22 @@
                 ` : ''}
 
                 <div class="space-y-1.5 border-t border-white/10 pt-2">
-                  <div class="grid grid-cols-3 gap-2">
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div>
                       <label class="block text-[10px] font-bold text-emerald-200 mb-1">YouTube link of ID</label>
                       <input type="text" data-editor-field="youtubeId" value="${escapeHtml(q.youtubeId || '')}" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white" />
                     </div>
                     <div>
-                      <label class="block text-[10px] font-bold text-emerald-200 mb-1">Start (sec)</label>
+                      <label class="block text-[10px] font-bold text-emerald-200 mb-1">Start in clip (s)</label>
                       <input type="number" data-editor-field="youtubeStart" value="${ytStart}" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white" />
                     </div>
                     <div>
+                      <label class="block text-[10px] font-bold text-emerald-200 mb-1">Start na (sec)</label>
+                      <input type="number" min="0" data-editor-field="youtubeDelay" value="${ytDelay}" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white" />
+                    </div>
+                    <div>
                       <label class="block text-[10px] font-bold text-emerald-200 mb-1">Duur (sec)</label>
-                      <input type="number" data-editor-field="youtubeDuration" value="${ytDur}" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white" />
+                      <input type="number" min="5" data-editor-field="youtubeDuration" value="${ytDur}" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white" />
                     </div>
                   </div>
                   <div>
@@ -4913,15 +5313,11 @@
           updateHostYtShield(mode);
         }
       } else if (action === 'host-yt-play') {
-        sendHostYtCommand('playVideo');
+        triggerHostYtPlay(true);
       } else if (action === 'host-yt-pause') {
-        sendHostYtCommand('pauseVideo');
+        triggerHostYtPause();
       } else if (action === 'replay-media') {
-        const fr = document.getElementById('host-yt-clip');
-        if (fr) {
-          const base = fr.dataset.baseSrc || fr.src;
-          fr.src = base + (base.includes('?') ? '&' : '?') + 'r=' + Date.now();
-        }
+        replayHostYtClip();
       } else if (action === 'adjust-score') {
         const pid = btn.dataset.id;
         const delta = Number(btn.dataset.delta) || 0;
@@ -5268,12 +5664,14 @@
         const q = questions[editorSelectedIdx];
         if (q) {
           q.youtubeMode = e.target.value;
+          if (editorLiveMode) editorDirtyForLiveQ = true;
           saveQuestions();
         }
       } else if (e.target && e.target.dataset.editorCorrect !== undefined) {
         const q = questions[editorSelectedIdx];
         if (q) {
           q.correctIndex = Number(e.target.dataset.editorCorrect);
+          if (editorLiveMode) editorDirtyForLiveQ = true;
           saveQuestions();
         }
       }
@@ -5297,10 +5695,11 @@
       } else if (e.target && e.target.dataset.editorField) {
         const q = questions[editorSelectedIdx];
         if (!q) return;
+        if (editorLiveMode) editorDirtyForLiveQ = true;
         const field = e.target.dataset.editorField;
         const val = e.target.value;
-        if (field === 'time' || field === 'youtubeStart' || field === 'youtubeDuration') {
-          q[field] = Number(val) || 0;
+        if (field === 'time' || field === 'youtubeStart' || field === 'youtubeDuration' || field === 'youtubeDelay') {
+          q[field] = Math.max(0, Number(val) || 0);
         } else if (field === 'lingoBonusPos') {
           const pos = Math.max(0, Math.min(4, Number(val) || 0));
           q.lingoBonusPos = pos;
@@ -5339,6 +5738,7 @@
         const i = Number(e.target.dataset.editorOdLabel);
         if (q && q.answers && q.answers[i]) {
           q.answers[i].label = e.target.value;
+          if (editorLiveMode) editorDirtyForLiveQ = true;
           saveQuestions();
         }
       } else if (e.target && e.target.dataset.editorOdAcc !== undefined) {
@@ -5346,6 +5746,7 @@
         const i = Number(e.target.dataset.editorOdAcc);
         if (q && q.answers && q.answers[i]) {
           q.answers[i].accepted = e.target.value.split(',').map((x) => x.trim()).filter(Boolean);
+          if (editorLiveMode) editorDirtyForLiveQ = true;
           saveQuestions();
         }
       } else if (e.target && e.target.dataset.editorPuzLabel !== undefined) {
@@ -5353,6 +5754,7 @@
         const i = Number(e.target.dataset.editorPuzLabel);
         if (q && q.connections && q.connections[i]) {
           q.connections[i].label = e.target.value;
+          if (editorLiveMode) editorDirtyForLiveQ = true;
           saveQuestions();
         }
       } else if (e.target && e.target.dataset.editorPuzWords !== undefined) {
@@ -5361,6 +5763,7 @@
         if (q && q.connections && q.connections[i]) {
           q.connections[i].words = e.target.value.split(',').map((x) => x.trim()).filter(Boolean);
           q.gridWords = q.connections.flatMap((c) => c.words || []);
+          if (editorLiveMode) editorDirtyForLiveQ = true;
           saveQuestions();
         }
       } else if (e.target && e.target.dataset.editorGalName !== undefined) {
@@ -5368,6 +5771,7 @@
         const i = Number(e.target.dataset.editorGalName);
         if (q && q.items && q.items[i]) {
           q.items[i].name = e.target.value;
+          if (editorLiveMode) editorDirtyForLiveQ = true;
           saveQuestions();
         }
       } else if (e.target && e.target.dataset.editorGalAcc !== undefined) {
@@ -5375,6 +5779,7 @@
         const i = Number(e.target.dataset.editorGalAcc);
         if (q && q.items && q.items[i]) {
           q.items[i].accepted = e.target.value.split(',').map((x) => x.trim()).filter(Boolean);
+          if (editorLiveMode) editorDirtyForLiveQ = true;
           saveQuestions();
         }
       } else if (e.target && e.target.dataset.editorGalUrl !== undefined) {
@@ -5382,6 +5787,7 @@
         const i = Number(e.target.dataset.editorGalUrl);
         if (q && q.items && q.items[i]) {
           q.items[i].imageUrl = e.target.value.trim();
+          if (editorLiveMode) editorDirtyForLiveQ = true;
           saveQuestions();
         }
       } else if (e.target && e.target.dataset.editorKoppelTheme !== undefined) {
@@ -5389,6 +5795,7 @@
         const i = Number(e.target.dataset.editorKoppelTheme);
         if (q && q.items && q.items[i]) {
           q.items[i].theme = e.target.value;
+          if (editorLiveMode) editorDirtyForLiveQ = true;
           saveQuestions();
         }
       } else if (e.target && e.target.dataset.editorKoppelUrl !== undefined) {
@@ -5396,12 +5803,14 @@
         const i = Number(e.target.dataset.editorKoppelUrl);
         if (q && q.items && q.items[i]) {
           q.items[i].imageUrl = e.target.value.trim();
+          if (editorLiveMode) editorDirtyForLiveQ = true;
           saveQuestions();
         }
       } else if (e.target && e.target.dataset.editorOption !== undefined) {
         const q = questions[editorSelectedIdx];
         if (q && Array.isArray(q.options)) {
           q.options[Number(e.target.dataset.editorOption)] = e.target.value;
+          if (editorLiveMode) editorDirtyForLiveQ = true;
           saveQuestions();
         }
       } else if (e.target && e.target.id === 'editor-pin-input') {
