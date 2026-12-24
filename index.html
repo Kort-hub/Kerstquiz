@@ -99,6 +99,18 @@
       background: rgba(245, 197, 66, 0.35);
       border-radius: 999px;
     }
+    @keyframes eqBounce {
+      0%, 100% { transform: scaleY(0.28); }
+      50% { transform: scaleY(1); }
+    }
+    .eq-bar {
+      width: 6px;
+      height: 36px;
+      border-radius: 999px;
+      background: linear-gradient(to top, #10b981, #f5c542);
+      transform-origin: bottom center;
+      animation: eqBounce 0.9s ease-in-out infinite;
+    }
   </style>
 </head>
 <body class="bg-[#061611] text-slate-100 min-h-screen flex flex-col selection:bg-[#f5c542] selection:text-[#061611]">
@@ -113,7 +125,7 @@
         <span class="w-10 h-10 rounded-2xl bg-[#f5c542]/15 border border-[#f5c542]/40 flex items-center justify-center text-2xl shadow-inner group-hover:scale-105 transition">🎄</span>
         <span>
           <span class="block font-festive text-2xl sm:text-3xl leading-none text-[#f5c542]">De Grote Kerst Pubquiz</span>
-          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Slimste Mens • LEGO • 24-Game • Lingo • v10.7</span>
+          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Slimste Mens • LEGO • 24-Game • Lingo • v10.8</span>
         </span>
       </button>
 
@@ -184,7 +196,7 @@
 
   <!-- Versiebadge rechtsonder -->
   <div id="version-badge" class="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-[#061611]/90 border border-[#f5c542]/30 text-[11px] font-mono font-bold text-[#f5c542]/90">
-    v10.7 • set v29
+    v10.8 • set v29
   </div>
 
   <!-- Modaal venster (altijd verborgen bij opstarten) -->
@@ -194,10 +206,10 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v10.7 • set v29)
+    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v10.8 • set v29)
     // =========================================================================
     const PEER_PREFIX = 'kerstquiz-';
-    const APP_VERSION = 'v10.7';
+    const APP_VERSION = 'v10.8';
     const DEFAULT_QUESTIONS_VERSION = 29;
     const SHORT_BASE_URL = 'https://kort-hub.github.io/Kerstquiz';
 
@@ -388,7 +400,8 @@
         "explanation": "Piekte ooit op #10, maar is uitgegroeid tot de grootste Britse single aller tijden die nooit op #1 heeft gestaan (en passeerde in 2024 Wonderwall van Oasis). In september 2026 bereikte het nummer een mijlpaal van 520 cumulatieve weken in de Britse Top 100.",
         "youtubeId": "gGdGFtwCNBE",
         "youtubeStart": 4,
-        "youtubeDuration": 24
+        "youtubeDuration": 24,
+        "youtubeMode": "audio"
       },
       {
         "id": "muz_3",
@@ -399,6 +412,7 @@
         "youtubeId": "pcaOVCnsYJM",
         "youtubeStart": 60,
         "youtubeDuration": 25,
+        "youtubeMode": "audio",
         "options": [
           "John Williams",
           "Ludwig Göransson",
@@ -425,7 +439,8 @@
         "explanation": "Het Noorse trio a-ha brak in 1985 wereldwijd door met \"Take On Me\".",
         "youtubeId": "djV11Xbc914",
         "youtubeStart": 40,
-        "youtubeDuration": 20
+        "youtubeDuration": 20,
+        "youtubeMode": "audio"
       },
       {
         "id": "muz_6",
@@ -444,7 +459,8 @@
         "youtubeId": "wp43OdtAAkM",
         "revealImageUrl": "posters/film-2.jpg",
         "youtubeStart": 40,
-        "youtubeDuration": 20
+        "youtubeDuration": 20,
+        "youtubeMode": "audio"
       },
       {
         "id": "muz_9",
@@ -507,7 +523,8 @@
         "explanation": "\"Avond\" van Boudewijn de Groot steeg in 2026 van plek 8 naar plek 6 en bleef daarmee het hoogste Nederlandstalige lied.",
         "youtubeId": "GWlsA6K5Q-w",
         "youtubeStart": 70,
-        "youtubeDuration": 30
+        "youtubeDuration": 30,
+        "youtubeMode": "audio"
       },
       {
         "id": "film_1",
@@ -518,6 +535,7 @@
         "youtubeId": "Way9Dexny3w",
         "youtubeStart": 10,
         "youtubeDuration": 20,
+        "youtubeMode": "topbar",
         "options": [
           "Christopher Nolan",
           "Denis Villeneuve",
@@ -574,7 +592,8 @@
         "explanation": "\"Adolescence\" (met Stephen Graham) werd geprezen om het camerawerk in één lange take per aflevering.",
         "youtubeId": "WThmIK2nV-A",
         "youtubeStart": 0,
-        "youtubeDuration": 130
+        "youtubeDuration": 130,
+        "youtubeMode": "topbar"
       },
       {
         "id": "film_6",
@@ -607,7 +626,8 @@
         "explanation": "\"Everybody Digs Bill Evans\" van regisseur Grant Gee won de Film & Literature Award 2026 in Vlissingen.",
         "youtubeId": "z917xzkWGlQ",
         "youtubeStart": 52,
-        "youtubeDuration": 30
+        "youtubeDuration": 30,
+        "youtubeMode": "topbar"
       },
       {
         "id": "film_8",
@@ -672,7 +692,8 @@
         "explanation": "GTA VI keert terug naar een modern Vice City, gelegen in de fictieve staat Leonida (geïnspireerd op Florida).",
         "youtubeId": "rz1B4B2yBZY",
         "youtubeStart": 15,
-        "youtubeDuration": 20
+        "youtubeDuration": 20,
+        "youtubeMode": "topbar"
       },
       {
         "id": "act_3",
@@ -721,7 +742,8 @@
         "explanation": "Bulgarije won het Eurovisie Songfestival 2026 met 516 punten!",
         "youtubeId": "EltgrumKJfk",
         "youtubeStart": 18,
-        "youtubeDuration": 30
+        "youtubeDuration": 30,
+        "youtubeMode": "audio"
       },
       {
         "id": "act_8",
@@ -1279,6 +1301,7 @@
     let hostPausedForEdit = false;
     let editorLiveMode = false;
     let editorPreviewYtOpen = false;
+    let hostYtModeOverride = null;
     let questionEpoch = 0;
 
     let soundEnabled = true;
@@ -1612,7 +1635,7 @@
       const str = String(input || '').trim();
       if (!str) return '';
       if (/^[A-Za-z0-9_-]{11}$/.test(str)) return str;
-      const m = str.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{11})/);
+      const m = str.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
       return m ? m[1] : '';
     }
 
@@ -1631,8 +1654,7 @@
     }
 
     function startPlaylistTrack(videoId) {
-      const cleanId = extractYouTubeId(videoId);
-      if (!cleanId) return;
+      if (!videoId) return;
       const wrap = document.getElementById('playlist-player-wrap');
       if (wrap) wrap.classList.remove('hidden');
       const volEl = document.getElementById('playlist-volume');
@@ -1640,15 +1662,15 @@
 
       ensureYouTubeApiLoaded(() => {
         if (ytPlaylistPlayer && typeof ytPlaylistPlayer.loadVideoById === 'function') {
-          ytPlaylistPlayer.loadVideoById(cleanId);
+          ytPlaylistPlayer.loadVideoById(videoId);
           ytPlaylistPlayer.setVolume(startVol);
           return;
         }
         ytPlaylistPlayer = new YT.Player('yt-playlist-frame', {
           height: '96',
           width: '100%',
-          videoId: cleanId,
-          playerVars: { autoplay: 1, loop: 1, playlist: cleanId },
+          videoId,
+          playerVars: { autoplay: 1, loop: 1, playlist: videoId },
           events: {
             onReady: (ev) => {
               ev.target.setVolume(startVol);
@@ -1684,7 +1706,102 @@
       `;
     }
 
-    function renderHostMedia(q) {
+    function formatClipTime(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, '0')}`;
+    }
+
+    function getDefaultYoutubeMode(q) {
+      if (!q) return 'audio';
+      if (q.category === 'Muziek & Filmmuziek') return 'audio';
+      if (['muz_2', 'muz_3', 'muz_5', 'muz_6', 'muz_12', 'act_5'].includes(q.id)) return 'audio';
+      return 'topbar';
+    }
+
+    function getEffectiveYoutubeMode(q, isRevealed) {
+      if (hostYtModeOverride && hostYtModeOverride.qId === (q && q.id)) {
+        return hostYtModeOverride.mode;
+      }
+      if (isRevealed) return 'full';
+      const explicit = q && q.youtubeMode;
+      if (explicit === 'audio' || explicit === 'topbar' || explicit === 'full') return explicit;
+      return getDefaultYoutubeMode(q);
+    }
+
+    function getYtShieldClasses(mode) {
+      if (mode === 'audio') {
+        return 'absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 p-5 text-center bg-gradient-to-br from-[#0b2920] via-[#061611] to-[#132a1e]';
+      }
+      if (mode === 'topbar') {
+        return 'absolute top-0 left-0 right-0 z-10 h-[66px] sm:h-[78px] bg-[#061611] border-b border-[#f5c542]/35 flex items-center justify-between px-4 pointer-events-auto';
+      }
+      return 'hidden';
+    }
+
+    function renderYtShieldHtml(mode, start, dur) {
+      if (mode === 'audio') {
+        return `
+          <div class="flex items-end justify-center gap-1.5 h-10" aria-hidden="true">
+            <span class="eq-bar" style="animation-delay:0s"></span>
+            <span class="eq-bar" style="animation-delay:0.18s"></span>
+            <span class="eq-bar" style="animation-delay:0.36s"></span>
+            <span class="eq-bar" style="animation-delay:0.12s"></span>
+            <span class="eq-bar" style="animation-delay:0.28s"></span>
+          </div>
+          <div class="space-y-1">
+            <div class="text-sm sm:text-base font-extrabold text-[#f5c542]">🎧 Mystery Muziekfragment</div>
+            <div class="text-[11px] sm:text-xs text-emerald-100/80">Titel, artiest &amp; videoclip zijn verborgen tot de onthulling</div>
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-0.5">
+            <span class="px-2.5 py-1 rounded-full bg-black/45 border border-white/10 font-mono text-[10px] font-bold text-emerald-200">Vanaf ${formatClipTime(start)} • ${dur}s</span>
+            <button type="button" data-action="host-yt-play" class="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#05140f] text-[11px] font-extrabold cursor-pointer">▶ Start</button>
+            <button type="button" data-action="host-yt-pause" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold cursor-pointer">⏸ Pauze</button>
+          </div>
+        `;
+      }
+      if (mode === 'topbar') {
+        return `
+          <span class="text-xs font-extrabold text-[#f5c542]">🎬 YouTube-titel afgeschermd</span>
+          <span class="hidden sm:inline text-[11px] font-semibold text-emerald-200/75">Raad wat je ziet &amp; hoort!</span>
+        `;
+      }
+      return '';
+    }
+
+    function getYtModeBtnClasses(active) {
+      return active
+        ? 'bg-[#f5c542] text-[#061611] border-[#f5c542]'
+        : 'bg-white/10 hover:bg-white/15 text-emerald-100 border-white/15';
+    }
+
+    // Werkt de overlay en knopstatus live bij zonder de YouTube-iframe te herladen (geen audio-onderbreking)
+    function updateHostYtShield(mode) {
+      const q = syncLiveQuestionFromStore();
+      if (!q) return;
+      const start = Math.max(0, Number(q.youtubeStart) || 0);
+      const dur = Math.max(5, Number(q.youtubeDuration) || 20);
+      const shield = document.getElementById('host-yt-shield');
+      if (shield) {
+        shield.className = getYtShieldClasses(mode);
+        shield.innerHTML = renderYtShieldHtml(mode, start, dur);
+      }
+      document.querySelectorAll('[data-action="host-yt-mode"]').forEach((el) => {
+        const isActive = el.dataset.mode === mode;
+        el.className = `px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer transition ${getYtModeBtnClasses(isActive)}`;
+      });
+    }
+
+    function sendHostYtCommand(funcName) {
+      const fr = document.getElementById('host-yt-clip');
+      if (!fr || !fr.contentWindow) return;
+      try {
+        fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: funcName, args: [] }), '*');
+      } catch (e) {}
+    }
+
+    function renderHostMedia(q, isRevealed) {
       if (!q || !q.youtubeId) return '';
       const cleanId = extractYouTubeId(q.youtubeId);
       if (!cleanId) {
@@ -1697,32 +1814,53 @@
       const start = Math.max(0, Number(q.youtubeStart) || 0);
       const dur = Math.max(5, Number(q.youtubeDuration) || 20);
       const end = start + dur;
-      const src = `https://www.youtube.com/embed/${encodeURIComponent(cleanId)}?autoplay=1&start=${start}&end=${end}&rel=0&playsinline=1`;
+      const originParam = (window.location.origin && window.location.origin !== 'null' && /^https?:/i.test(window.location.origin))
+        ? `&origin=${encodeURIComponent(window.location.origin)}`
+        : '';
+      const autoplayVal = isRevealed ? 0 : 1;
+      const src = `https://www.youtube.com/embed/${encodeURIComponent(cleanId)}?autoplay=${autoplayVal}&start=${start}&end=${end}&rel=0&playsinline=1&enablejsapi=1${originParam}`;
+      const replaySrc = `https://www.youtube.com/embed/${encodeURIComponent(cleanId)}?autoplay=1&start=${start}&end=${end}&rel=0&playsinline=1&enablejsapi=1${originParam}`;
       const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(cleanId)}&t=${start}s`;
       const isFileProto = window.location.protocol === 'file:';
+      const mode = getEffectiveYoutubeMode(q, isRevealed);
 
       return `
-        <div class="rounded-2xl bg-black/50 border border-white/15 p-3 space-y-2">
-          <div class="aspect-video w-full max-w-xl mx-auto rounded-xl overflow-hidden bg-black">
+        <div class="rounded-2xl bg-black/50 border border-white/15 p-3 space-y-2.5">
+          <div class="relative aspect-video w-full max-w-xl mx-auto rounded-xl overflow-hidden bg-black border border-white/10">
             <iframe
               id="host-yt-clip"
               src="${src}"
-              data-base-src="${src}"
+              data-base-src="${replaySrc}"
               class="w-full h-full border-0"
               referrerpolicy="strict-origin-when-cross-origin"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowfullscreen
             ></iframe>
+            <div id="host-yt-shield" class="${getYtShieldClasses(mode)}">
+              ${renderYtShieldHtml(mode, start, dur)}
+            </div>
           </div>
-          <div class="flex flex-wrap items-center justify-center gap-2">
-            <button type="button" data-action="replay-media" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-extrabold text-[#f5c542] cursor-pointer">
-              🔁 Speel fragment (${dur}s) opnieuw
+
+          <div class="flex flex-wrap items-center justify-center gap-1.5">
+            <button type="button" data-action="host-yt-mode" data-mode="audio" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer transition ${getYtModeBtnClasses(mode === 'audio')}">
+              🎧 Alleen geluid
             </button>
-            <a href="${watchUrl}" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-emerald-200">
-              ↗ Open op YouTube
+            <button type="button" data-action="host-yt-mode" data-mode="topbar" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer transition ${getYtModeBtnClasses(mode === 'topbar')}">
+              🎬 Titel bedekt
+            </button>
+            <button type="button" data-action="host-yt-mode" data-mode="full" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer transition ${getYtModeBtnClasses(mode === 'full')}">
+              👁 Volledig
+            </button>
+            <button type="button" data-action="replay-media" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-extrabold text-[#f5c542] cursor-pointer">
+              🔁 Opnieuw (${dur}s)
+            </button>
+            <a href="${watchUrl}" target="_blank" rel="noopener" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-emerald-200">
+              ↗ YouTube
             </a>
           </div>
-          ${isFileProto ? '<div class="text-[10px] text-amber-200/80 text-center">Tip: YouTube blokkeert soms embeds vanaf lokaal <code>file://</code> — upload naar GitHub Pages of gebruik “Open op YouTube”.</div>' : ''}
+
+          ${!isRevealed && mode === 'audio' ? '<div class="text-[10px] text-emerald-200/70 text-center">Hoor je nog niets? Klik op <strong>▶ Start</strong>, <strong>👁 Volledig</strong> of <strong>↗ YouTube</strong>. Bij <em>Toon antwoord →</em> komt de clip automatisch open.</div>' : ''}
+          ${isFileProto ? '<div class="text-[10px] text-amber-200/80 text-center">Tip: YouTube blokkeert soms embeds vanaf lokaal <code>file://</code> — upload naar GitHub Pages of gebruik “↗ YouTube”.</div>' : ''}
         </div>
       `;
     }
@@ -2395,6 +2533,7 @@
 
       phase = 'question';
       hostPausedForEdit = false;
+      hostYtModeOverride = null;
       questionEpoch += 1;
       timeLeft = Math.max(10, Number(q.time) || 30);
       revealPowerupEvents = [];
@@ -2448,6 +2587,7 @@
       });
 
       phase = 'question';
+      hostYtModeOverride = null;
       questionEpoch += 1;
       timeLeft = Math.max(10, Number(q.time) || 30);
       revealPowerupEvents = [];
@@ -2547,6 +2687,7 @@
       }
 
       phase = 'reveal';
+      hostYtModeOverride = null;
       players.forEach((p) => {
         p.activeNerf = null;
       });
@@ -3002,7 +3143,7 @@
               <h1 class="text-2xl sm:text-3xl font-extrabold text-white leading-snug">${escapeHtml(q.prompt)}</h1>
 
               ${q.imageUrl ? renderHostImage(q.imageUrl, q.category) : ''}
-              ${q.youtubeId ? renderHostMedia(q) : ''}
+              ${q.youtubeId ? renderHostMedia(q, isRevealed) : ''}
 
               ${show24Numbers ? `
                 <div class="grid grid-cols-4 gap-3 max-w-md mx-auto">
@@ -4512,6 +4653,15 @@
                       <input type="number" data-editor-field="youtubeDuration" value="${ytDur}" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white" />
                     </div>
                   </div>
+                  <div>
+                    <label class="block text-[10px] font-bold text-emerald-200 mb-1">Weergave tijdens vraag (voorkomt verklappen titel/artiest)</label>
+                    <select data-editor-field="youtubeMode" class="w-full px-2.5 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white">
+                      <option value="" ${!q.youtubeMode ? 'selected' : ''}>Automatisch (nu: ${getDefaultYoutubeMode(q) === 'audio' ? 'alleen geluid — blind' : 'titel bedekt'})</option>
+                      <option value="audio" ${q.youtubeMode === 'audio' ? 'selected' : ''}>🎧 Alleen geluid (hele clip &amp; titel verborgen)</option>
+                      <option value="topbar" ${q.youtubeMode === 'topbar' ? 'selected' : ''}>🎬 Video tonen (alleen bovenbalk met titel bedekt)</option>
+                      <option value="full" ${q.youtubeMode === 'full' ? 'selected' : ''}>👁 Volledig tonen (normale YouTube-speler)</option>
+                    </select>
+                  </div>
                   <div class="flex flex-wrap items-center justify-between gap-2">
                     <span id="editor-yt-status">${renderEditorYtStatusHtml(q.youtubeId)}</span>
                     ${cleanYtId ? `
@@ -4755,6 +4905,17 @@
         recalculateCurrentQuestionScores();
       } else if (action === 'live-skip-q') {
         skipCurrentQuestionLive();
+      } else if (action === 'host-yt-mode') {
+        const q = syncLiveQuestionFromStore();
+        const mode = btn.dataset.mode || 'audio';
+        if (q) {
+          hostYtModeOverride = { qId: q.id, mode };
+          updateHostYtShield(mode);
+        }
+      } else if (action === 'host-yt-play') {
+        sendHostYtCommand('playVideo');
+      } else if (action === 'host-yt-pause') {
+        sendHostYtCommand('pauseVideo');
       } else if (action === 'replay-media') {
         const fr = document.getElementById('host-yt-clip');
         if (fr) {
@@ -5103,6 +5264,12 @@
       } else if (e.target && e.target.id === 'editor-cat-filter') {
         editorFilterCat = e.target.value;
         renderEditorModal({ resetDetailScroll: false });
+      } else if (e.target && e.target.dataset.editorField === 'youtubeMode') {
+        const q = questions[editorSelectedIdx];
+        if (q) {
+          q.youtubeMode = e.target.value;
+          saveQuestions();
+        }
       } else if (e.target && e.target.dataset.editorCorrect !== undefined) {
         const q = questions[editorSelectedIdx];
         if (q) {
