@@ -129,7 +129,7 @@
         <span class="w-10 h-10 rounded-2xl bg-[#f5c542]/15 border border-[#f5c542]/40 flex items-center justify-center text-2xl shadow-inner group-hover:scale-105 transition">🎄</span>
         <span>
           <span class="block font-festive text-2xl sm:text-3xl leading-none text-[#f5c542]">De Grote Kerst Pubquiz</span>
-          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Slimste Mens • LEGO • 24-Game • Lingo • v10.9</span>
+          <span class="block text-[11px] text-emerald-200/75">Pubquiz • Slimste Mens • LEGO • 24-Game • Lingo • v10.10</span>
         </span>
       </button>
 
@@ -200,7 +200,7 @@
 
   <!-- Versiebadge rechtsonder -->
   <div id="version-badge" class="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-[#061611]/90 border border-[#f5c542]/30 text-[11px] font-mono font-bold text-[#f5c542]/90">
-    v10.9 • set v29
+    v10.10 • set v29
   </div>
 
   <!-- Modaal venster (altijd verborgen bij opstarten) -->
@@ -210,10 +210,10 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v10.9 • set v29)
+    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v10.10 • set v29)
     // =========================================================================
     const PEER_PREFIX = 'kerstquiz-';
-    const APP_VERSION = 'v10.9';
+    const APP_VERSION = 'v10.10';
     const DEFAULT_QUESTIONS_VERSION = 29;
     const SHORT_BASE_URL = 'https://kort-hub.github.io/Kerstquiz';
 
@@ -3016,6 +3016,286 @@
         prepareQuestionOrCatIntro();
       }
     }
+
+    function scheduleBotsForQuestion(q) {
+      if (!q) return;
+      const myEpoch = questionEpoch;
+      const bots = players.filter((p) => p.isBot && !p.hasSubmittedAnswer);
+      bots.forEach((bot, bIdx) => {
+        // Spreid 9+ bots soepel over de vragenduur zonder dubbele inzendingen
+        const maxWindow = Math.max(3000, Math.min(10000, (timeLeft - 2) * 1000));
+        const delay = Math.min(maxWindow, 1800 + (bIdx * 450) + Math.random() * 4200);
+        const t = setTimeout(() => {
+          if (phase !== 'question' || hostPausedForEdit || myEpoch !== questionEpoch || bot.hasSubmittedAnswer) return;
+          const lucky = Math.random() < 0.55;
+          let ans = '';
+          if (q.type === 'mc') {
+            const optCount = (q.options && q.options.length) || 4;
+            ans = lucky ? Number(q.correctIndex) : Math.floor(Math.random() * optCount);
+          } else if (q.type === 'lingo') {
+            ans = lucky ? q.word : 'KERST';
+          } else if (q.type === '24game') {
+            ans = lucky ? (q.sampleSolution || '8 * (4 - 2) + 8') : '12 + 10';
+          } else if (q.type === 'order') {
+            ans = lucky ? [...(q.items || [])] : [...(q.options || [])];
+          } else if (q.type === 'open_deur' && Array.isArray(q.answers)) {
+            const count = lucky ? 3 : 1;
+            ans = q.answers.slice(0, count).map((a) => (a.accepted && a.accepted[0]) || a.label);
+          } else if (q.type === 'puzzel' && Array.isArray(q.connections)) {
+            const count = lucky ? 2 : 1;
+            ans = q.connections.slice(0, count).map((c) => c.label);
+          } else if (q.type === 'galerij' && Array.isArray(q.items)) {
+            ans = q.items.map((it) => (Math.random() < (lucky ? 0.65 : 0.3) ? it.name : 'geen idee'));
+          } else if (q.type === 'koppel' && Array.isArray(q.items)) {
+            const wrongPool = getShuffledKoppelThemes(q);
+            ans = q.items.map((it, idx) => (Math.random() < (lucky ? 0.65 : 0.25) ? it.theme : (wrongPool[idx] || '')));
+          } else if (Array.isArray(q.keywords) && q.keywords.length > 0) {
+            ans = lucky ? q.keywords.slice(0, Math.min(3, q.keywords.length)).join(', ') : 'geen idee';
+          } else {
+            ans = 'geen idee';
+          }
+          applyScoredAnswerToPlayer(bot, q, ans);
+          renderHost();
+        }, delay);
+        botTimers.push(t);
+      });
+    }
+
+    function evaluate24Expression(expr, requiredNumbers) {
+      const raw = String(expr || '')
+        .replace(/×/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/−/g, '-')
+        .replace(/=.*/, '')
+        .trim();
+      if (!raw || /[^0-9+\-*/().\s]/.test(raw)) return false;
+
+      const usedNums = (raw.match(/\d+/g) || []).map(Number);
+      if (usedNums.length !== 4) return false;
+
+      if (Array.isArray(requiredNumbers) && requiredNumbers.length === 4) {
+        const a = [...usedNums].sort((x, y) => x - y);
+        const b = [...requiredNumbers].map(Number).sort((x, y) => x - y);
+        for (let i = 0; i < 4; i++) {
+          if (a[i] !== b[i]) return false;
+        }
+      }
+
+      try {
+        const val = Function(`"use strict"; return (${raw});`)();
+        return typeof val === 'number' && Number.isFinite(val) && Math.abs(val - 24) < 0.0001;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function scorePlayerAnswer(q, rawAnswer, playerObj) {
+      let basePoints = 0;
+      let correct = false;
+      let displayText = '';
+      let matchedKeywords = [];
+
+      if (q.type === 'mc') {
+        const chosenIdx = Number(rawAnswer);
+        displayText = (q.options && q.options[chosenIdx]) || String(rawAnswer);
+        correct = chosenIdx === Number(q.correctIndex);
+        if (correct) basePoints = 3;
+      } else if (q.type === '24game') {
+        displayText = String(rawAnswer || '');
+        correct = evaluate24Expression(displayText, q.numbers);
+        if (correct) basePoints = 3;
+      } else if (q.type === 'lingo') {
+        displayText = String(rawAnswer || '').trim().toUpperCase();
+        correct = displayText === String(q.word || '').trim().toUpperCase();
+        if (correct) basePoints = 4;
+      } else if (q.type === 'order') {
+        const arr = Array.isArray(rawAnswer) ? rawAnswer : [];
+        displayText = arr.join(' → ');
+        const target = Array.isArray(q.items) ? q.items : [];
+        let matches = 0;
+        target.forEach((it, idx) => {
+          const cleanTarget = normText(String(it).replace(/\s*\(.*?\)\s*/g, ''));
+          const cleanGiven = normText(String(arr[idx] || '').replace(/\s*\(.*?\)\s*/g, ''));
+          if (cleanTarget && cleanTarget === cleanGiven) matches += 1;
+        });
+        basePoints = matches;
+        correct = target.length > 0 && matches === target.length;
+      } else if (q.type === 'open_deur') {
+        if (Array.isArray(q.answers) && q.answers.length > 0) {
+          const inputs = Array.isArray(rawAnswer)
+            ? rawAnswer.map((x) => String(x || '').trim()).filter(Boolean)
+            : String(rawAnswer || '').split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean);
+          displayText = inputs.join(' • ');
+          const matchedSet = new Set();
+          q.answers.forEach((slot, sIdx) => {
+            const acc = [slot.label, ...(slot.accepted || [])].map(normText).filter(Boolean);
+            const hit = inputs.some((inp) => {
+              const ni = normText(inp);
+              if (!ni || ni.length < 2) return false;
+              return acc.some((kw) => ni.includes(kw) || (kw.length >= 4 && ni.length >= 4 && kw.includes(ni)));
+            });
+            if (hit && !matchedSet.has(sIdx)) {
+              matchedSet.add(sIdx);
+              matchedKeywords.push(String(slot.label || '').split('(')[0].trim());
+            }
+          });
+          basePoints = matchedSet.size;
+          if (matchedSet.size === q.answers.length) basePoints += 1;
+          correct = matchedSet.size > 0;
+        } else {
+          displayText = String(rawAnswer || '').trim();
+          const norm = normText(displayText);
+          matchedKeywords = (q.keywords || []).filter((kw) => matchWholePhrase(norm, normText(kw)));
+          basePoints = Math.min(5, matchedKeywords.length);
+          correct = basePoints > 0;
+        }
+      } else if (q.type === 'puzzel') {
+        const inputs = Array.isArray(rawAnswer)
+          ? rawAnswer.map((x) => String(x || '').trim()).filter(Boolean)
+          : [String(rawAnswer || '').trim()].filter(Boolean);
+        displayText = inputs.join(' • ');
+        const matchedSet = new Set();
+        (q.connections || []).forEach((conn, cIdx) => {
+          const accLabels = [conn.label, ...(conn.accepted || [])].map(normText).filter(Boolean);
+          const connWords = (conn.words || []).map(normText).filter(Boolean);
+          const hit = inputs.some((inp) => {
+            const ni = normText(inp);
+            if (!ni || ni.length < 2) return false;
+            if (accLabels.some((lbl) => ni.includes(lbl) || (ni.length >= 4 && lbl.includes(ni)))) return true;
+            const wordHits = connWords.filter((w) => w && ni.includes(w)).length;
+            return wordHits >= 2;
+          });
+          if (hit && !matchedSet.has(cIdx)) {
+            matchedSet.add(cIdx);
+            matchedKeywords.push(conn.label);
+          }
+        });
+        basePoints = matchedSet.size * 2;
+        correct = basePoints > 0;
+      } else if (q.type === 'galerij') {
+        const items = Array.isArray(q.items) ? q.items : [];
+        const arr = Array.isArray(rawAnswer) ? rawAnswer : [];
+        let hits = 0;
+        const summaryParts = [];
+        items.forEach((it, idx) => {
+          const given = String(arr[idx] || '').trim();
+          const ng = normText(given);
+          const acc = [it.name, ...(it.accepted || [])].map(normText).filter(Boolean);
+          const ok = ng.length >= 2 && acc.some((kw) => ng === kw || ng.includes(kw));
+          if (ok) {
+            hits += 1;
+            matchedKeywords.push(it.name);
+          }
+          if (given) summaryParts.push(`${idx + 1}: ${given}${ok ? ' ✓' : ''}`);
+        });
+        displayText = summaryParts.length > 0 ? summaryParts.join(' • ') : 'Geen antwoorden ingevuld';
+        basePoints = hits;
+        correct = hits > 0;
+      } else if (q.type === 'koppel') {
+        const items = Array.isArray(q.items) ? q.items : [];
+        const arr = Array.isArray(rawAnswer) ? rawAnswer : [];
+        let hits = 0;
+        const summaryParts = [];
+        items.forEach((it, idx) => {
+          const given = String(arr[idx] || '').trim();
+          const ok = given && normText(given) === normText(it.theme);
+          if (ok) {
+            hits += 1;
+            matchedKeywords.push(`#${idx + 1} ${it.theme}`);
+          }
+          if (given) summaryParts.push(`#${idx + 1}: ${given}${ok ? ' ✓' : ''}`);
+        });
+        displayText = summaryParts.length > 0 ? summaryParts.join(' • ') : 'Niets gekoppeld';
+        basePoints = hits;
+        correct = hits > 0;
+      } else {
+        displayText = String(rawAnswer || '').trim();
+        const norm = normText(displayText);
+        const kws = Array.isArray(q.keywords) ? q.keywords : [];
+        const keywordAliases = {
+          'peppa big': ['peppa pig'],
+          'spider man': ['spiderman', 'spider man'],
+          'the legend of zelda': ['zelda'],
+          'super mario': ['mario'],
+          'sonic the hedgehog': ['sonic'],
+          'kpop demon hunters': ['kpop', 'k pop'],
+          'lord of the rings': ['lotr', 'in de ban van de ring'],
+          'creator 3 in 1': ['creator 3in1', '3 in 1', '3in1'],
+          'minifiguren': ['minifigures', 'minifigs', 'minifig'],
+          'gabby s poppenhuis': ['gabbys doll house', 'gabbys dollhouse', 'gabby'],
+          'dreamzzz': ['dreamzz', 'dreamz'],
+          'crocs': ['crocs x lego']
+        };
+        const matchedSet = new Set();
+        kws.forEach((kw) => {
+          const kwNorm = normText(kw);
+          if (!kwNorm) return;
+          const variants = [kwNorm, ...(keywordAliases[kwNorm] || [])];
+          if (variants.some((v) => matchWholePhrase(norm, v))) {
+            if (!matchedSet.has(kwNorm)) {
+              matchedSet.add(kwNorm);
+              matchedKeywords.push(kw);
+            }
+          }
+        });
+        basePoints = Math.min(5, matchedKeywords.length);
+        correct = basePoints > 0;
+      }
+
+      if (playerObj && basePoints > 0) {
+        if (playerObj.activeNerf === 'freeze') {
+          basePoints = Math.max(1, Math.floor(basePoints / 2));
+        }
+        if (playerObj.usedBuffThisQ === 'double') {
+          basePoints *= 2;
+        } else if (playerObj.usedBuffThisQ === 'extratime') {
+          basePoints += 2;
+        }
+      }
+
+      return { correct, points: basePoints, displayText, matchedKeywords };
+    }
+
+    // =========================================================================
+    // 7. HOST WEERGAVE (TV / LAPTOP) — KAMELENRACE & VRAAGSCHERM
+    // =========================================================================
+    function renderCamelTrackSidebar() {
+      const sorted = [...players].sort((a, b) => b.score - a.score);
+      const maxScore = Math.max(25, ...sorted.map((p) => p.score));
+      const scrollClass = phase === 'minigame' ? '' : 'max-h-[42vh] overflow-y-auto pr-1';
+
+      return `
+        <div class="rounded-3xl bg-[#09231b]/95 border border-white/15 p-4 sm:p-5 space-y-3 shadow-xl">
+          <div class="flex items-center justify-between text-xs font-extrabold">
+            <span class="text-[#f5c542]">🐪 Kamelenrace Tussenstand (${sorted.length})</span>
+            <span class="text-emerald-200/75">Finish 🏁</span>
+          </div>
+          ${sorted.length === 0 ? `
+            <p class="text-xs text-white/45 text-center py-2">Nog geen spelers in de race.</p>
+          ` : `
+            <div class="space-y-2.5 ${scrollClass}">
+              ${sorted.map((p) => {
+                const pct = Math.min(92, Math.max(4, Math.round((p.score / maxScore) * 90)));
+                return `
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between text-xs font-bold">
+                      <span class="truncate pr-2">${escapeHtml(p.avatar)} ${escapeHtml(p.name)}</span>
+                      <span class="font-mono text-[#f5c542] shrink-0">${p.score} pt</span>
+                    </div>
+                    <div class="relative h-6 rounded-full bg-black/45 border border-white/10 overflow-hidden flex items-center px-2">
+                      <div class="h-full bg-gradient-to-r from-emerald-600/40 to-[#f5c542]/40 transition-all duration-500" style="width:${pct}%"></div>
+                      <span class="absolute text-base transition-all duration-500" style="left:calc(${pct}% - 10px)">🐪</span>
+                      <span class="ml-auto text-xs opacity-70">🏁</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
     function renderHostDynamicQBody(q, isRevealed) {
       const show24Numbers = q.type === '24game' && !q.imageUrl && Array.isArray(q.numbers) && q.numbers.length === 4;
       const shuffledPuzWords = q.type === 'puzzel' ? getShuffledPuzzleWords(q) : [];
@@ -3237,7 +3517,7 @@
       return `
         <div class="rounded-3xl bg-[#09231b]/95 border border-white/15 p-4 sm:p-5 space-y-3 shadow-xl">
           <div class="text-xs font-extrabold text-[#f5c542]">Inzendingen &amp; extra punten toekennen</div>
-          <div class="space-y-2.5">
+          <div class="space-y-2.5 max-h-[42vh] overflow-y-auto pr-1">
             ${players.length === 0 ? '<p class="text-xs text-white/45">Wachten op spelers...</p>' : players.map((p) => {
               const statusBadge = p.hasSubmittedAnswer
                 ? (isRevealed ? (p.lastPoints > 0 ? `<span class="text-emerald-300 font-mono text-xs">+${p.lastPoints}</span>` : '') : '<span class="text-emerald-300 text-[11px]">✓ Binnen</span>')
@@ -3507,254 +3787,6 @@
       if (phase === 'minigame') {
         hostMountedShellKey = '';
         cleanupHostYtPlayer();
-        main.innerHTML = `
-          <div class="w-full grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-            <div class="lg:col-span-2 rounded-3xl bg-[#09231b]/95 border border-white/15 p-5 sm:p-7 space-y-5 shadow-2xl">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <span class="px-3 py-1 rounded-full ${SLIMSTE_MENS_CATEGORIES.has(q.category) ? 'bg-amber-500/25 text-amber-200' : (EXTRA_GAME_CATEGORIES.has(q.category) ? 'bg-purple-500/25 text-purple-200' : 'bg-[#f5c542]/20 text-[#f5c542]')} text-xs font-extrabold">${escapeHtml(q.category)}</span>
-                  <span class="text-xs font-bold text-emerald-200/75">Vraag ${currentQIdx + 1} van ${activeQuizQuestions.length}</span>
-                </div>
-                <div class="flex items-center gap-2">
-                  <div id="host-timer-pill" class="px-3.5 py-1.5 rounded-xl bg-black/50 border border-[#f5c542]/40 font-mono text-sm font-extrabold text-[#f5c542]">
-                    ${isRevealed ? 'Tijd om' : (hostPausedForEdit ? `⏸ Gepauzeerd (${timeLeft}s)` : `⏱️ ${timeLeft}s`)}
-                  </div>
-                </div>
-              </div>
-
-              <h1 class="text-2xl sm:text-3xl font-extrabold text-white leading-snug">${escapeHtml(q.prompt)}</h1>
-
-              ${q.imageUrl ? renderHostImage(q.imageUrl, q.category) : ''}
-              ${q.youtubeId ? renderHostMedia(q, isRevealed) : ''}
-
-              ${show24Numbers ? `
-                <div class="grid grid-cols-4 gap-3 max-w-md mx-auto">
-                  ${q.numbers.map((n) => `
-                    <div class="rounded-2xl bg-black/50 border border-[#f5c542]/45 py-4 text-center font-mono text-2xl font-extrabold text-[#f5c542]">${n}</div>
-                  `).join('')}
-                </div>
-              ` : ''}
-
-              ${q.type === 'order' && !isRevealed && Array.isArray(q.options) ? `
-                <div class="flex flex-wrap justify-center gap-2.5">
-                  ${q.options.map((it) => `
-                    <span class="px-4 py-2.5 rounded-2xl bg-black/45 border border-[#f5c542]/30 text-sm font-extrabold text-white shadow">${escapeHtml(it)}</span>
-                  `).join('')}
-                </div>
-              ` : ''}
-
-              ${q.type === 'open_deur' && Array.isArray(q.answers) ? `
-                <div class="space-y-2.5">
-                  ${q.answers.map((ansObj, idx) => {
-                    const barShown = isRevealed || !!hostOpenDeurRevealed[idx];
-                    return `
-                      <button
-                        type="button"
-                        data-action="host-toggle-od-bar"
-                        data-idx="${idx}"
-                        class="w-full text-left rounded-2xl border px-4 py-3.5 transition flex items-center justify-between gap-3 cursor-pointer ${barShown ? 'bg-emerald-500/20 border-emerald-400/60 text-white' : 'bg-black/45 border-[#f5c542]/30 text-emerald-100/70 hover:bg-black/60'}"
-                      >
-                        <div class="flex items-center gap-3">
-                          <span class="w-8 h-8 rounded-xl flex items-center justify-center font-mono font-black text-sm ${barShown ? 'bg-emerald-400 text-[#05140f]' : 'bg-[#f5c542]/20 text-[#f5c542]'}">${idx + 1}</span>
-                          <span class="font-extrabold text-sm sm:text-base">${barShown ? escapeHtml(ansObj.label) : '•••••••••••• (klik om tussendoor te onthullen)'}</span>
-                        </div>
-                        <span class="text-xs font-bold opacity-75">${barShown ? '✓' : '👁'}</span>
-                      </button>
-                    `;
-                  }).join('')}
-                </div>
-              ` : ''}
-
-              ${q.type === 'puzzel' ? (
-                !isRevealed ? `
-                  <div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
-                    ${shuffledPuzWords.map((w) => `
-                      <div class="rounded-xl bg-black/45 border border-white/20 px-3 py-3.5 text-center font-extrabold text-xs sm:text-sm text-white shadow">${escapeHtml(w)}</div>
-                    `).join('')}
-                  </div>
-                ` : `
-                  <div class="space-y-3">
-                    ${(q.connections || []).map((conn, cIdx) => `
-                      <div class="rounded-2xl border p-3.5 space-y-2 ${puzColors[cIdx % puzColors.length]}">
-                        <div class="font-extrabold text-sm uppercase tracking-wider">Thema ${cIdx + 1}: ${escapeHtml(conn.label)}</div>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                          ${(conn.words || []).map((w) => `
-                            <div class="rounded-xl bg-black/35 border border-white/15 px-2.5 py-2 text-center font-bold text-xs text-white">${escapeHtml(w)}</div>
-                          `).join('')}
-                        </div>
-                      </div>
-                    `).join('')}
-                  </div>
-                `
-              ) : ''}
-
-              ${q.type === 'galerij' && Array.isArray(q.items) ? `
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  ${q.items.map((it, idx) => `
-                    <div class="rounded-2xl bg-black/50 border ${isRevealed ? 'border-emerald-400/50' : 'border-white/15'} overflow-hidden flex flex-col">
-                      <div class="relative aspect-square bg-black/70 flex items-center justify-center overflow-hidden">
-                        <img
-                          src="${escapeHtml(it.imageUrl)}"
-                          alt="Foto ${idx + 1}"
-                          class="w-full h-full object-cover"
-                          onerror="this.classList.add('hidden');if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');"
-                        />
-                        <div class="hidden p-2 text-[10px] text-amber-200 text-center">Foto ${idx + 1} kon niet laden</div>
-                        <span class="absolute top-1.5 left-1.5 w-6 h-6 rounded-lg bg-black/80 border border-[#f5c542]/60 font-mono text-xs font-black text-[#f5c542] flex items-center justify-center">${idx + 1}</span>
-                      </div>
-                      <div class="px-2 py-2 text-center text-xs font-extrabold ${isRevealed ? 'text-emerald-200 bg-emerald-500/15' : 'text-white/50'}">
-                        ${isRevealed ? escapeHtml(it.name) : '?'}
-                      </div>
-                    </div>
-                  `).join('')}
-                </div>
-              ` : ''}
-
-              ${q.type === 'koppel' && Array.isArray(q.items) ? `
-                <div class="space-y-3">
-                  <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                    ${q.items.map((it, idx) => `
-                      <div class="rounded-2xl bg-black/50 border ${isRevealed ? 'border-emerald-400/60' : 'border-white/15'} overflow-hidden flex flex-col">
-                        <div class="relative aspect-square bg-black/70 flex items-center justify-center overflow-hidden">
-                          <img
-                            src="${escapeHtml(it.imageUrl)}"
-                            alt="Afbeelding ${idx + 1}"
-                            class="w-full h-full object-cover"
-                            onerror="this.classList.add('hidden');if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');"
-                          />
-                          <div class="hidden p-2 text-[10px] text-amber-200 text-center">Zet <span class="font-mono">${escapeHtml(it.imageUrl)}</span> op GitHub</div>
-                          <span class="absolute top-1.5 left-1.5 w-6 h-6 rounded-lg bg-black/80 border border-[#f5c542]/60 font-mono text-xs font-black text-[#f5c542] flex items-center justify-center">${idx + 1}</span>
-                        </div>
-                        <div class="px-1.5 py-2 text-center text-[11px] font-extrabold leading-tight ${isRevealed ? 'text-emerald-200 bg-emerald-500/15' : 'text-white/55'}">
-                          ${isRevealed ? escapeHtml(it.theme) : '?'}
-                        </div>
-                      </div>
-                    `).join('')}
-                  </div>
-                  ${!isRevealed ? `
-                    <div class="rounded-2xl bg-black/40 border border-white/15 p-3 space-y-2">
-                      <div class="text-[11px] font-extrabold text-[#f5c542] text-center">Kies uit deze ${q.items.length} thema’s (door elkaar gezet):</div>
-                      <div class="flex flex-wrap justify-center gap-1.5">
-                        ${getShuffledKoppelThemes(q).map((t) => `
-                          <span class="px-2.5 py-1 rounded-xl bg-white/10 border border-white/15 text-xs font-bold text-white">${escapeHtml(t)}</span>
-                        `).join('')}
-                      </div>
-                    </div>
-                  ` : ''}
-                </div>
-              ` : ''}
-
-              ${q.type === 'mc' && Array.isArray(q.options) ? `
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  ${q.options.map((opt, idx) => {
-                    const isRight = isRevealed && idx === Number(q.correctIndex);
-                    return `
-                      <div class="rounded-2xl px-4 py-3.5 border font-bold text-sm flex items-center gap-3 ${isRight ? 'bg-emerald-500/25 border-emerald-400 text-emerald-100' : 'bg-black/35 border-white/10 text-white'}">
-                        <span class="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center font-mono text-xs">${['A', 'B', 'C', 'D', 'E'][idx] || idx + 1}</span>
-                        <span>${escapeHtml(opt)}</span>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-              ` : ''}
-
-              ${isRevealed ? `
-                <div class="rounded-2xl bg-emerald-500/15 border border-emerald-400/45 p-4 sm:p-5 space-y-3">
-                  <div class="flex flex-col sm:flex-row gap-4 items-start justify-between">
-                    <div class="space-y-1">
-                      <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Juiste antwoord &amp; uitleg</div>
-                      <div class="text-lg sm:text-xl font-extrabold text-white">${escapeHtml(rightAnswerText)}</div>
-                      ${q.explanation ? `<p class="text-xs sm:text-sm text-emerald-100/85">${escapeHtml(q.explanation)}</p>` : ''}
-                    </div>
-                    ${q.revealImageUrl ? `
-                      <div class="shrink-0 w-28 sm:w-36">
-                        <img src="${escapeHtml(q.revealImageUrl)}" alt="Antwoord-afbeelding" class="w-full rounded-xl border border-white/20 shadow-lg" onerror="this.style.display='none'" />
-                      </div>
-                    ` : ''}
-                  </div>
-                </div>
-              ` : ''}
-
-              ${revealPowerupEvents.length > 0 ? `
-                <div class="rounded-2xl bg-[#f5c542]/15 border border-[#f5c542]/40 px-4 py-2.5 text-xs font-bold text-[#f5c542] space-y-1">
-                  ${revealPowerupEvents.map((ev) => `<div>⚡ ${escapeHtml(ev)}</div>`).join('')}
-                </div>
-              ` : ''}
-
-              <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-                <div class="flex flex-wrap gap-2.5">
-                  ${!isRevealed ? `
-                    <button type="button" data-action="reveal-now" class="px-6 py-3 rounded-2xl bg-[#f5c542] hover:bg-[#ffd666] text-[#061611] font-extrabold text-sm shadow-lg cursor-pointer">
-                      Toon antwoord →
-                    </button>
-                  ` : `
-                    <button type="button" data-action="next-question" class="px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-[#05140f] font-extrabold text-sm shadow-lg cursor-pointer">
-                      ${isLastQuestion ? 'Bekijk eindstand 🏆 →' : 'Volgende vraag →'}
-                    </button>
-                    <button type="button" data-action="start-minigame" class="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-extrabold text-[#f5c542] cursor-pointer">
-                      🐪 Tussenspel: Kamelenrace
-                    </button>
-                  `}
-                </div>
-
-                <!-- Live herstel- & herstartknoppen tijdens de quiz -->
-                <div class="flex flex-wrap gap-2">
-                  <button type="button" data-action="live-edit-q" class="px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-xs font-extrabold text-amber-200 cursor-pointer" title="Pauzeer en herstel een fout in deze vraag">
-                    ✏️ Herstel / bewerk
-                  </button>
-                  <button type="button" data-action="live-restart-confirm" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white cursor-pointer" title="Speel deze vraag opnieuw">
-                    🔄 Opnieuw
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div class="space-y-5">
-              ${renderCamelTrackSidebar()}
-
-              <div class="rounded-3xl bg-[#09231b]/95 border border-white/15 p-4 sm:p-5 space-y-3 shadow-xl">
-                <div class="text-xs font-extrabold text-[#f5c542]">Inzendingen &amp; extra punten toekennen</div>
-                <div class="space-y-2.5">
-                  ${players.length === 0 ? '<p class="text-xs text-white/45">Wachten op spelers...</p>' : players.map((p) => {
-                    const statusBadge = p.hasSubmittedAnswer
-                      ? (isRevealed ? (p.lastPoints > 0 ? `<span class="text-emerald-300 font-mono text-xs">+${p.lastPoints}</span>` : '') : '<span class="text-emerald-300 text-[11px]">✓ Binnen</span>')
-                      : '<span class="text-white/40 text-[11px]">Denkt na...</span>';
-
-                    return `
-                      <div class="rounded-2xl bg-black/40 border border-white/10 p-3 space-y-1.5">
-                        <div class="flex items-center justify-between gap-2">
-                          <div class="font-extrabold text-xs text-white flex items-center gap-1.5">
-                            <span>${escapeHtml(p.avatar)}</span>
-                            <span>${escapeHtml(p.name)}</span>
-                          </div>
-                          <div class="flex items-center gap-1.5">
-                            ${statusBadge}
-                            <button type="button" data-action="adjust-score" data-id="${escapeHtml(p.id)}" data-delta="1" class="px-2 py-0.5 rounded bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-200 font-mono text-xs font-extrabold cursor-pointer">+1</button>
-                            <button type="button" data-action="adjust-score" data-id="${escapeHtml(p.id)}" data-delta="-1" class="px-2 py-0.5 rounded bg-rose-500/25 hover:bg-rose-500/40 text-rose-200 font-mono text-xs font-extrabold cursor-pointer">−1</button>
-                          </div>
-                        </div>
-
-                        ${isRevealed ? `
-                          <div class="rounded-xl bg-black/45 px-2.5 py-1.5 text-[11px] text-emerald-100/85 break-words">
-                            <span class="text-emerald-300 font-bold">Antwoord:</span> ${escapeHtml(p.lastAnswer || 'Nog geen antwoord')}
-                            ${Array.isArray(p.lastKeywords) && p.lastKeywords.length > 0 ? `
-                              <div class="text-[10px] text-[#f5c542] mt-0.5">Goed (${p.lastKeywords.length}): ${escapeHtml(p.lastKeywords.join(', '))}</div>
-                            ` : ''}
-                          </div>
-                        ` : ''}
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      // 4. KAMELENRACE TUSSENSPEL (HOST)
-      if (phase === 'minigame') {
         main.innerHTML = `
           <div class="w-full max-w-4xl rounded-3xl bg-[#09231b]/95 border border-[#f5c542]/40 p-6 sm:p-8 space-y-6 shadow-2xl">
             <div class="flex flex-wrap items-center justify-between gap-3">
