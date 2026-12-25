@@ -97,8 +97,8 @@
     input[type="range"].kerst-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 16px;
-      height: 16px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
       background: #f5c542;
       cursor: pointer;
@@ -144,7 +144,7 @@
           ↻
         </button>
 
-        <!-- Alleen zichtbaar voor de Quizmaster (nooit voor deelnemers) -->
+        <!-- Alleen zichtbaar voor de Quizmaster -->
         <button type="button" id="btn-playlist-toggle" data-action="toggle-playlist" class="hidden px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white cursor-pointer">
           🎧 Playlist
         </button>
@@ -205,7 +205,7 @@
 
   <!-- Versiebadge rechtsonder -->
   <div id="version-badge" class="fixed bottom-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-[#061611]/90 border border-[#f5c542]/30 text-[11px] font-mono font-bold text-[#f5c542]/90">
-    v11.2 • set v29
+    v11.3 • set v29
   </div>
 
   <!-- Modaal venster (altijd verborgen bij opstarten) -->
@@ -232,10 +232,10 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v11.2 • set v29)
+    // 1. CONSTANTEN, CATEGORIEËN, POWER-UPS & VRAGENSET (v11.3 • set v29)
     // =========================================================================
     const PEER_PREFIX = 'kerstquiz-';
-    const APP_VERSION = 'v11.2';
+    const APP_VERSION = 'v11.3';
     const DEFAULT_QUESTIONS_VERSION = 29;
     const SHORT_BASE_URL = 'https://kort-hub.github.io/Kerstquiz';
 
@@ -252,6 +252,8 @@
       'Film & Series',
       'Sport & Actualiteiten',
       'Games & Nostalgie',
+      'Schattingsspel',
+      'Wie van de familie...',
       'Wat weet jij...',
       'Open Deur',
       'Puzzel',
@@ -352,7 +354,7 @@
       }
     ];
 
-    // Alle 54 LEGO-thema's (zonder 'Overig') + geaccepteerde schrijfwijzen
+    // Alle 54 officiële LEGO-thema's (zonder 'Overig') + geaccepteerde schrijfwijzen
     const LEGO_THEMES = [
       { label: 'Animal Crossing', aliases: ['animal crossing'] },
       { label: 'Architecture', aliases: ['architecture'] },
@@ -835,6 +837,56 @@
         "explanation": "De oorspronkelijke PlayStation kwam op 3 december 1994 uit in Japan."
       },
       {
+        "id": "schat_1",
+        "category": "Schattingsspel",
+        "type": "schatting",
+        "time": 45,
+        "prompt": "Hoeveel miljoen kerstbomen worden er elk jaar in Nederland verkocht?",
+        "targetValue": 2.5,
+        "min": 0,
+        "max": 10,
+        "step": 0.1,
+        "unit": "miljoen",
+        "explanation": "In Nederland worden jaarlijks ongeveer 2,5 miljoen echte kerstbomen verkocht."
+      },
+      {
+        "id": "schat_2",
+        "category": "Schattingsspel",
+        "type": "schatting",
+        "time": 45,
+        "prompt": "Hoeveel meter lang is de Zeelandbrug over de Oosterschelde (de langste brug van Nederland)?",
+        "targetValue": 5022,
+        "min": 1000,
+        "max": 10000,
+        "step": 1,
+        "unit": "meter",
+        "explanation": "De Zeelandbrug (geopend in 1965) is precies 5.022 meter lang."
+      },
+      {
+        "id": "fam_1",
+        "category": "Wie van de familie...",
+        "type": "familie",
+        "time": 40,
+        "prompt": "Wie van de familie is het eerst ongeduldig tijdens het gourmetten of wachten op het eten?",
+        "explanation": "De meerderheid bepaalt! Iedereen die op de winnaar stemde krijgt punten."
+      },
+      {
+        "id": "fam_2",
+        "category": "Wie van de familie...",
+        "type": "familie",
+        "time": 40,
+        "prompt": "Wie van de familie zingt het hardst mee (al dan niet vals) met de Top 2000?",
+        "explanation": "De meerderheid bepaalt! Iedereen die op de winnaar stemde krijgt punten."
+      },
+      {
+        "id": "fam_3",
+        "category": "Wie van de familie...",
+        "type": "familie",
+        "time": 40,
+        "prompt": "Wie van de familie zou in een kerstfilm per ongeluk het hele kerstdiner laten aanbranden?",
+        "explanation": "De meerderheid bepaalt! Iedereen die op de winnaar stemde krijgt punten."
+      },
+      {
         "id": "wwj_1",
         "category": "Wat weet jij...",
         "type": "wat_weet_jij",
@@ -1187,7 +1239,7 @@
     let myAvatar = AVATARS[0];
 
     let players = [];
-    let phase = 'lobby'; // 'lobby' | 'cat_intro' | 'question' | 'reveal' | 'minigame' | 'podium'
+    let phase = 'lobby'; // 'lobby' | 'cat_intro' | 'question' | 'reveal' | 'minigame' | 'snake' | 'podium'
     let activeQuizQuestions = [];
     let currentQIdx = 0;
     let lastAnnouncedCategory = '';
@@ -1245,6 +1297,7 @@
     let koppelListScrollTop = 0;
     let openDeurInputs = { qId: '', values: ['', '', '', ''] };
     let puzzelInputs = { qId: '', values: ['', '', ''] };
+    let schattingState = { qId: '', value: 0 };
 
     let lastRevealKey = '';
     let shopSelectedItemId = null;
@@ -1255,6 +1308,16 @@
     let kermisBallsUsed = 0;
     let kermisRoundScore = 0;
     let kermisCleanupFn = null;
+
+    // Kerst-Slangenarena status (host engine + telefoon controller)
+    const SNAKE_COLORS = ['#f5c542', '#34d399', '#fb7185', '#60a5fa', '#c084fc', '#fb923c', '#2dd4bf', '#f472b6', '#a3e635', '#facc15', '#38bdf8', '#f87171'];
+    let snakeEngine = null;
+    let snakeAwardsApplied = false;
+    let snakePrevPhase = 'lobby';
+    let snakeLastFinishSummary = [];
+    let snakePlayerHud = null;
+    let snakeCtrlCleanupFn = null;
+    let snakeCtrlState = { left: false, right: false, boost: false, lastTurn: 0, lastBoost: false };
 
     let editorSelectedIdx = 0;
     let editorFilterCat = 'ALL';
@@ -1345,6 +1408,13 @@
       return deterministicShuffle(themes, `koppel_${(q && q.id) || themes.join('|')}`);
     }
 
+    function formatNlNumber(val, step) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return '0';
+      const decimals = Number(step) > 0 && Number(step) < 1 ? (String(step).split('.')[1] || '').length : 0;
+      return n.toLocaleString('nl-NL', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
     function preloadGalleryImages(q) {
       if (!q || (q.type !== 'galerij' && q.type !== 'koppel') || !Array.isArray(q.items)) return;
       q.items.forEach((it) => {
@@ -1380,18 +1450,15 @@
         if (!q || !q.id) return;
         const emb = embeddedById.get(q.id);
 
-        // Vraag 1 (kw_1): upgrade oude 4-daagse naar 7 feestdagen (2027)
         if (q.id === 'kw_1' && (!Array.isArray(q.items) || q.items.length < 7) && emb) {
           Object.assign(q, JSON.parse(JSON.stringify(emb)));
         }
 
-        // Categorie-opschoningen
         if (q.category === 'Kerst & Winter') q.category = 'Kerst & Feestdagen';
         if (q.id === 'act_5') q.category = 'Muziek & Filmmuziek';
         if (q.id === 'act_2' || q.id === 'act_8') q.category = 'Games & Nostalgie';
         if (q.category === 'Sport, Actualiteiten & Games') q.category = 'Sport & Actualiteiten';
 
-        // Muziek: 50s / 10s wachten / 30s fragment / audio-modus
         if (q.category === 'Muziek & Filmmuziek') {
           q.time = 50;
           if (q.youtubeId) {
@@ -1407,19 +1474,10 @@
           q.youtubeMode = 'topbar';
         }
 
-        // Verwijder oude maker-notities uit uitleg & prompts
         if (q.id === 'gal_apparaten' && Array.isArray(q.items) && q.items.some((it) => it && it.name === 'Oven') && emb) {
           Object.assign(q, JSON.parse(JSON.stringify(emb)));
         }
-        if (q.id === '24_6' && emb && String(q.sampleSolution || '').includes('Elke geldige som')) {
-          q.sampleSolution = emb.sampleSolution;
-          q.explanation = emb.explanation;
-        }
-        if (q.id === '24_7' && emb && String(q.sampleSolution || '').includes('Elke geldige som')) {
-          q.sampleSolution = emb.sampleSolution;
-          q.explanation = emb.explanation;
-        }
-        if (q.id === '24_8' && emb && String(q.sampleSolution || '').includes('Elke geldige som')) {
+        if ((q.id === '24_6' || q.id === '24_7' || q.id === '24_8') && emb && String(q.sampleSolution || '').includes('Elke geldige som')) {
           q.sampleSolution = emb.sampleSolution;
           q.explanation = emb.explanation;
         }
@@ -1432,8 +1490,8 @@
         }
       });
 
-      // Voeg nieuwe standaardvragen toe als ze nog ontbreken (bijv. puz_3/4/5, wwj_lego, koppel_lego)
-      ['wwj_lego', 'puz_3', 'puz_4', 'puz_5', 'koppel_lego'].forEach((id) => {
+      // Voeg nieuwe standaardvragen eenmalig toe als ze nog ontbreken
+      ['wwj_lego', 'puz_3', 'puz_4', 'puz_5', 'koppel_lego', 'schat_1', 'schat_2', 'fam_1', 'fam_2', 'fam_3'].forEach((id) => {
         if (!existingIds.has(id) && embeddedById.has(id)) {
           list.push(JSON.parse(JSON.stringify(embeddedById.get(id))));
         }
@@ -1932,6 +1990,8 @@
       phase = 'lobby';
       clearInterval(playerTimerInterval);
       stopHostYtTicker();
+      stopHostSnakeArena();
+      unmountPlayerSnakeController();
       updateHeaderControls();
       const main = document.getElementById('main-content');
       if (!main) return;
@@ -2144,6 +2204,10 @@
         word: q.type === 'lingo' ? q.word : undefined,
         lingoBonusPos: q.lingoBonusPos,
         lingoBonusChar: q.lingoBonusChar,
+        min: q.type === 'schatting' ? (Number(q.min) || 0) : undefined,
+        max: q.type === 'schatting' ? (Number(q.max) || 100) : undefined,
+        step: q.type === 'schatting' ? (Number(q.step) || 1) : undefined,
+        unit: q.type === 'schatting' ? (q.unit || '') : undefined,
         hint: q.hint || q.explanation || '',
         gridWords: q.type === 'puzzel' ? getShuffledPuzzleWords(q) : undefined,
         answerCount: q.type === 'open_deur' ? ((q.answers && q.answers.length) || 4) : undefined,
@@ -2167,6 +2231,8 @@
         geoguessrUrl,
         murdokuUrl,
         murdokuLabel,
+        snakeFinished: phase === 'snake' ? Boolean(snakeEngine && snakeEngine.finished) : false,
+        snakeResults: phase === 'snake' && snakeEngine && snakeEngine.finished ? snakeLastFinishSummary : [],
         players: players.map((p) => ({
           id: p.id,
           name: p.name,
@@ -2318,6 +2384,18 @@
         return;
       }
 
+      if (msg.type === 'snake_input') {
+        if (phase === 'snake' && snakeEngine && snakeEngine.snakes) {
+          const sn = snakeEngine.snakes.find((s) => s.id === String(msg.clientId || ''));
+          if (sn) {
+            const t = Number(msg.turn);
+            sn.turn = t < 0 ? -1 : (t > 0 ? 1 : 0);
+            sn.boost = Boolean(msg.boost);
+          }
+        }
+        return;
+      }
+
       if (msg.type === 'buy_powerup') {
         const pl = players.find((p) => p.id === msg.clientId);
         const item = POWERUPS.find((x) => x.id === msg.itemId);
@@ -2449,7 +2527,13 @@
               renderPlayer();
               return;
             }
+            if (msg.type === 'snake_hud') {
+              snakePlayerHud = msg;
+              updatePlayerSnakeHudUi();
+              return;
+            }
             if (msg.type === 'state') {
+              const prevPhase = latestState ? latestState.phase : '';
               const prevQKey = latestState && latestState.question ? `${latestState.phase}_${latestState.qIdx}_${latestState.question.id}` : '';
               const nextQKey = msg.question ? `${msg.phase}_${msg.qIdx}_${msg.question.id}` : `${msg.phase}_${msg.qIdx}_none`;
               const isSameActiveQuestion = (
@@ -2457,6 +2541,17 @@
                 prevQKey === nextQKey &&
                 !playerAnsweredThisQ
               );
+              const isSameActiveSnake = (
+                msg.phase === 'snake' &&
+                prevPhase === 'snake' &&
+                !msg.snakeFinished &&
+                document.getElementById('snake-btn-left')
+              );
+
+              if (msg.phase !== 'snake' && prevPhase === 'snake') {
+                unmountPlayerSnakeController();
+                snakePlayerHud = null;
+              }
 
               if (msg.phase === 'question' && prevQKey !== nextQKey) {
                 playerAnsweredThisQ = false;
@@ -2469,6 +2564,7 @@
                 koppelListScrollTop = 0;
                 openDeurInputs = { qId: '', values: ['', '', '', ''] };
                 puzzelInputs = { qId: '', values: ['', '', ''] };
+                schattingState = { qId: '', value: 0 };
                 lingoQuestionId = '';
                 orderQuestionId = '';
                 if (msg.question && (msg.question.type === 'galerij' || msg.question.type === 'koppel')) {
@@ -2484,6 +2580,9 @@
                 const pScore = document.getElementById('player-score-inline');
                 const meNow = (msg.players || []).find((p) => p.id === myClientId);
                 if (pScore && meNow) pScore.textContent = `${meNow.score} pt`;
+              } else if (isSameActiveSnake) {
+                // Houd de knoppen intact zodat de vinger op het scherm niet losraakt
+                updatePlayerSnakeHudUi();
               } else {
                 renderPlayer();
               }
@@ -2721,6 +2820,96 @@
         p.lastSpeedRank = 0;
       });
 
+      // Schattingsspel: rangschik op afstand tot targetValue (dichtstbij = 100, 95, 90...)
+      if (q.type === 'schatting') {
+        const target = Number(q.targetValue) || 0;
+        const step = Number(q.step) || 1;
+        const unit = q.unit || '';
+        const ranked = [];
+
+        players.forEach((p) => {
+          if (!p.hasAnswered) {
+            p.lastAnswer = '';
+            p.lastKeywords = [];
+            return;
+          }
+          const num = parseFloat(String(p.answerRaw || '').replace(',', '.'));
+          if (!Number.isFinite(num)) {
+            p.lastAnswer = String(p.answerRaw || '');
+            p.lastKeywords = [];
+            return;
+          }
+          const diff = Math.abs(num - target);
+          p.lastAnswer = `${formatNlNumber(num, step)}${unit ? ' ' + unit : ''} (± ${formatNlNumber(diff, step)})`;
+          p.lastKeywords = [];
+          ranked.push({ p, diff, time: p.answerTimeMs ?? 999999 });
+        });
+
+        ranked.sort((a, b) => (Math.abs(a.diff - b.diff) > 0.0001 ? a.diff - b.diff : a.time - b.time));
+        let rankCounter = 0;
+        let prevDiff = null;
+        ranked.forEach((entry, idx) => {
+          if (prevDiff === null || Math.abs(entry.diff - prevDiff) > 0.0001) {
+            rankCounter = idx + 1;
+            prevDiff = entry.diff;
+          }
+          let pts = Math.max(5, 100 - (rankCounter - 1) * 5);
+          const pl = entry.p;
+          const nerf = pl.activeNerfSnapshot || pl.activeNerf;
+          if (nerf === 'freeze') pts = Math.max(5, Math.round(pts / 2));
+          if (pl.usedBuffThisQ === 'double') pts *= 2;
+          else if (pl.usedBuffThisQ === 'extratime') pts += 50;
+
+          pl.lastPoints = pts;
+          pl.lastCorrect = pts > 0;
+          pl.lastSpeedRank = rankCounter;
+          pl.score += pts;
+        });
+        return;
+      }
+
+      // Wie van de familie...: meerderheid wint! Stemmers op top-genoemde(n) scoren punten
+      if (q.type === 'familie') {
+        const counts = {};
+        players.forEach((p) => {
+          if (!p.hasAnswered || !p.answerRaw) {
+            p.lastAnswer = '';
+            p.lastKeywords = [];
+            return;
+          }
+          const votedId = String(p.answerRaw);
+          const targetPl = players.find((x) => x.id === votedId);
+          p.lastAnswer = targetPl ? `${targetPl.avatar} ${targetPl.name}` : votedId;
+          p.lastKeywords = [];
+          if (targetPl) counts[votedId] = (counts[votedId] || 0) + 1;
+        });
+
+        const maxVotes = Math.max(0, ...Object.values(counts));
+        const winners = new Set(Object.keys(counts).filter((id) => maxVotes > 0 && counts[id] === maxVotes));
+        const matched = players
+          .filter((p) => p.hasAnswered && winners.has(String(p.answerRaw)))
+          .sort((a, b) => (a.answerTimeMs ?? 999999) - (b.answerTimeMs ?? 999999));
+
+        const rankMap = new Map();
+        matched.forEach((p, idx) => rankMap.set(p.id, idx + 1));
+
+        players.forEach((pl) => {
+          if (!matched.includes(pl)) return;
+          const speedRank = rankMap.get(pl.id) || 0;
+          let pts = speedBonusEnabled ? Math.max(5, 100 - (speedRank - 1) * 5) : 100;
+          const nerf = pl.activeNerfSnapshot || pl.activeNerf;
+          if (nerf === 'freeze') pts = Math.max(5, Math.round(pts / 2));
+          if (pl.usedBuffThisQ === 'double') pts *= 2;
+          else if (pl.usedBuffThisQ === 'extratime') pts += 50;
+
+          pl.lastPoints = pts;
+          pl.lastCorrect = true;
+          pl.lastSpeedRank = speedRank;
+          pl.score += pts;
+        });
+        return;
+      }
+
       const isSingleExact = q.type === 'mc' || q.type === '24game' || q.type === 'lingo';
       const scored = players.map((p) => {
         if (!p.hasAnswered) {
@@ -2734,15 +2923,12 @@
         return { p, rawPoints: res.basePoints, isPerfect: res.isPerfect, displayText: res.displayText, matchedKeywords: res.matchedKeywords };
       });
 
-      // Snelheidsrangschikking (100, 95, 90, ... min 5) voor alle goede / 100%-inzendingen
       const speedEligible = scored
         .filter((s) => (isSingleExact ? s.rawPoints > 0 : s.isPerfect))
         .sort((a, b) => (a.p.answerTimeMs ?? 999999) - (b.p.answerTimeMs ?? 999999));
 
       const rankMap = new Map();
-      speedEligible.forEach((entry, idx) => {
-        rankMap.set(entry.p.id, idx + 1);
-      });
+      speedEligible.forEach((entry, idx) => rankMap.set(entry.p.id, idx + 1));
 
       scored.forEach((entry) => {
         const pl = entry.p;
@@ -2753,7 +2939,6 @@
           pts = Math.max(5, 100 - (speedRank - 1) * 5);
         }
 
-        // Power-ups tellen alleen als je echt punten hebt behaald (fout = altijd 0 pt)
         if (pts > 0) {
           const nerf = pl.activeNerfSnapshot || pl.activeNerf;
           if (nerf === 'freeze') pts = Math.max(5, Math.round(pts / 2));
@@ -2802,7 +2987,6 @@
       setTimeout(() => playTone(659.25, 0.24, 'triangle', 0.07), 140);
       broadcastState();
 
-      // Als YouTube actief is op het scherm, open de video + antwoorden zonder het iframe te herladen
       const ytEl = document.getElementById('host-yt-clip');
       if (ytEl && q && q.youtubeId) {
         hostYtPhase = 'idle';
@@ -2875,6 +3059,18 @@
             ans = q.items.map((it) => (Math.random() < (lucky ? 0.9 : 0.4) ? it.name : 'geen idee'));
           } else if (q.type === 'koppel' && Array.isArray(q.items)) {
             ans = q.items.map((it) => (Math.random() < (lucky ? 0.85 : 0.35) ? it.theme : 'City'));
+          } else if (q.type === 'schatting') {
+            const target = Number(q.targetValue) || 50;
+            const span = Math.max(1, (Number(q.max) || 100) - (Number(q.min) || 0));
+            const noise = (Math.random() - 0.5) * span * (lucky ? 0.2 : 0.55);
+            const rawNum = Math.min(Number(q.max) || 100, Math.max(Number(q.min) || 0, target + noise));
+            const stp = Number(q.step) > 0 ? Number(q.step) : 1;
+            ans = String(Math.round(rawNum / stp) * stp);
+          } else if (q.type === 'familie') {
+            const candidates = players.filter((x) => x.id !== bot.id);
+            const pool = candidates.length > 0 ? candidates : players;
+            const pick = lucky ? pool[0] : pool[Math.floor(Math.random() * pool.length)];
+            ans = pick ? pick.id : '';
           } else if (q.isLegoKeywords) {
             ans = lucky ? 'City, Technic, Star Wars, Botanicals, DUPLO' : 'City, Friends';
           } else {
@@ -3050,8 +3246,17 @@
         displayText = summaryParts.length > 0 ? summaryParts.join(' • ') : 'Geen koppelingen';
         isPerfect = items.length > 0 && hits === items.length;
         basePoints = items.length > 0 ? Math.round((hits / items.length) * 100) : 0;
+      } else if (q.type === 'schatting') {
+        const num = parseFloat(String(rawAnswer || '').replace(',', '.'));
+        const step = Number(q.step) || 1;
+        const unit = q.unit || '';
+        displayText = Number.isFinite(num) ? `${formatNlNumber(num, step)}${unit ? ' ' + unit : ''}` : String(rawAnswer || '');
+        basePoints = 0;
+      } else if (q.type === 'familie') {
+        const voted = players.find((x) => x.id === String(rawAnswer));
+        displayText = voted ? `${voted.avatar} ${voted.name}` : String(rawAnswer || '');
+        basePoints = 0;
       } else {
-        // wat_weet_jij
         displayText = String(rawAnswer || '').trim();
         const norm = normText(displayText);
         if (q.isLegoKeywords) {
@@ -3089,18 +3294,101 @@
       if (q.type === 'puzzel') return (q.connections || []).map((c) => c.label).join(' • ');
       if (q.type === 'galerij') return (q.items || []).map((it, i) => `${i + 1}. ${it.name}`).join(' • ');
       if (q.type === 'koppel') return (q.items || []).map((it, i) => `${i + 1}. ${it.theme}`).join(' • ');
+      if (q.type === 'schatting') {
+        return `${formatNlNumber(q.targetValue, q.step)}${q.unit ? ' ' + q.unit : ''}`;
+      }
+      if (q.type === 'familie') {
+        const counts = {};
+        players.forEach((p) => {
+          if (p.hasAnswered && p.answerRaw && players.some((x) => x.id === String(p.answerRaw))) {
+            counts[p.answerRaw] = (counts[p.answerRaw] || 0) + 1;
+          }
+        });
+        const maxV = Math.max(0, ...Object.values(counts));
+        if (maxV === 0) return 'Geen stemmen uitgebracht';
+        return players
+          .filter((p) => counts[p.id] === maxV)
+          .map((p) => `${p.avatar} ${p.name} (${maxV} ${maxV === 1 ? 'stem' : 'stemmen'})`)
+          .join(' • ');
+      }
       return (q.keywords || []).slice(0, 12).join(', ');
     }
 
     function renderRevealPanelHtml(q) {
       const rightAnswerText = getRightAnswerText(q);
+      let extraVisual = '';
+
+      if (q.type === 'schatting') {
+        const minV = Number(q.min) || 0;
+        const maxV = Math.max(minV + 1, Number(q.max) || 100);
+        const target = Number(q.targetValue) || 0;
+        const targetPct = Math.min(98, Math.max(2, ((target - minV) / (maxV - minV)) * 100));
+        const dots = players
+          .filter((p) => p.hasAnswered)
+          .map((p) => {
+            const num = parseFloat(String(p.answerRaw || '').replace(',', '.'));
+            if (!Number.isFinite(num)) return '';
+            const pct = Math.min(98, Math.max(2, ((num - minV) / (maxV - minV)) * 100));
+            return `<span title="${escapeHtml(p.name)}: ${formatNlNumber(num, q.step)}" class="absolute -translate-x-1/2 -top-3 text-base drop-shadow" style="left:${pct.toFixed(1)}%">${escapeHtml(p.avatar)}</span>`;
+          }).join('');
+        extraVisual = `
+          <div class="pt-4 pb-1 space-y-1">
+            <div class="relative h-2.5 rounded-full bg-black/50 border border-white/15">
+              ${dots}
+              <span class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-5 rounded-full bg-emerald-400 border-2 border-white shadow" style="left:${targetPct.toFixed(1)}%" title="Juiste antwoord"></span>
+            </div>
+            <div class="flex justify-between text-[10px] font-mono text-emerald-200/70">
+              <span>${formatNlNumber(minV, q.step)}</span>
+              <span class="text-emerald-300 font-bold">▲ ${formatNlNumber(target, q.step)}</span>
+              <span>${formatNlNumber(maxV, q.step)}</span>
+            </div>
+          </div>
+        `;
+      } else if (q.type === 'familie') {
+        const counts = {};
+        let totalVotes = 0;
+        players.forEach((p) => {
+          if (p.hasAnswered && p.answerRaw && players.some((x) => x.id === String(p.answerRaw))) {
+            counts[p.answerRaw] = (counts[p.answerRaw] || 0) + 1;
+            totalVotes += 1;
+          }
+        });
+        const maxV = Math.max(0, ...Object.values(counts));
+        const rows = players
+          .filter((p) => counts[p.id] > 0)
+          .sort((a, b) => (counts[b.id] || 0) - (counts[a.id] || 0));
+        if (rows.length > 0) {
+          extraVisual = `
+            <div class="space-y-2 pt-2">
+              ${rows.map((p) => {
+                const v = counts[p.id] || 0;
+                const pct = totalVotes > 0 ? Math.round((v / totalVotes) * 100) : 0;
+                const isTop = v === maxV;
+                return `
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between text-xs font-bold">
+                      <span>${isTop ? '👑 ' : ''}${escapeHtml(p.avatar)} ${escapeHtml(p.name)}</span>
+                      <span class="font-mono ${isTop ? 'text-[#f5c542]' : 'text-emerald-200/80'}">${v}× (${pct}%)</span>
+                    </div>
+                    <div class="h-3 rounded-full bg-black/45 border border-white/10 overflow-hidden">
+                      <div class="h-full transition-all duration-500 ${isTop ? 'bg-[#f5c542]' : 'bg-emerald-500/60'}" style="width:${pct}%"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        }
+      }
+
       return `
         <div class="rounded-2xl bg-emerald-500/15 border border-emerald-400/45 p-4 sm:p-5 space-y-3">
           <div class="flex flex-col sm:flex-row gap-4 items-start justify-between">
-            <div class="space-y-1 flex-1">
-              <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Juiste antwoord</div>
+            <div class="space-y-1 flex-1 w-full">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">${q.type === 'familie' ? 'Uitslag stemming' : 'Juiste antwoord'}</div>
               <div class="text-lg sm:text-xl font-extrabold text-white">${escapeHtml(rightAnswerText)}</div>
               ${q.explanation ? `<p class="text-xs sm:text-sm text-emerald-100/85">${escapeHtml(q.explanation)}</p>` : ''}
+              ${extraVisual}
             </div>
             ${q.revealImageUrl ? `
               <button type="button" data-action="zoom-image" data-src="${escapeHtml(q.revealImageUrl)}" data-caption="${escapeHtml(rightAnswerText)}" class="group relative shrink-0 w-36 sm:w-48 cursor-zoom-in">
@@ -3144,6 +3432,9 @@
           ` : ''}
           <button type="button" data-action="start-minigame" class="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-extrabold text-[#f5c542] cursor-pointer">
             🐪 Kamelenrace
+          </button>
+          <button type="button" data-action="start-snake" class="px-4 py-3 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-extrabold text-emerald-200 cursor-pointer">
+            🐍 Slangen
           </button>
           <button type="button" data-action="live-repair-open" class="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-extrabold text-emerald-200 cursor-pointer">
             ✏️ Herstel / bewerk
@@ -3370,6 +3661,9 @@
                 <button type="button" data-action="start-minigame" class="py-3.5 px-4 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-extrabold text-xs sm:text-sm cursor-pointer">
                   🐪 Kamelenrace
                 </button>
+                <button type="button" data-action="start-snake" class="py-3.5 px-4 rounded-2xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-extrabold text-xs sm:text-sm cursor-pointer">
+                  🐍 Slangen
+                </button>
               </div>
             </div>
           </div>
@@ -3391,7 +3685,7 @@
         return;
       }
 
-      // 2. CATEGORIE INTRO (zonder intro-tekstblok eronder!)
+      // 2. CATEGORIE INTRO
       if (phase === 'cat_intro') {
         const q = activeQuizQuestions[currentQIdx];
         const catCount = activeQuizQuestions.filter((x) => x.category === q.category).length;
@@ -3626,6 +3920,63 @@
         return;
       }
 
+      // 4B. KERST-SLANGENARENA (TV)
+      if (phase === 'snake') {
+        const isFinished = Boolean(snakeEngine && snakeEngine.finished);
+        main.innerHTML = `
+          <div class="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div class="lg:col-span-9 rounded-3xl bg-[#09231b]/95 border border-[#f5c542]/45 p-4 sm:p-5 space-y-3 shadow-2xl">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-extrabold">🐍 Kerst-Slangenarena</span>
+                  <span id="host-snake-timer" class="px-3 py-1 rounded-xl bg-black/50 border border-[#f5c542]/40 font-mono text-sm font-extrabold text-[#f5c542]">60s</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-action="snake-restart" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-extrabold text-amber-200 cursor-pointer">🔄 Opnieuw</button>
+                  ${!isFinished ? `<button type="button" data-action="snake-finish" class="px-3.5 py-1.5 rounded-xl bg-[#f5c542] text-[#061611] text-xs font-extrabold cursor-pointer">⏹ Afronden &amp; punten</button>` : ''}
+                  <button type="button" data-action="end-snake" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-[#05140f] text-xs font-extrabold cursor-pointer">Terug naar quiz →</button>
+                </div>
+              </div>
+
+              <div class="relative rounded-2xl overflow-hidden border border-white/20 bg-[#04120e] shadow-inner aspect-[12/7] w-full">
+                <canvas id="host-snake-canvas" class="w-full h-full block"></canvas>
+                ${isFinished ? `
+                  <div class="absolute inset-0 bg-black/75 backdrop-blur-sm flex flex-col items-center justify-center p-5 text-center space-y-4">
+                    <div class="text-4xl">🏆</div>
+                    <h2 class="font-festive text-4xl font-bold text-[#f5c542]">Eindstand Slangenarena</h2>
+                    <div class="w-full max-w-md space-y-1.5 max-h-[45vh] overflow-y-auto pr-1">
+                      ${snakeLastFinishSummary.map((r) => `
+                        <div class="flex items-center justify-between rounded-xl bg-white/10 border border-white/15 px-3.5 py-2 text-xs sm:text-sm font-bold">
+                          <span class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full shrink-0" style="background:${r.color}"></span>
+                            <span>#${r.rank} ${escapeHtml(r.avatar)} ${escapeHtml(r.name)}</span>
+                          </span>
+                          <span class="font-mono text-[#f5c542]">+${r.quizPoints} pt <span class="text-emerald-200/70 text-[11px]">(${r.arenaScore} arena)</span></span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+
+              <p class="text-[11px] text-emerald-200/75 text-center">
+                Stuur op je telefoon met <strong>◀ Links</strong>, <strong>Rechts ▶</strong> en <strong>⚡ Boost</strong> • Bol +5 • Ster +10 • Afsnijden +20 • Eigen staart mag je doorkruisen!
+              </p>
+            </div>
+
+            <div class="lg:col-span-3 rounded-3xl bg-[#09231b]/95 border border-white/15 p-4 space-y-3 shadow-xl">
+              <div class="flex items-center justify-between text-xs font-extrabold">
+                <span class="text-[#f5c542]">Live Arena-score</span>
+                <span class="text-emerald-200/70">${players.length} spelers</span>
+              </div>
+              <div id="host-snake-leaderboard" class="space-y-1.5 max-h-[58vh] overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+        `;
+        setTimeout(() => mountHostSnakeArena(), 30);
+        return;
+      }
+
       // 5. EINDSTAND PODIUM
       if (phase === 'podium') {
         const ranked = [...players].sort((a, b) => b.score - a.score);
@@ -3677,6 +4028,9 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-center gap-2.5">
+              <button type="button" data-action="start-snake" class="px-5 py-3 rounded-2xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-xs font-extrabold text-sky-200 cursor-pointer">
+                🐍 Kerst-Slangenarena
+              </button>
               <button type="button" data-action="open-murdoku" class="px-5 py-3 rounded-2xl bg-purple-500/25 hover:bg-purple-500/35 border border-purple-400/45 text-xs font-extrabold text-purple-100 cursor-pointer">
                 🕵️ Overstap naar Murdoku
               </button>
@@ -4215,6 +4569,79 @@
               <button type="button" data-action="submit-order" class="w-full py-3.5 rounded-2xl bg-[#f5c542] text-[#061611] font-extrabold text-sm cursor-pointer mt-1">Verstuur volgorde →</button>
             </div>
           `;
+        } else if (q.type === 'schatting') {
+          const minV = Number(q.min) || 0;
+          const maxV = Math.max(minV + 1, Number(q.max) || 100);
+          const stepV = Number(q.step) > 0 ? Number(q.step) : 1;
+          const unitStr = q.unit || '';
+          if (schattingState.qId !== q.id) {
+            const mid = Math.round(((minV + maxV) / 2) / stepV) * stepV;
+            schattingState = { qId: q.id, value: Math.min(maxV, Math.max(minV, mid)) };
+          }
+          inputHtml = `
+            <form id="player-schatting-form" class="space-y-4">
+              <div class="rounded-2xl bg-black/55 border border-[#f5c542]/45 p-4 text-center">
+                <div id="schat-display" class="font-mono text-3xl font-black text-[#f5c542]">${formatNlNumber(schattingState.value, stepV)}</div>
+                ${unitStr ? `<div class="text-xs font-bold text-emerald-200/80 mt-0.5">${escapeHtml(unitStr)}</div>` : ''}
+              </div>
+
+              <div class="space-y-1.5">
+                <input
+                  id="schat-slider"
+                  type="range"
+                  min="${minV}"
+                  max="${maxV}"
+                  step="${stepV}"
+                  value="${schattingState.value}"
+                  class="kerst-slider w-full"
+                />
+                <div class="flex justify-between text-[10px] font-mono text-emerald-200/70">
+                  <span>${formatNlNumber(minV, stepV)}</span>
+                  <span>${formatNlNumber(maxV, stepV)}</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-bold text-emerald-200 shrink-0">Exact typen:</span>
+                <input
+                  id="schat-number-input"
+                  type="number"
+                  min="${minV}"
+                  max="${maxV}"
+                  step="${stepV}"
+                  value="${schattingState.value}"
+                  class="flex-1 px-3 py-2 rounded-xl bg-black/50 border border-white/20 text-center font-mono text-sm font-bold text-white"
+                />
+              </div>
+
+              <button type="submit" class="w-full py-3.5 rounded-2xl bg-[#f5c542] hover:bg-[#ffd666] text-[#061611] font-extrabold text-sm cursor-pointer">
+                Verstuur schatting →
+              </button>
+            </form>
+          `;
+        } else if (q.type === 'familie') {
+          const allPl = st.players || [];
+          const allowSelf = allPl.length < 2;
+          inputHtml = `
+            <div class="grid grid-cols-2 gap-2.5">
+              ${allPl.map((p) => {
+                const isMe = p.id === myClientId;
+                const disabled = isMe && !allowSelf;
+                return `
+                  <button
+                    type="button"
+                    data-action="submit-familie"
+                    data-id="${escapeHtml(p.id)}"
+                    ${disabled ? 'disabled' : ''}
+                    class="rounded-2xl p-3.5 border text-center transition flex flex-col items-center gap-1 ${disabled ? 'bg-black/25 border-white/5 opacity-45 cursor-not-allowed' : 'bg-white/10 hover:bg-[#f5c542] hover:text-[#071914] border-white/15 cursor-pointer'}"
+                  >
+                    <span class="text-3xl">${escapeHtml(p.avatar)}</span>
+                    <span class="font-extrabold text-xs truncate max-w-full">${escapeHtml(p.name)}${isMe ? ' (jij)' : ''}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `;
         } else {
           inputHtml = `
             <div class="space-y-3">
@@ -4245,6 +4672,10 @@
             ${inputHtml}
           </div>
         `;
+        if (q.type === 'koppel' && koppelListScrollTop > 0) {
+          const kl = document.getElementById('koppel-scroll-list');
+          if (kl) kl.scrollTop = koppelListScrollTop;
+        }
         return;
       }
 
@@ -4255,7 +4686,7 @@
           shopSelectedItemId = null;
           shopDismissedForReveal = false;
         }
-        const rankStr = me.lastSpeedRank > 0 ? ` • #${me.lastSpeedRank} snelste` : '';
+        const rankStr = me.lastSpeedRank > 0 ? ` • #${me.lastSpeedRank}` : '';
 
         main.innerHTML = `
           <div class="w-full max-w-md rounded-3xl bg-[#09231b]/95 border border-white/15 p-5 text-center space-y-4 shadow-2xl">
@@ -4295,6 +4726,72 @@
           </div>
         `;
         setTimeout(() => mountKermisCanvas(), 20);
+        return;
+      }
+
+      if (st.phase === 'snake') {
+        if (st.snakeFinished) {
+          unmountPlayerSnakeController();
+          const myRes = (st.snakeResults || []).find((r) => r.id === myClientId);
+          main.innerHTML = `
+            <div class="w-full max-w-md rounded-3xl bg-[#09231b]/95 border border-[#f5c542]/45 p-7 text-center space-y-4 shadow-2xl">
+              <div class="text-5xl">🐍</div>
+              <h2 class="font-festive text-4xl font-bold text-[#f5c542]">Afgelopen!</h2>
+              ${myRes ? `
+                <p class="text-lg font-extrabold text-white">Plek #${myRes.rank} — <span class="text-emerald-300">+${myRes.quizPoints} pt</span></p>
+                <p class="text-xs text-emerald-200/80">Arena-score: ${myRes.arenaScore} • Totaal: ${me.score} pt</p>
+              ` : `<p class="text-sm text-emerald-100/80">Kijk op het TV-scherm voor de uitslag!</p>`}
+            </div>
+          `;
+          return;
+        }
+
+        main.innerHTML = `
+          <div class="w-full max-w-md rounded-3xl bg-[#09231b]/95 border border-emerald-400/45 p-4 space-y-4 shadow-2xl select-none">
+            <div class="flex items-center justify-between text-xs font-extrabold">
+              <span class="flex items-center gap-2">
+                <span id="snake-my-color" class="w-3.5 h-3.5 rounded-full bg-[#f5c542] border border-white"></span>
+                <span class="text-white">${escapeHtml(me.avatar)} ${escapeHtml(me.name)}</span>
+              </span>
+              <span id="snake-my-timer" class="font-mono text-[#f5c542]">⏱️ 60s</span>
+            </div>
+
+            <div id="snake-my-status" class="rounded-2xl bg-black/45 border border-white/15 px-4 py-2.5 text-center text-xs font-extrabold text-emerald-200">
+              Kijk op de TV en stuur jouw slang!
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                id="snake-btn-left"
+                oncontextmenu="return false;"
+                class="h-36 rounded-3xl bg-white/10 active:bg-[#f5c542] active:text-[#061611] border-2 border-white/25 text-white font-extrabold text-xl flex flex-col items-center justify-center gap-1 touch-none select-none cursor-pointer shadow-lg transition"
+              >
+                <span class="text-4xl leading-none">◀</span>
+                <span class="text-xs tracking-wider uppercase">Links</span>
+              </button>
+              <button
+                type="button"
+                id="snake-btn-right"
+                oncontextmenu="return false;"
+                class="h-36 rounded-3xl bg-white/10 active:bg-[#f5c542] active:text-[#061611] border-2 border-white/25 text-white font-extrabold text-xl flex flex-col items-center justify-center gap-1 touch-none select-none cursor-pointer shadow-lg transition"
+              >
+                <span class="text-4xl leading-none">▶</span>
+                <span class="text-xs tracking-wider uppercase">Rechts</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              id="snake-btn-boost"
+              oncontextmenu="return false;"
+              class="w-full py-5 rounded-3xl bg-gradient-to-r from-amber-500/30 to-emerald-500/30 active:from-[#f5c542] active:to-[#ffd666] active:text-[#061611] border-2 border-[#f5c542]/60 text-[#f5c542] font-extrabold text-base tracking-wider uppercase touch-none select-none cursor-pointer shadow-lg transition"
+            >
+              ⚡ Houd ingedrukt voor Boost
+            </button>
+          </div>
+        `;
+        setTimeout(() => mountPlayerSnakeController(), 20);
         return;
       }
 
@@ -4535,6 +5032,662 @@
     }
 
     // =========================================================================
+    // 10B. KERST-SLANGENARENA (HOST SIMULATION & TELEFOON CONTROLLER)
+    // =========================================================================
+    function stopHostSnakeArena() {
+      if (snakeEngine) {
+        if (snakeEngine.animId) cancelAnimationFrame(snakeEngine.animId);
+        if (snakeEngine.hudInterval) clearInterval(snakeEngine.hudInterval);
+        if (snakeEngine.keyDownHandler) window.removeEventListener('keydown', snakeEngine.keyDownHandler);
+        if (snakeEngine.keyUpHandler) window.removeEventListener('keyup', snakeEngine.keyUpHandler);
+        if (snakeEngine.resizeHandler) window.removeEventListener('resize', snakeEngine.resizeHandler);
+        snakeEngine.animId = null;
+        snakeEngine.hudInterval = null;
+      }
+    }
+
+    function createSnakeFood(W, H, kind, x, y) {
+      const margin = 45;
+      return {
+        x: x !== undefined ? x : margin + Math.random() * (W - margin * 2),
+        y: y !== undefined ? y : margin + Math.random() * (H - margin * 2),
+        kind: kind || (Math.random() < 0.16 ? 'star' : 'orb'),
+        color: kind === 'gift' ? '#f5c542' : (Math.random() < 0.5 ? '#fb7185' : (Math.random() < 0.5 ? '#34d399' : '#60a5fa')),
+        phase: Math.random() * Math.PI * 2
+      };
+    }
+
+    function spawnSnakeBody(sn, idx, total, W, H) {
+      const angle = (idx / Math.max(1, total)) * Math.PI * 2;
+      const rx = W * 0.34;
+      const ry = H * 0.32;
+      sn.x = W * 0.5 + Math.cos(angle) * rx;
+      sn.y = H * 0.5 + Math.sin(angle) * ry;
+      sn.angle = Math.atan2(H * 0.5 - sn.y, W * 0.5 - sn.x);
+      sn.targetLen = 14;
+      sn.alive = true;
+      sn.respawnTimer = 0;
+      sn.shieldTimer = 1.8;
+      sn.segments = [];
+      for (let s = 0; s < sn.targetLen; s++) {
+        sn.segments.push({
+          x: sn.x - Math.cos(sn.angle) * s * 6,
+          y: sn.y - Math.sin(sn.angle) * s * 6
+        });
+      }
+    }
+
+    function initNewSnakeEngine() {
+      stopHostSnakeArena();
+      snakeAwardsApplied = false;
+      snakeLastFinishSummary = [];
+      const W = 1200;
+      const H = 700;
+      const snakes = players.map((p, idx) => {
+        const sn = {
+          id: p.id,
+          name: p.name,
+          avatar: p.avatar,
+          color: SNAKE_COLORS[idx % SNAKE_COLORS.length],
+          isBot: !!p.isBot,
+          turn: 0,
+          boost: false,
+          roundScore: 0,
+          kills: 0,
+          x: W / 2,
+          y: H / 2,
+          angle: 0,
+          targetLen: 14,
+          segments: [],
+          alive: true,
+          respawnTimer: 0,
+          shieldTimer: 1.8
+        };
+        spawnSnakeBody(sn, idx, players.length, W, H);
+        return sn;
+      });
+
+      const foods = [];
+      for (let i = 0; i < 30; i++) foods.push(createSnakeFood(W, H));
+
+      snakeEngine = {
+        W,
+        H,
+        snakes,
+        foods,
+        particles: [],
+        toasts: [],
+        countdown: 3.0,
+        timeLeft: 60.0,
+        finished: false,
+        animId: null,
+        hudInterval: null,
+        lastTs: 0,
+        keyDownHandler: null,
+        keyUpHandler: null,
+        resizeHandler: null
+      };
+    }
+
+    function finishSnakeRoundAndAward() {
+      if (!snakeEngine || snakeEngine.finished) return;
+      snakeEngine.finished = true;
+      snakeEngine.timeLeft = 0;
+      stopHostSnakeArena();
+
+      const ranked = [...snakeEngine.snakes].sort((a, b) => b.roundScore - a.roundScore || b.kills - a.kills);
+      let rankCounter = 0;
+      let prevScore = null;
+      snakeLastFinishSummary = ranked.map((sn, idx) => {
+        if (prevScore === null || sn.roundScore !== prevScore) {
+          rankCounter = idx + 1;
+          prevScore = sn.roundScore;
+        }
+        const quizPoints = Math.max(5, 100 - (rankCounter - 1) * 5);
+        return {
+          id: sn.id,
+          name: sn.name,
+          avatar: sn.avatar,
+          color: sn.color,
+          arenaScore: sn.roundScore,
+          kills: sn.kills,
+          rank: rankCounter,
+          quizPoints
+        };
+      });
+
+      if (!snakeAwardsApplied) {
+        snakeAwardsApplied = true;
+        snakeLastFinishSummary.forEach((res) => {
+          const pl = players.find((p) => p.id === res.id);
+          if (pl) pl.score += res.quizPoints;
+        });
+      }
+
+      playJingleChords();
+      broadcastState();
+      renderHost();
+    }
+
+    function updateHostSnakeLeaderboard() {
+      const lb = document.getElementById('host-snake-leaderboard');
+      if (!lb || !snakeEngine) return;
+      const sorted = [...snakeEngine.snakes].sort((a, b) => b.roundScore - a.roundScore);
+      lb.innerHTML = sorted.map((s, idx) => `
+        <div class="flex items-center justify-between rounded-xl bg-black/40 border border-white/10 px-2.5 py-2 text-xs font-bold ${s.alive ? '' : 'opacity-50'}">
+          <span class="flex items-center gap-1.5 truncate pr-1">
+            <span class="font-mono text-[10px] text-white/50">#${idx + 1}</span>
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.color}"></span>
+            <span class="truncate">${escapeHtml(s.avatar)} ${escapeHtml(s.name)}</span>
+          </span>
+          <span class="font-mono text-[#f5c542] shrink-0">${s.roundScore}</span>
+        </div>
+      `).join('');
+
+      const tEl = document.getElementById('host-snake-timer');
+      if (tEl) {
+        tEl.textContent = snakeEngine.countdown > 0
+          ? `Start ${Math.ceil(snakeEngine.countdown)}...`
+          : `${Math.ceil(Math.max(0, snakeEngine.timeLeft))}s`;
+      }
+    }
+
+    function pushSnakeHudToPhones() {
+      if (!snakeEngine) return;
+      const sorted = [...snakeEngine.snakes].sort((a, b) => b.roundScore - a.roundScore);
+      const rankById = new Map();
+      sorted.forEach((s, idx) => rankById.set(s.id, idx + 1));
+
+      snakeEngine.snakes.forEach((s) => {
+        const conn = hostConnections[s.id];
+        if (conn && conn.open) {
+          try {
+            conn.send({
+              type: 'snake_hud',
+              color: s.color,
+              arenaScore: s.roundScore,
+              rank: rankById.get(s.id) || 1,
+              alive: s.alive,
+              respawn: Math.ceil(Math.max(0, s.respawnTimer)),
+              countdown: Math.ceil(Math.max(0, snakeEngine.countdown)),
+              timeLeft: Math.ceil(Math.max(0, snakeEngine.timeLeft))
+            });
+          } catch (e) {}
+        }
+      });
+    }
+
+    function mountHostSnakeArena() {
+      if (!snakeEngine) initNewSnakeEngine();
+      if (snakeEngine.finished) {
+        updateHostSnakeLeaderboard();
+        return;
+      }
+
+      const canvas = document.getElementById('host-snake-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = snakeEngine.W;
+      const H = snakeEngine.H;
+
+      function sizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.max(320, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(180, Math.floor(rect.height * dpr));
+      }
+      sizeCanvas();
+      snakeEngine.resizeHandler = sizeCanvas;
+      window.addEventListener('resize', sizeCanvas);
+
+      function spawnBurst(x, y, color, count = 12) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 50 + Math.random() * 140;
+          snakeEngine.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.45 + Math.random() * 0.35, maxLife: 0.8, color, r: 2.5 + Math.random() * 3 });
+        }
+      }
+
+      function killSnake(victim, killer) {
+        if (!victim.alive) return;
+        victim.alive = false;
+        victim.respawnTimer = 2.5;
+        spawnBurst(victim.x, victim.y, victim.color, 18);
+
+        const step = Math.max(1, Math.floor(victim.segments.length / 7));
+        for (let i = 0; i < victim.segments.length && snakeEngine.foods.length < 55; i += step) {
+          const seg = victim.segments[i];
+          snakeEngine.foods.push(createSnakeFood(W, H, 'gift', seg.x, seg.y));
+        }
+
+        if (killer && killer.id !== victim.id) {
+          killer.kills += 1;
+          killer.roundScore += 20;
+          snakeEngine.toasts.push({ text: `${killer.avatar} ${killer.name} sneed ${victim.name} af (+20)!`, life: 2.8, color: killer.color });
+        } else {
+          snakeEngine.toasts.push({ text: `💥 ${victim.avatar} ${victim.name} botste tegen de rand!`, life: 2.2, color: victim.color });
+        }
+        playTone(190, 0.16, 'sawtooth', 0.05);
+      }
+
+      function updateBotSteering(bot) {
+        if (!bot.alive) return;
+        let desiredAngle = bot.angle;
+
+        const pad = 100;
+        if (bot.x < pad || bot.x > W - pad || bot.y < pad || bot.y > H - pad) {
+          desiredAngle = Math.atan2(H * 0.5 - bot.y, W * 0.5 - bot.x);
+        } else {
+          let bestFood = null;
+          let bestD = 99999;
+          for (const f of snakeEngine.foods) {
+            const d = Math.hypot(f.x - bot.x, f.y - bot.y);
+            if (d < bestD) { bestD = d; bestFood = f; }
+          }
+          if (bestFood) desiredAngle = Math.atan2(bestFood.y - bot.y, bestFood.x - bot.x);
+        }
+
+        const lookX = bot.x + Math.cos(bot.angle) * 58;
+        const lookY = bot.y + Math.sin(bot.angle) * 58;
+        for (const other of snakeEngine.snakes) {
+          if (other.id === bot.id || !other.alive) continue;
+          for (let i = 0; i < other.segments.length; i += 2) {
+            const seg = other.segments[i];
+            if (Math.hypot(seg.x - lookX, seg.y - lookY) < 42) {
+              desiredAngle = bot.angle + (i % 4 === 0 ? 1.4 : -1.4);
+              break;
+            }
+          }
+        }
+
+        let diff = desiredAngle - bot.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        bot.turn = Math.abs(diff) < 0.14 ? 0 : (diff > 0 ? 1 : -1);
+        bot.boost = bot.targetLen > 24 && Math.random() < 0.025;
+      }
+
+      function stepSim(dt) {
+        if (snakeEngine.countdown > 0) {
+          snakeEngine.countdown -= dt;
+          if (snakeEngine.countdown <= 0) {
+            snakeEngine.countdown = 0;
+            playTone(784, 0.22, 'triangle', 0.08);
+          }
+          return;
+        }
+
+        snakeEngine.timeLeft -= dt;
+        if (snakeEngine.timeLeft <= 0) {
+          finishSnakeRoundAndAward();
+          return;
+        }
+
+        while (snakeEngine.foods.length < 28) snakeEngine.foods.push(createSnakeFood(W, H));
+
+        for (const sn of snakeEngine.snakes) {
+          if (!sn.alive) {
+            sn.respawnTimer -= dt;
+            if (sn.respawnTimer <= 0) {
+              const rx = 120 + Math.random() * (W - 240);
+              const ry = 120 + Math.random() * (H - 240);
+              sn.x = rx;
+              sn.y = ry;
+              sn.angle = Math.atan2(H * 0.5 - ry, W * 0.5 - rx);
+              sn.targetLen = 14;
+              sn.alive = true;
+              sn.shieldTimer = 1.8;
+              sn.segments = [];
+              for (let s = 0; s < sn.targetLen; s++) {
+                sn.segments.push({ x: sn.x - Math.cos(sn.angle) * s * 6, y: sn.y - Math.sin(sn.angle) * s * 6 });
+              }
+            }
+            continue;
+          }
+
+          if (sn.isBot) updateBotSteering(sn);
+          if (sn.shieldTimer > 0) sn.shieldTimer = Math.max(0, sn.shieldTimer - dt);
+
+          sn.angle += sn.turn * 3.35 * dt;
+          const canBoost = sn.boost && sn.targetLen > 14;
+          const speed = canBoost ? 255 : 158;
+          if (canBoost) {
+            sn.targetLen = Math.max(14, sn.targetLen - 4.2 * dt);
+            if (Math.random() < 0.35) {
+              snakeEngine.particles.push({ x: sn.x - Math.cos(sn.angle) * 10, y: sn.y - Math.sin(sn.angle) * 10, vx: (Math.random() - 0.5) * 35, vy: (Math.random() - 0.5) * 35, life: 0.25, maxLife: 0.25, color: '#f5c542', r: 2.5 });
+            }
+          }
+
+          sn.x += Math.cos(sn.angle) * speed * dt;
+          sn.y += Math.sin(sn.angle) * speed * dt;
+
+          const head = sn.segments[0];
+          if (!head || Math.hypot(sn.x - head.x, sn.y - head.y) >= 6) {
+            sn.segments.unshift({ x: sn.x, y: sn.y });
+          } else {
+            head.x = sn.x;
+            head.y = sn.y;
+          }
+          while (sn.segments.length > Math.round(sn.targetLen)) sn.segments.pop();
+
+          if (sn.x < 16 || sn.x > W - 16 || sn.y < 16 || sn.y > H - 16) {
+            killSnake(sn, null);
+            continue;
+          }
+
+          for (let fi = snakeEngine.foods.length - 1; fi >= 0; fi--) {
+            const f = snakeEngine.foods[fi];
+            if (Math.hypot(sn.x - f.x, sn.y - f.y) < 22) {
+              const pts = f.kind === 'star' ? 10 : 5;
+              const grow = f.kind === 'star' ? 4 : 2;
+              sn.roundScore += pts;
+              sn.targetLen = Math.min(88, sn.targetLen + grow);
+              spawnBurst(f.x, f.y, f.color, 5);
+              snakeEngine.foods.splice(fi, 1);
+              if (!sn.isBot) playTone(f.kind === 'star' ? 880 : 660, 0.06, 'sine', 0.03);
+            }
+          }
+        }
+
+        const victims = [];
+        for (const a of snakeEngine.snakes) {
+          if (!a.alive || a.shieldTimer > 0) continue;
+          for (const b of snakeEngine.snakes) {
+            if (b.id === a.id || !b.alive || b.shieldTimer > 0) continue;
+            for (let si = 0; si < b.segments.length; si++) {
+              const seg = b.segments[si];
+              if (Math.hypot(a.x - seg.x, a.y - seg.y) < 15.5) {
+                victims.push({ victim: a, killer: b });
+                break;
+              }
+            }
+            if (victims.some((v) => v.victim === a)) break;
+          }
+        }
+        victims.forEach(({ victim, killer }) => killSnake(victim, killer));
+
+        for (let i = snakeEngine.particles.length - 1; i >= 0; i--) {
+          const pt = snakeEngine.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) snakeEngine.particles.splice(i, 1);
+        }
+        for (let i = snakeEngine.toasts.length - 1; i >= 0; i--) {
+          snakeEngine.toasts[i].life -= dt;
+          if (snakeEngine.toasts[i].life <= 0) snakeEngine.toasts.splice(i, 1);
+        }
+      }
+
+      function drawArena(nowSec) {
+        const sx = canvas.width / W;
+        const sy = canvas.height / H;
+        ctx.save();
+        ctx.scale(sx, sy);
+
+        const bg = ctx.createRadialGradient(W * 0.5, H * 0.5, 40, W * 0.5, H * 0.5, W * 0.65);
+        bg.addColorStop(0, '#0b2c22');
+        bg.addColorStop(1, '#04120e');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        for (let gx = 40; gx < W; gx += 60) {
+          for (let gy = 40; gy < H; gy += 60) {
+            ctx.beginPath();
+            ctx.arc(gx, gy, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.strokeStyle = 'rgba(245,197,66,0.55)';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(5, 5, W - 10, H - 10);
+
+        for (const f of snakeEngine.foods) {
+          const pulse = 1 + Math.sin(nowSec * 5 + f.phase) * 0.14;
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.scale(pulse, pulse);
+          if (f.kind === 'star') {
+            ctx.fillStyle = '#f5c542';
+            ctx.beginPath();
+            for (let k = 0; k < 10; k++) {
+              const r = k % 2 === 0 ? 11 : 5;
+              const a = (k * Math.PI) / 5 - Math.PI / 2;
+              if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+              else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+            }
+            ctx.closePath();
+            ctx.fill();
+          } else if (f.kind === 'gift') {
+            ctx.fillStyle = '#f5c542';
+            ctx.fillRect(-7, -7, 14, 14);
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(-2, -7, 4, 14);
+            ctx.fillRect(-7, -2, 14, 4);
+          } else {
+            ctx.fillStyle = f.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.65)';
+            ctx.beginPath();
+            ctx.arc(-2.5, -2.5, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        for (const sn of snakeEngine.snakes) {
+          if (!sn.alive) continue;
+          const blinkSkip = sn.shieldTimer > 0 && Math.floor(nowSec * 12) % 2 === 0;
+          ctx.save();
+          if (blinkSkip) ctx.globalAlpha = 0.45;
+
+          for (let i = sn.segments.length - 1; i >= 1; i--) {
+            const seg = sn.segments[i];
+            const ratio = 1 - i / (sn.segments.length + 8);
+            const r = 6.5 + ratio * 5;
+            ctx.fillStyle = sn.color;
+            ctx.beginPath();
+            ctx.arc(seg.x, seg.y, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = sn.color;
+          ctx.beginPath();
+          ctx.arc(sn.x, sn.y, 12.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          const ex = Math.cos(sn.angle);
+          const ey = Math.sin(sn.angle);
+          const px = -ey;
+          const py = ex;
+          ctx.fillStyle = '#061611';
+          ctx.beginPath();
+          ctx.arc(sn.x + ex * 5.5 + px * 4.5, sn.y + ey * 5.5 + py * 4.5, 2.4, 0, Math.PI * 2);
+          ctx.arc(sn.x + ex * 5.5 - px * 4.5, sn.y + ey * 5.5 - py * 4.5, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (snakeEngine.countdown > 0) {
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(sn.x + ex * 18, sn.y + ey * 18);
+            ctx.lineTo(sn.x + ex * 38, sn.y + ey * 38);
+            ctx.stroke();
+          }
+
+          ctx.globalAlpha = 1;
+          ctx.font = 'bold 13px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          const tag = `${sn.avatar} ${sn.name}`;
+          ctx.fillStyle = 'rgba(4,18,14,0.78)';
+          const tw = ctx.measureText(tag).width + 12;
+          ctx.fillRect(sn.x - tw / 2, sn.y - 34, tw, 18);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(tag, sn.x, sn.y - 21);
+          ctx.restore();
+        }
+
+        for (const pt of snakeEngine.particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        snakeEngine.toasts.slice(-2).forEach((t, i) => {
+          ctx.save();
+          ctx.font = 'bold 16px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = 'rgba(0,0,0,0.65)';
+          const tw = ctx.measureText(t.text).width + 24;
+          ctx.fillRect(W * 0.5 - tw / 2, 22 + i * 32, tw, 26);
+          ctx.fillStyle = '#f5c542';
+          ctx.fillText(t.text, W * 0.5, 40 + i * 32);
+          ctx.restore();
+        });
+
+        if (snakeEngine.countdown > 0) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(0,0,0,0.35)';
+          ctx.fillRect(0, 0, W, H);
+          ctx.font = '900 120px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#f5c542';
+          ctx.fillText(String(Math.ceil(snakeEngine.countdown)), W * 0.5, H * 0.5 + 32);
+          ctx.font = 'bold 24px Inter, sans-serif';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText('Zoek jouw slang op het scherm!', W * 0.5, H * 0.5 + 78);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      snakeEngine.lastTs = performance.now();
+      function loop(ts) {
+        if (!snakeEngine || snakeEngine.finished) return;
+        const dt = Math.min(0.05, Math.max(0.001, (ts - snakeEngine.lastTs) / 1000));
+        snakeEngine.lastTs = ts;
+        stepSim(dt);
+        if (!snakeEngine.finished) {
+          drawArena(ts / 1000);
+          snakeEngine.animId = requestAnimationFrame(loop);
+        }
+      }
+      snakeEngine.animId = requestAnimationFrame(loop);
+      snakeEngine.hudInterval = setInterval(() => {
+        if (!snakeEngine || snakeEngine.finished) return;
+        updateHostSnakeLeaderboard();
+        pushSnakeHudToPhones();
+      }, 350);
+      updateHostSnakeLeaderboard();
+      pushSnakeHudToPhones();
+    }
+
+    function updatePlayerSnakeHudUi() {
+      const h = snakePlayerHud;
+      if (!h) return;
+      const dot = document.getElementById('snake-my-color');
+      if (dot && h.color) dot.style.background = h.color;
+      const timer = document.getElementById('snake-my-timer');
+      if (timer) {
+        timer.textContent = h.countdown > 0 ? `Start ${h.countdown}...` : `⏱️ ${h.timeLeft}s`;
+      }
+      const st = document.getElementById('snake-my-status');
+      if (st) {
+        if (!h.alive) {
+          st.className = 'rounded-2xl bg-rose-500/20 border border-rose-400/50 px-4 py-2.5 text-center text-xs font-extrabold text-rose-200';
+          st.textContent = `💥 Gecrasht! Terug over ${h.respawn}s...`;
+        } else {
+          st.className = 'rounded-2xl bg-black/45 border border-white/15 px-4 py-2.5 text-center text-xs font-extrabold text-emerald-200';
+          st.textContent = `Plek #${h.rank} • Arena-score: ${h.arenaScore}`;
+        }
+      }
+    }
+
+    function unmountPlayerSnakeController() {
+      if (typeof snakeCtrlCleanupFn === 'function') {
+        snakeCtrlCleanupFn();
+        snakeCtrlCleanupFn = null;
+      }
+    }
+
+    function mountPlayerSnakeController() {
+      unmountPlayerSnakeController();
+      const btnL = document.getElementById('snake-btn-left');
+      const btnR = document.getElementById('snake-btn-right');
+      const btnB = document.getElementById('snake-btn-boost');
+      if (!btnL || !btnR || !btnB) return;
+
+      snakeCtrlState = { left: false, right: false, boost: false, lastTurn: 0, lastBoost: false };
+
+      function sendInput(force = false) {
+        const turn = snakeCtrlState.right ? 1 : (snakeCtrlState.left ? -1 : 0);
+        const boost = snakeCtrlState.boost;
+        if (!force && turn === snakeCtrlState.lastTurn && boost === snakeCtrlState.lastBoost) return;
+        snakeCtrlState.lastTurn = turn;
+        snakeCtrlState.lastBoost = boost;
+        if (hostConn && hostConn.open) {
+          try { hostConn.send({ type: 'snake_input', clientId: myClientId, turn, boost }); } catch (e) {}
+        }
+      }
+
+      const bindHold = (el, key) => {
+        const down = (e) => { e.preventDefault(); snakeCtrlState[key] = true; sendInput(); };
+        const up = (e) => { e.preventDefault(); snakeCtrlState[key] = false; sendInput(); };
+        el.addEventListener('pointerdown', down);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+        el.addEventListener('pointerleave', up);
+        return () => {
+          el.removeEventListener('pointerdown', down);
+          el.removeEventListener('pointerup', up);
+          el.removeEventListener('pointercancel', up);
+          el.removeEventListener('pointerleave', up);
+        };
+      };
+
+      const cleanL = bindHold(btnL, 'left');
+      const cleanR = bindHold(btnR, 'right');
+      const cleanB = bindHold(btnB, 'boost');
+
+      const onKeyDown = (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { snakeCtrlState.left = true; sendInput(); }
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { snakeCtrlState.right = true; sendInput(); }
+        if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { snakeCtrlState.boost = true; sendInput(); }
+      };
+      const onKeyUp = (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { snakeCtrlState.left = false; sendInput(); }
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { snakeCtrlState.right = false; sendInput(); }
+        if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { snakeCtrlState.boost = false; sendInput(); }
+      };
+      window.addEventListener('keydown', onKeyDown);
+      window.addEventListener('keyup', onKeyUp);
+      updatePlayerSnakeHudUi();
+
+      snakeCtrlCleanupFn = () => {
+        cleanL();
+        cleanR();
+        cleanB();
+        window.removeEventListener('keydown', onKeyDown);
+        window.removeEventListener('keyup', onKeyUp);
+      };
+    }
+
+    // =========================================================================
     // 11. MODALS: VRAGENKIEZER, GEOGUESSR, MURDOKU & EDITOR
     // =========================================================================
     function openModal(html) {
@@ -4550,6 +5703,7 @@
       if (overlay) overlay.classList.add('hidden');
       if (editorIsLiveRepair) {
         editorIsLiveRepair = false;
+        syncLiveQuestionFromStore();
         if (phase === 'question') resumeHostQuestion();
         renderHost();
       }
@@ -4726,6 +5880,8 @@
             <h2 class="text-lg sm:text-xl font-extrabold text-white">✏️ Vragen beheren</h2>
             <div class="flex flex-wrap gap-1.5">
               <button type="button" data-action="editor-add-mc" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 text-[#04100d] text-xs font-extrabold cursor-pointer">+ Meerkeuze</button>
+              <button type="button" data-action="editor-add-schatting" class="px-2.5 py-1.5 rounded-xl bg-teal-300 text-[#071914] text-xs font-extrabold cursor-pointer">+ Schatting</button>
+              <button type="button" data-action="editor-add-familie" class="px-2.5 py-1.5 rounded-xl bg-pink-300 text-[#071914] text-xs font-extrabold cursor-pointer">+ Familie</button>
               <button type="button" data-action="editor-add-galerij" class="px-2.5 py-1.5 rounded-xl bg-amber-300 text-[#071914] text-xs font-extrabold cursor-pointer">+ Galerij</button>
               <button type="button" data-action="editor-add-koppel" class="px-2.5 py-1.5 rounded-xl bg-sky-400 text-[#071914] text-xs font-extrabold cursor-pointer">+ Koppel (10)</button>
               <button type="button" data-action="editor-add-24card" class="px-2.5 py-1.5 rounded-xl bg-amber-400 text-[#071914] text-xs font-extrabold cursor-pointer">+ 24-kaart</button>
@@ -4887,6 +6043,31 @@
                   </div>
                 ` : ''}
 
+                ${q.type === 'schatting' ? `
+                  <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 border-t border-white/10 pt-2">
+                    <div>
+                      <label class="block text-[10px] font-bold text-amber-200 mb-1">Antwoord</label>
+                      <input type="number" step="any" data-editor-field="targetValue" value="${Number(q.targetValue) || 0}" class="w-full px-2 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-bold text-emerald-200 mb-1">Min</label>
+                      <input type="number" step="any" data-editor-field="min" value="${Number(q.min) || 0}" class="w-full px-2 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-bold text-emerald-200 mb-1">Max</label>
+                      <input type="number" step="any" data-editor-field="max" value="${Number(q.max) || 100}" class="w-full px-2 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-bold text-emerald-200 mb-1">Stap</label>
+                      <input type="number" step="any" data-editor-field="step" value="${Number(q.step) || 1}" class="w-full px-2 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-bold text-emerald-200 mb-1">Eenheid</label>
+                      <input type="text" data-editor-field="unit" value="${escapeHtml(q.unit || '')}" placeholder="bijv. meter" class="w-full px-2 py-1.5 rounded-lg bg-black/50 border border-white/15 text-xs text-white" />
+                    </div>
+                  </div>
+                ` : ''}
+
                 ${q.type !== 'galerij' && q.type !== 'koppel' ? `
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
@@ -4963,7 +6144,6 @@
     function exportStandaloneHtml() {
       try {
         const clone = document.documentElement.cloneNode(true);
-        // Verwijder dynamisch geïnjecteerde Tailwind-stijlen maar behoud onze eigen stijl
         clone.querySelectorAll('head style').forEach((st) => {
           if (st.id !== 'kerst-custom-style') st.remove();
         });
@@ -4973,6 +6153,8 @@
         if (cModalBox) cModalBox.innerHTML = '';
         const cLight = clone.querySelector('#lightbox-overlay');
         if (cLight) cLight.classList.add('hidden');
+        const cLightImg = clone.querySelector('#lightbox-img');
+        if (cLightImg) cLightImg.setAttribute('src', '');
         const cToast = clone.querySelector('#toast-banner');
         if (cToast) {
           cToast.classList.add('hidden');
@@ -5012,12 +6194,40 @@
       }
     }
 
+    function leaveToHome() {
+      closeModal();
+      clearInterval(timerInterval);
+      clearInterval(playerTimerInterval);
+      clearBotTimers();
+      stopHostYtTicker();
+      stopHostSnakeArena();
+      unmountPlayerSnakeController();
+      clearTimeout(playerAwaitPongTimer);
+      clearInterval(playerHeartbeatInterval);
+      clearInterval(playerRetryInterval);
+      releaseWakeLockSafe();
+      clearPlayerSession();
+      window._kerstForceSync = null;
+      if (typeof kermisCleanupFn === 'function') {
+        kermisCleanupFn();
+        kermisCleanupFn = null;
+      }
+      renderHome();
+    }
+
     // =========================================================================
     // 12. CENTRALE EVENT LISTENERS
     // =========================================================================
     document.addEventListener('click', (e) => {
-      if (e.target && e.target.id === 'lightbox-overlay') {
+      // Sluit lightbox bij klik op de donkere achtergrond
+      if (e.target && (e.target.id === 'lightbox-overlay' || e.target.id === 'lightbox-scroll')) {
         closeLightbox();
+        return;
+      }
+      // Klik op vergrote afbeelding schakelt tussen 100% en 200%
+      if (e.target && e.target.id === 'lightbox-img') {
+        lightboxZoom = lightboxZoom > 1 ? 1 : 2;
+        applyLightboxZoom();
         return;
       }
 
@@ -5025,60 +6235,29 @@
       if (!btn) return;
       const action = btn.dataset.action;
 
-      if (action === 'zoom-image') {
-        openLightbox(btn.dataset.src, btn.dataset.caption);
-      } else if (action === 'close-lightbox') {
-        closeLightbox();
-      } else if (action === 'lightbox-zoom') {
-        const step = btn.dataset.step;
-        if (step === 'reset') lightboxZoom = 1;
-        else lightboxZoom = Math.min(3, Math.max(0.5, lightboxZoom + Number(step)));
-        applyLightboxZoom();
-      } else if (action === 'go-home') {
-        const shouldConfirm = (
-          (role === 'host' && (players.length > 0 || phase !== 'lobby')) ||
-          (role === 'player' && latestState && latestState.phase !== 'podium')
-        );
+      if (action === 'go-home') {
+        const shouldConfirm = (role === 'host' && (players.length > 0 || phase !== 'lobby')) ||
+          (role === 'player' && latestState && latestState.phase !== 'lobby' && latestState.phase !== 'podium');
         if (shouldConfirm) {
           openModal(`
             <div class="max-w-sm mx-auto space-y-4 text-center">
-              <h2 class="text-lg font-extrabold text-white">Naar startscherm?</h2>
-              <p class="text-xs text-emerald-100/85">${role === 'host' ? 'De huidige kamer en scores gaan verloren.' : 'Je verlaat de huidige kamer.'}</p>
+              <h2 class="text-lg font-extrabold text-white">Terug naar het startscherm?</h2>
+              <p class="text-xs text-emerald-200/80">De huidige ronde en verbinding worden verbroken.</p>
               <div class="flex gap-2">
-                <button type="button" data-action="go-home-confirmed" class="flex-1 py-2.5 rounded-xl bg-rose-500 text-white font-extrabold text-xs cursor-pointer">Ja, verlaten</button>
-                <button type="button" data-action="close-modal" class="px-4 py-2.5 rounded-xl bg-white/10 text-xs font-bold cursor-pointer">Blijven</button>
+                <button type="button" data-action="go-home-confirmed" class="flex-1 py-2.5 rounded-xl bg-rose-500 text-white font-extrabold text-xs cursor-pointer">Ja, stoppen</button>
+                <button type="button" data-action="close-modal" class="flex-1 py-2.5 rounded-xl bg-white/10 text-white font-bold text-xs cursor-pointer">Annuleer</button>
               </div>
             </div>
           `);
           return;
         }
-        closeModal();
-        clearInterval(timerInterval);
-        clearInterval(playerTimerInterval);
-        clearBotTimers();
-        stopHostYtTicker();
-        clearTimeout(playerAwaitPongTimer);
-        releaseWakeLockSafe();
-        clearPlayerSession();
-        window._kerstForceSync = null;
-        if (typeof kermisCleanupFn === 'function') kermisCleanupFn();
-        renderHome();
+        leaveToHome();
       } else if (action === 'go-home-confirmed') {
-        closeModal();
-        clearInterval(timerInterval);
-        clearInterval(playerTimerInterval);
-        clearBotTimers();
-        stopHostYtTicker();
-        clearTimeout(playerAwaitPongTimer);
-        releaseWakeLockSafe();
-        clearPlayerSession();
-        window._kerstForceSync = null;
-        if (typeof kermisCleanupFn === 'function') kermisCleanupFn();
-        renderHome();
+        leaveToHome();
       } else if (action === 'player-force-sync') {
         if (typeof window._kerstForceSync === 'function') {
-          showToast('Verbinding verversen...');
           window._kerstForceSync(true);
+          showToast('Verbinding ververst...');
         }
       } else if (action === 'toggle-sound') {
         soundEnabled = !soundEnabled;
@@ -5100,48 +6279,15 @@
           editorIsLiveRepair = false;
           renderEditorModal();
         }
-      } else if (action === 'live-repair-open') {
-        const cur = activeQuizQuestions[currentQIdx];
-        if (!cur) return;
-        const idx = questions.findIndex((x) => x.id === cur.id);
-        if (idx !== -1) editorSelectedIdx = idx;
-        editorFilterCat = 'ALL';
-        editorIsLiveRepair = true;
-        if (phase === 'question') pauseHostQuestion();
-        renderEditorModal();
-      } else if (action === 'live-restart-confirm') {
-        openModal(`
-          <div class="max-w-sm mx-auto space-y-4 text-center">
-            <h2 class="text-lg font-extrabold text-white">🔄 Vraag opnieuw spelen?</h2>
-            <p class="text-xs text-emerald-100/85">De scores en power-ups van deze vraag worden teruggezet en iedereen mag opnieuw antwoorden.</p>
-            <div class="flex gap-2">
-              <button type="button" data-action="live-restart-do" class="flex-1 py-2.5 rounded-xl bg-[#f5c542] text-[#061611] font-extrabold text-xs cursor-pointer">Opnieuw starten</button>
-              <button type="button" data-action="close-modal" class="px-4 py-2.5 rounded-xl bg-white/10 text-xs font-bold cursor-pointer">Annuleer</button>
-            </div>
-          </div>
-        `);
-      } else if (action === 'live-restart-do') {
-        editorIsLiveRepair = false;
-        closeModal();
-        syncLiveQuestionFromStore();
-        restartCurrentQuestion();
-      } else if (action === 'live-recalc-do') {
-        editorIsLiveRepair = false;
-        closeModal();
-        syncLiveQuestionFromStore();
-        recalculateCurrentQuestion();
-      } else if (action === 'live-skip-do') {
-        editorIsLiveRepair = false;
-        closeModal();
-        skipCurrentQuestion();
       } else if (action === 'unlock-editor-home') {
         openModal(`
           <div class="max-w-sm mx-auto space-y-4 text-center">
-            <h2 class="text-lg font-extrabold text-white">🔒 Pincode</h2>
+            <h2 class="text-lg font-extrabold text-white">🔒 Quizmaster Pincode</h2>
+            <p class="text-xs text-emerald-200/75">Voer de pincode in om vragen te beheren.</p>
             <form id="pin-unlock-form" class="space-y-3">
               <input id="pin-check-input" type="password" inputmode="numeric" placeholder="Pincode" class="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/20 text-center font-mono text-base text-white" required />
               <div class="flex gap-2">
-                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#f5c542] text-[#061611] font-extrabold text-xs cursor-pointer">Openen →</button>
+                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#f5c542] text-[#061611] font-extrabold text-xs cursor-pointer">Open editor →</button>
                 <button type="button" data-action="close-modal" class="px-4 py-2.5 rounded-xl bg-white/10 text-xs font-bold cursor-pointer">Annuleer</button>
               </div>
             </form>
@@ -5149,6 +6295,15 @@
         `);
       } else if (action === 'close-modal') {
         closeModal();
+      } else if (action === 'zoom-image') {
+        openLightbox(btn.dataset.src, btn.dataset.caption);
+      } else if (action === 'lightbox-zoom') {
+        const st = btn.dataset.step;
+        if (st === 'reset') lightboxZoom = 1;
+        else lightboxZoom = Math.min(3, Math.max(1, lightboxZoom + Number(st)));
+        applyLightboxZoom();
+      } else if (action === 'close-lightbox') {
+        closeLightbox();
       } else if (action === 'pick-avatar') {
         myAvatar = btn.dataset.avatar || AVATARS[0];
         const nameEl = document.getElementById('join-name-input');
@@ -5157,13 +6312,9 @@
       } else if (action === 'start-host') {
         startAsHost();
       } else if (action === 'copy-join-link') {
-        copyTextSafe(getShortJoinUrl(roomCode), 'Link gekopieerd!');
-      } else if (action === 'toggle-speed-bonus') {
-        speedBonusEnabled = !speedBonusEnabled;
-        saveQuestions();
-        renderHost();
+        copyTextSafe(getShortJoinUrl(roomCode), 'Deelname-link gekopieerd!');
       } else if (action === 'add-bot') {
-        const botNames = ['Henk', 'Bep', 'Bram', 'Nel', 'Karel', 'Truus', 'Piet', 'Mien', 'Joop'];
+        const botNames = ['Oom Henk', 'Tante Bep', 'Neef Bram', 'Oma Nel', 'Opa Jan', 'Nicht Lotte', 'Kerstelf', 'Rudolph', 'Sneeuwpop', 'Eland'];
         const used = players.map((p) => p.name);
         const pick = botNames.find((n) => !used.includes(n)) || `Bot ${players.length + 1}`;
         players.push({
@@ -5191,8 +6342,13 @@
         broadcastState();
         renderHost();
       } else if (action === 'remove-player') {
-        players = players.filter((p) => p.id !== btn.dataset.id);
+        const pid = btn.dataset.id;
+        players = players.filter((p) => p.id !== pid);
         broadcastState();
+        renderHost();
+      } else if (action === 'toggle-speed-bonus') {
+        speedBonusEnabled = !speedBonusEnabled;
+        saveQuestions();
         renderHost();
       } else if (action === 'start-quiz') {
         startQuizFlow();
@@ -5208,19 +6364,54 @@
         }
       } else if (action === 'next-question') {
         advanceAfterReveal();
+      } else if (action === 'live-repair-open') {
+        const cur = activeQuizQuestions[currentQIdx];
+        if (!cur) return;
+        const foundIdx = questions.findIndex((x) => x.id === cur.id);
+        if (foundIdx !== -1) editorSelectedIdx = foundIdx;
+        editorFilterCat = 'ALL';
+        editorIsLiveRepair = true;
+        if (phase === 'question') pauseHostQuestion();
+        renderEditorModal();
+      } else if (action === 'live-restart-confirm') {
+        openModal(`
+          <div class="max-w-sm mx-auto space-y-4 text-center">
+            <h2 class="text-lg font-extrabold text-white">Vraag opnieuw starten?</h2>
+            <p class="text-xs text-emerald-200/80">Punten en ingezette power-ups van deze vraag worden teruggedraaid.</p>
+            <div class="flex gap-2">
+              <button type="button" data-action="live-restart-do" class="flex-1 py-2.5 rounded-xl bg-[#f5c542] text-[#061611] font-extrabold text-xs cursor-pointer">🔄 Ja, opnieuw</button>
+              <button type="button" data-action="close-modal" class="flex-1 py-2.5 rounded-xl bg-white/10 text-white font-bold text-xs cursor-pointer">Annuleer</button>
+            </div>
+          </div>
+        `);
+      } else if (action === 'live-restart-do') {
+        editorIsLiveRepair = false;
+        closeModal();
+        syncLiveQuestionFromStore();
+        restartCurrentQuestion();
+      } else if (action === 'live-recalc-do') {
+        editorIsLiveRepair = false;
+        closeModal();
+        syncLiveQuestionFromStore();
+        recalculateCurrentQuestion();
+      } else if (action === 'live-skip-do') {
+        editorIsLiveRepair = false;
+        closeModal();
+        skipCurrentQuestion();
       } else if (action === 'host-yt-mode') {
-        hostYtModeOverride = btn.dataset.mode || null;
+        const mode = btn.dataset.mode;
+        hostYtModeOverride = mode;
         const q = activeQuizQuestions[currentQIdx];
         if (q) refreshHostYtShieldUi(q, phase === 'reveal');
       } else if (action === 'yt-play-now') {
-        const q = syncLiveQuestionFromStore();
-        hostYtPhase = 'playing';
-        hostYtPlayRemaining = hostYtActiveDuration;
         const fr = document.getElementById('host-yt-clip');
         if (fr && fr.dataset.baseSrc) fr.src = fr.dataset.baseSrc;
-        if (q) refreshHostYtShieldUi(q, false);
+        hostYtPhase = 'playing';
+        hostYtPlayRemaining = hostYtActiveDuration;
+        const q = activeQuizQuestions[currentQIdx];
+        if (q) refreshHostYtShieldUi(q, phase === 'reveal');
       } else if (action === 'yt-toggle-pause') {
-        const q = syncLiveQuestionFromStore();
+        const q = activeQuizQuestions[currentQIdx];
         if (hostYtPhase === 'playing') {
           hostYtPhase = 'paused';
           sendHostYtCommand('pauseVideo');
@@ -5230,15 +6421,16 @@
         }
         if (q) refreshHostYtShieldUi(q, phase === 'reveal');
       } else if (action === 'replay-media') {
-        const q = activeQuizQuestions[currentQIdx];
         const fr = document.getElementById('host-yt-clip');
         if (fr && fr.dataset.baseSrc) fr.src = fr.dataset.baseSrc;
         hostYtPhase = 'playing';
         hostYtPlayRemaining = hostYtActiveDuration;
+        const q = activeQuizQuestions[currentQIdx];
         if (q) refreshHostYtShieldUi(q, phase === 'reveal');
       } else if (action === 'adjust-score') {
-        const pl = players.find((p) => p.id === btn.dataset.id);
+        const pid = btn.dataset.id;
         const delta = Number(btn.dataset.delta) || 0;
+        const pl = players.find((p) => p.id === pid);
         if (pl) {
           pl.score = Math.max(0, pl.score + delta);
           broadcastState();
@@ -5248,11 +6440,43 @@
         clearInterval(timerInterval);
         clearBotTimers();
         stopHostYtTicker();
+        stopHostSnakeArena();
+        snakePrevPhase = phase;
         phase = 'minigame';
         broadcastState();
         renderHost();
       } else if (action === 'end-minigame') {
         phase = activeQuizQuestions.length > 0 ? 'reveal' : 'lobby';
+        broadcastState();
+        renderHost();
+      } else if (action === 'start-snake') {
+        if (players.length === 0) {
+          showToast('Voeg eerst minstens 1 speler of bot toe!');
+          return;
+        }
+        clearInterval(timerInterval);
+        clearBotTimers();
+        stopHostYtTicker();
+        snakePrevPhase = (phase === 'podium' || phase === 'reveal' || phase === 'lobby') ? phase : 'lobby';
+        initNewSnakeEngine();
+        phase = 'snake';
+        broadcastState();
+        renderHost();
+      } else if (action === 'snake-restart') {
+        if (snakeAwardsApplied) {
+          snakeLastFinishSummary.forEach((res) => {
+            const pl = players.find((p) => p.id === res.id);
+            if (pl) pl.score = Math.max(0, pl.score - res.quizPoints);
+          });
+        }
+        initNewSnakeEngine();
+        broadcastState();
+        renderHost();
+      } else if (action === 'snake-finish') {
+        finishSnakeRoundAndAward();
+      } else if (action === 'end-snake') {
+        stopHostSnakeArena();
+        phase = snakePrevPhase || (activeQuizQuestions.length > 0 ? 'reveal' : 'lobby');
         broadcastState();
         renderHost();
       } else if (action === 'open-q-select') {
@@ -5287,19 +6511,6 @@
         renderHost();
       } else if (action === 'open-geoguessr') {
         openGeoGuessrModal();
-      } else if (action === 'open-murdoku') {
-        openMurdokuModal();
-      } else if (action === 'murdoku-preset') {
-        const inp = document.getElementById('murdoku-input');
-        if (inp) inp.value = btn.dataset.url || '';
-        murdokuLabel = btn.dataset.label || 'Murdoku';
-      } else if (action === 'send-murdoku-link') {
-        const inp = document.getElementById('murdoku-input');
-        const val = inp ? inp.value.trim() : '';
-        murdokuUrl = val;
-        if (!murdokuLabel) murdokuLabel = 'Murdoku';
-        broadcastState();
-        showToast(val ? '🕵️ Murdoku naar alle telefoons gestuurd!' : 'Murdoku-link gewist.');
       } else if (action === 'send-geoguessr-link') {
         const inp = document.getElementById('geoguessr-input');
         const val = inp ? inp.value.trim() : '';
@@ -5315,7 +6526,20 @@
           geoguessrUrl = `https://www.geoguessr.com/join/${geoguessrCode}`;
         }
         broadcastState();
-        showToast(geoguessrUrl ? '🌍 GeoGuessr naar alle telefoons gestuurd!' : 'GeoGuessr-link gewist.');
+        showToast(geoguessrUrl ? '🌍 GeoGuessr verstuurd naar alle telefoons!' : 'GeoGuessr-link gewist.');
+      } else if (action === 'open-murdoku') {
+        openMurdokuModal();
+      } else if (action === 'murdoku-preset') {
+        const inp = document.getElementById('murdoku-input');
+        if (inp) inp.value = btn.dataset.url || '';
+        murdokuLabel = btn.dataset.label || 'Murdoku';
+      } else if (action === 'send-murdoku-link') {
+        const inp = document.getElementById('murdoku-input');
+        const val = inp ? inp.value.trim() : '';
+        murdokuUrl = val;
+        if (!murdokuLabel) murdokuLabel = 'Murdoku';
+        broadcastState();
+        showToast(murdokuUrl ? '🕵️ Murdoku verstuurd naar alle telefoons!' : 'Murdoku-link gewist.');
       } else if (action === 'bonus-award') {
         const pl = players.find((p) => p.id === btn.dataset.id);
         const d = Number(btn.dataset.delta) || 0;
@@ -5362,7 +6586,7 @@
           renderPlayer();
         }
       } else if (action === 'calc24-op') {
-        calc24State.tokens.push({ kind: 'op', text: btn.dataset.op || '' });
+        calc24State.tokens.push({ kind: 'op', text: btn.dataset.op || '+' });
         renderPlayer();
       } else if (action === 'calc24-back') {
         calc24State.tokens.pop();
@@ -5372,17 +6596,19 @@
         renderPlayer();
       } else if (action === 'calc24-submit') {
         const expr = calc24State.tokens.map((t) => t.text).join('');
-        if (!expr) {
-          showToast('Bouw eerst een som.');
+        if (!expr.trim()) {
+          showToast('Bouw eerst een som met de 4 getallen.');
           return;
         }
         submitPlayerAnswerPayload(expr);
       } else if (action === 'submit-mc') {
         submitPlayerAnswerPayload(Number(btn.dataset.idx));
+      } else if (action === 'submit-familie') {
+        submitPlayerAnswerPayload(btn.dataset.id);
       } else if (action === 'retry-send-answer') {
         if (pendingOutbox) {
           sendToHostReliable(pendingOutbox);
-          showToast('Opnieuw verstuurd...');
+          showToast('Antwoord opnieuw verstuurd...');
         }
       } else if (action === 'lingo-key') {
         const k = btn.dataset.key || '';
@@ -5414,7 +6640,9 @@
       } else if (action === 'shop-inspect') {
         shopSelectedItemId = btn.dataset.item;
         const others = ((latestState && latestState.players) || []).filter((p) => p.id !== myClientId);
-        if (others.length > 0 && !shopSelectedTargetId) shopSelectedTargetId = others[0].id;
+        if (others.length > 0 && !others.some((o) => o.id === shopSelectedTargetId)) {
+          shopSelectedTargetId = others[0].id;
+        }
         renderPlayer();
       } else if (action === 'shop-cancel-inspect') {
         shopSelectedItemId = null;
@@ -5441,8 +6669,6 @@
         shopDismissedForReveal = true;
         renderPlayer();
       } else if (action === 'editor-select') {
-        const listEl = document.getElementById('editor-list-scroll');
-        if (listEl) editorListScrollTop = listEl.scrollTop;
         editorSelectedIdx = Number(btn.dataset.idx) || 0;
         renderEditorModal();
       } else if (action === 'editor-add-mc') {
@@ -5459,14 +6685,43 @@
         editorSelectedIdx = questions.length - 1;
         saveQuestions();
         renderEditorModal();
+      } else if (action === 'editor-add-schatting') {
+        questions.push({
+          id: 'schat_' + Date.now(),
+          category: 'Schattingsspel',
+          type: 'schatting',
+          time: 45,
+          prompt: 'Nieuwe schattingsvraag...',
+          targetValue: 50,
+          min: 0,
+          max: 100,
+          step: 1,
+          unit: '',
+          explanation: ''
+        });
+        editorSelectedIdx = questions.length - 1;
+        saveQuestions();
+        renderEditorModal();
+      } else if (action === 'editor-add-familie') {
+        questions.push({
+          id: 'fam_' + Date.now(),
+          category: 'Wie van de familie...',
+          type: 'familie',
+          time: 40,
+          prompt: 'Wie van de familie...',
+          explanation: ''
+        });
+        editorSelectedIdx = questions.length - 1;
+        saveQuestions();
+        renderEditorModal();
       } else if (action === 'editor-add-galerij') {
         const nextG = questions.filter((x) => x.type === 'galerij').length + 1;
         questions.push({
           id: 'gal_' + Date.now(),
           category: 'Galerij / Ingelijst',
           type: 'galerij',
-          time: 90,
-          prompt: `Galerij #${nextG}`,
+          time: 85,
+          prompt: `Galerij #${nextG}: herken deze 8 afbeeldingen.`,
           items: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
             name: `Foto ${n}`,
             accepted: [`foto ${n}`],
@@ -5478,12 +6733,13 @@
         saveQuestions();
         renderEditorModal();
       } else if (action === 'editor-add-koppel') {
+        const nextK = questions.filter((x) => x.type === 'koppel').length + 1;
         questions.push({
-          id: 'kop_' + Date.now(),
+          id: 'koppel_' + Date.now(),
           category: 'LEGO — Thema koppelen',
           type: 'koppel',
           time: 120,
-          prompt: 'Koppel de 10 afbeeldingen aan het juiste thema:',
+          prompt: `Koppel #${nextK}: koppel de 10 afbeeldingen aan het juiste thema:`,
           items: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({
             theme: `Thema ${n}`,
             imageUrl: `lego/lego-${n}.jpg`
@@ -5499,10 +6755,10 @@
           id: '24_' + Date.now(),
           category: '24-Game',
           type: '24game',
-          time: 90,
-          prompt: `Maak precies 24 met Kaart ${nextNum}:`,
+          time: 55,
+          prompt: `Maak precies 24 met de 4 getallen van Kaart ${nextNum} (+, −, ×, ÷):`,
           imageUrl: `kaarten/kaart-${nextNum}.png`,
-          numbers: [1, 2, 3, 4],
+          numbers: [],
           sampleSolution: '',
           explanation: ''
         });
@@ -5511,7 +6767,7 @@
         renderEditorModal();
       } else if (action === 'editor-delete') {
         if (questions.length <= 1) {
-          showToast('Er moet minstens 1 vraag blijven.');
+          showToast('Er moet minstens 1 vraag overblijven.');
           return;
         }
         questions.splice(editorSelectedIdx, 1);
@@ -5523,7 +6779,7 @@
         editorSelectedIdx = 0;
         saveQuestions();
         renderEditorModal();
-        showToast('Vragen gesorteerd.');
+        showToast('Gesorteerd!');
       } else if (action === 'editor-export-html') {
         exportStandaloneHtml();
       } else if (action === 'editor-reset') {
@@ -5532,7 +6788,7 @@
         editorSelectedIdx = 0;
         saveQuestions();
         renderEditorModal();
-        showToast('Standaard vragenset hersteld.');
+        showToast('Standaard vragenset hersteld!');
       }
     });
 
@@ -5557,14 +6813,14 @@
         const urlIn = document.getElementById('playlist-custom-url');
         const id = extractYouTubeId(urlIn ? urlIn.value : '');
         if (!id) {
-          showToast('Geen geldige YouTube-link of ID.');
+          showToast('Geen geldige YouTube-link of ID herkend.');
           return;
         }
         const sel = document.getElementById('playlist-select');
         if (sel) {
           const opt = document.createElement('option');
           opt.value = id;
-          opt.textContent = `🎵 Track (${id})`;
+          opt.textContent = `🎵 Aangepaste track (${id})`;
           sel.appendChild(opt);
           sel.value = id;
         }
@@ -5592,6 +6848,9 @@
         if (ansIn && ansIn.value.trim()) {
           submitPlayerAnswerPayload(ansIn.value.trim());
         }
+      } else if (e.target && e.target.id === 'player-schatting-form') {
+        e.preventDefault();
+        submitPlayerAnswerPayload(String(schattingState.value));
       }
     });
 
@@ -5605,26 +6864,18 @@
       } else if (e.target && e.target.id === 'editor-cat-filter') {
         editorFilterCat = e.target.value;
         renderEditorModal();
-      } else if (e.target && e.target.dataset.koppelIdx !== undefined) {
-        const kl = document.getElementById('koppel-scroll-list');
-        if (kl) koppelListScrollTop = kl.scrollTop;
-        koppelState.selections[Number(e.target.dataset.koppelIdx)] = e.target.value;
-        sendKoppelDraft();
-        renderPlayer();
-        const klAfter = document.getElementById('koppel-scroll-list');
-        if (klAfter) klAfter.scrollTop = koppelListScrollTop;
       } else if (e.target && e.target.dataset.editorCorrect !== undefined) {
         const q = questions[editorSelectedIdx];
         if (q) {
           q.correctIndex = Number(e.target.dataset.editorCorrect);
           saveQuestions();
         }
-      } else if (e.target && e.target.dataset.editorField === 'youtubeMode') {
-        const q = questions[editorSelectedIdx];
-        if (q) {
-          q.youtubeMode = e.target.value;
-          saveQuestions();
-        }
+      } else if (e.target && e.target.dataset.koppelIdx !== undefined) {
+        const kl = document.getElementById('koppel-scroll-list');
+        if (kl) koppelListScrollTop = kl.scrollTop;
+        koppelState.selections[Number(e.target.dataset.koppelIdx)] = e.target.value;
+        sendKoppelDraft();
+        renderPlayer();
       }
     });
 
@@ -5643,6 +6894,31 @@
       } else if (e.target && e.target.id === 'gal-answer-input') {
         galleryState.answers[galleryState.idx] = e.target.value;
         sendGalleryDraft();
+      } else if (e.target && e.target.id === 'schat-slider') {
+        const q = latestState && latestState.question;
+        const stepV = (q && Number(q.step) > 0) ? Number(q.step) : 1;
+        const val = parseFloat(e.target.value);
+        if (Number.isFinite(val)) {
+          schattingState.value = val;
+          const disp = document.getElementById('schat-display');
+          if (disp) disp.textContent = formatNlNumber(val, stepV);
+          const numIn = document.getElementById('schat-number-input');
+          if (numIn) numIn.value = String(val);
+        }
+      } else if (e.target && e.target.id === 'schat-number-input') {
+        const q = latestState && latestState.question;
+        const stepV = (q && Number(q.step) > 0) ? Number(q.step) : 1;
+        const minV = q ? (Number(q.min) || 0) : 0;
+        const maxV = q ? Math.max(minV + 1, Number(q.max) || 100) : 100;
+        const parsed = parseFloat(String(e.target.value).replace(',', '.'));
+        if (Number.isFinite(parsed)) {
+          const clamped = Math.min(maxV, Math.max(minV, parsed));
+          schattingState.value = clamped;
+          const disp = document.getElementById('schat-display');
+          if (disp) disp.textContent = formatNlNumber(clamped, stepV);
+          const sl = document.getElementById('schat-slider');
+          if (sl) sl.value = String(clamped);
+        }
       } else if (e.target && e.target.id === 'player-answer-input' && latestState && latestState.question && latestState.question.type === '24game') {
         calc24State.rawText = e.target.value;
       } else if (e.target && e.target.dataset.editorField) {
@@ -5650,7 +6926,7 @@
         if (!q) return;
         const field = e.target.dataset.editorField;
         const val = e.target.value;
-        if (field === 'time' || field === 'youtubeStart' || field === 'youtubeDelay' || field === 'youtubeDuration') {
+        if (field === 'time' || field === 'youtubeStart' || field === 'youtubeDelay' || field === 'youtubeDuration' || field === 'targetValue' || field === 'min' || field === 'max' || field === 'step') {
           q[field] = Number(val) || 0;
         } else if (field === 'numbers') {
           q.numbers = val.split(',').map((x) => Number(x.trim())).filter((n) => Number.isFinite(n));
@@ -5662,20 +6938,27 @@
           q.keywords = val.split(',').map((x) => x.trim()).filter(Boolean);
         } else if (field === 'word') {
           q.word = val.trim().toUpperCase();
-          if (q.word.length > Number(q.lingoBonusPos || 0)) {
-            q.lingoBonusChar = q.word[Number(q.lingoBonusPos || 0)];
-          }
+          const bp = Math.min(4, Math.max(0, Number(q.lingoBonusPos) || 0));
+          q.lingoBonusChar = q.word[bp] || '';
         } else if (field === 'lingoBonusPos') {
-          const pos = Math.max(0, Math.min(4, Number(val) || 0));
-          q.lingoBonusPos = pos;
-          if (q.word && q.word[pos]) q.lingoBonusChar = q.word[pos];
+          const bp = Math.min(4, Math.max(0, Number(val) || 0));
+          q.lingoBonusPos = bp;
+          q.lingoBonusChar = String(q.word || '').toUpperCase()[bp] || '';
         } else if (field === 'youtubeId') {
-          q.youtubeId = val;
+          q.youtubeId = val.trim();
           const stEl = document.getElementById('editor-yt-status');
-          const clean = extractYouTubeId(val);
           if (stEl) {
-            stEl.className = val ? (clean ? 'text-emerald-300 font-bold' : 'text-rose-300 font-bold') : 'text-white/40';
-            stEl.textContent = val ? (clean ? `✓ Geldige ID: ${clean}` : '✕ Geen geldige YouTube-ID') : 'Geen fragment';
+            const cid = extractYouTubeId(q.youtubeId);
+            if (!q.youtubeId) {
+              stEl.className = 'text-white/40';
+              stEl.textContent = 'Geen fragment';
+            } else if (cid) {
+              stEl.className = 'text-emerald-300 font-bold';
+              stEl.textContent = `✓ Geldige ID: ${cid}`;
+            } else {
+              stEl.className = 'text-rose-300 font-bold';
+              stEl.textContent = '✕ Geen geldige YouTube-ID';
+            }
           }
         } else {
           q[field] = val;
@@ -5747,6 +7030,11 @@
         const lb = document.getElementById('lightbox-overlay');
         if (lb && !lb.classList.contains('hidden')) {
           closeLightbox();
+          return;
+        }
+        const md = document.getElementById('modal-overlay');
+        if (md && !md.classList.contains('hidden')) {
+          closeModal();
         }
       }
     });
@@ -5757,6 +7045,12 @@
         if (role === 'player' && typeof window._kerstForceSync === 'function') {
           window._kerstForceSync(false);
         }
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      if (role === 'player' && typeof window._kerstForceSync === 'function') {
+        window._kerstForceSync(false);
       }
     });
 
